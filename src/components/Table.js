@@ -532,7 +532,8 @@ class Table extends BaseComponent {
      * @returns {string} Value from session storage if found, else null.
      */
     #loadSetting(name) {
-        return sessionStorage.getItem(`${this.#key}_${name}`);
+        // without data-key there's nothing to tell this table's settings from another table's, so nothing is saved
+        return this.#key ? sessionStorage.getItem(`${this.#key}_${name}`) : null;
     }
 
     /**
@@ -541,7 +542,9 @@ class Table extends BaseComponent {
      * @param {string|number} value Value to save to storage.
      */
     #saveSetting(name, value) {
-        sessionStorage.setItem(`${this.#key}_${name}`, value.toString());
+        if (this.#key) {
+            sessionStorage.setItem(`${this.#key}_${name}`, value.toString());
+        }
     }
 
     /**

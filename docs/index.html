@@ -313,7 +313,7 @@ nilla-table {
                     <h2>Table</h2>
                     <p><code>&lt;nilla-table&gt;</code> loads JSON rows once, then searches, sorts, and pages them in the browser.</p>
                 </hgroup>
-                <p>Rows render from the <code>&lt;template&gt;</code> in <code>tbody</code>, with <code>{{property}}</code> placeholders that are HTML-escaped. A placeholder with no matching property renders as nothing. Click a column heading to sort ascending, again for descending, and a third time to stop sorting by it. Each column you sort by is added after the ones already sorted. Search, sort, page, and page size are saved in <code>sessionStorage</code> under <code>data-key</code>. This demo starts sorted by join date, newest first.</p>
+                <p>Rows render from the <code>&lt;template&gt;</code> in <code>tbody</code>, with <code>{{property}}</code> placeholders that are HTML-escaped. A placeholder with no matching property renders as nothing. Click a column heading to sort ascending, again for descending, and a third time to stop sorting by it. Each column you sort by is added after the ones already sorted. With a <code>data-key</code>, search, sort, page, and page size are saved in <code>sessionStorage</code>. This demo starts sorted by join date, newest first.</p>
                 <figure data-demo>
                     <template>
                         <nilla-table data-key="people" data-src-url="demo-api/people" data-sort-property="joined" data-sort-direction="desc">
@@ -371,7 +371,7 @@ nilla-table {
                     <tbody>
                         <tr><td><code>data-src-url</code></td><td>URL on the same site that returns the rows as a JSON array. URLs on other sites aren't requested.</td></tr>
                         <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. GET forms send their fields in the query string; other methods send them as the body. The fields are saved and restored.</td></tr>
-                        <tr><td><code>data-key</code></td><td>Name for the saved table settings. Use a different one for each table.</td></tr>
+                        <tr><td><code>data-key</code></td><td>Name to save the table's settings under, for the rest of the browser tab's session. Use a different one for each table. Without it, settings aren't saved.</td></tr>
                         <tr><td><code>data-sort-property</code></td><td>Column to sort by until the user picks a sort. It must match a <code>th[data-property]</code>, so the user can click that heading to change or remove the sort.</td></tr>
                         <tr><td><code>data-sort-direction</code></td><td><code>desc</code> for descending. Anything else, or leaving it out, sorts ascending.</td></tr>
                         <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>

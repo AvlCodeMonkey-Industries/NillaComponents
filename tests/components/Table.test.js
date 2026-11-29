@@ -328,6 +328,18 @@ describe('nilla-table', () => {
         document.body.innerHTML = '';
     });
 
+    it('should not save settings when there is no data-key', async () => {
+        globalThis.fetch = async () => ({ ok: true, json: async () => [{ name: 'Alpha' }, { name: 'Beta' }] });
+
+        document.body.innerHTML = tableHtml.replace('data-key="tbl" ', '');
+        await isRendered(getTable);
+        await isRendered(() => getRows().length === 2);
+        getTable().querySelector('th[data-property="name"]').click();
+
+        assert.equal(sessionStorage.length, 0);
+        assert.equal(getRows()[0].textContent.trim(), 'Alpha', 'sorting still works without saving');
+    });
+
     it('should not request data from another site', async () => {
         let requested = false;
         globalThis.fetch = async () => {
