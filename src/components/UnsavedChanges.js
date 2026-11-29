@@ -35,6 +35,12 @@ class UnsavedChanges extends BaseDialog {
     #pendingNavigation;
 
     /**
+     * Whether the form was submitted since its last change. Submitting saves the changes, so leaving shouldn't warn.
+     * @type {boolean}
+     */
+    #submitted = false;
+
+    /**
      * Start watching the form.
      */
     constructor() {
@@ -50,8 +56,11 @@ class UnsavedChanges extends BaseDialog {
         this.#beforeUnloadListener = event => this.#onBeforeUnload(event);
         this.#navigatingListener = event => this.#onNavigating(event);
 
-        this.#form.addEventListener('input', () => this.#update());
-        this.#form.addEventListener('change', () => this.#update());
+        this.#form.addEventListener('input', () => this.#onChange());
+        this.#form.addEventListener('change', () => this.#onChange());
+        this.#form.addEventListener('submit', () => {
+            this.#submitted = true;
+        });
 
         // let other components finish setting up their fields, since that can change values, before capturing them
         setTimeout(() => {
@@ -95,6 +104,22 @@ class UnsavedChanges extends BaseDialog {
     }
 
     /**
+     * Gets whether leaving should warn: there are unsaved changes, and the form hasn't been submitted since they were made.
+     * @returns {boolean} True if leaving should ask first.
+     */
+    get #shouldWarn() {
+        return !this.#submitted && this.#isDirty;
+    }
+
+    /**
+     * Handles a change to the form: new changes need saving again, so leaving warns again.
+     */
+    #onChange() {
+        this.#submitted = false;
+        this.#update();
+    }
+
+    /**
      * Turn the form's values into a string that can be compared.
      * @returns {string} The serialized values.
      */
@@ -122,7 +147,7 @@ class UnsavedChanges extends BaseDialog {
      * @param {BeforeUnloadEvent} event Event for the page unloading.
      */
     #onBeforeUnload(event) {
-        if (this.#isDirty) {
+        if (this.#shouldWarn) {
             event.preventDefault();
         }
     }
@@ -132,7 +157,7 @@ class UnsavedChanges extends BaseDialog {
      * @param {PJaxNavigatingEvent} event Event raised before PJax navigates.
      */
     #onNavigating(event) {
-        if (!this.#isDirty) {
+        if (!this.#shouldWarn) {
             return;
         }
 

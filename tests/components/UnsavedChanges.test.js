@@ -207,6 +207,18 @@ describe('UnsavedChanges', () => {
         assert.equal(navigate().event.defaultPrevented, false);
     });
 
+    it('should not warn after the form is submitted, and warn again after the next change', () => {
+        changeTitle('Changed');
+        document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+
+        assert.equal(unload(), false, 'saving the form should not ask to leave');
+        assert.equal(navigate().event.defaultPrevented, false);
+        assert.equal(document.querySelector('[data-unsaved-indicator]').hidden, false, 'the changes are still unsaved until the page changes');
+
+        changeTitle('Changed again');
+        assert.equal(unload(), true, 'a change after submitting needs saving again');
+    });
+
     it('should keep warning when moved to another place in the page', () => {
         changeTitle('Changed');
         const section = document.createElement('section');
