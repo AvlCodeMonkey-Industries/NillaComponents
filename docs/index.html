@@ -694,7 +694,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <h2>Nav toggle</h2>
                     <p><code>&lt;nilla-nav-toggle&gt;</code> collapses a side nav to icons on wide screens, and slides it in on narrow ones.</p>
                 </hgroup>
-                <p>The button's <code>data-nav-toggle-target</code> is the nav's ID. On wide screens the nav gets <code>.minimized</code>, and the choice is saved in <code>localStorage</code>. At 1024px and below it gets <code>.active</code> instead, and closes when a link is clicked.</p>
+                <p>The button's <code>data-nav-toggle-target</code> is the nav's ID. On wide screens the nav gets <code>data-minimized</code>, and the choice is saved in <code>localStorage</code>. At 1024px and below it gets <code>data-open</code> instead, and closes when a link in it is clicked. The button's <code>aria-expanded</code> says whether the nav is showing in full. Style those attributes, not classes, so your own classes on links (like <code>.active</code> for the current page) are left alone.</p>
                 <figure data-demo>
                     <template>
                         <nilla-nav-toggle>

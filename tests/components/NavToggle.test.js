@@ -51,26 +51,40 @@ describe('NavToggle', () => {
         await isRendered(getNavToggle);
     });
 
-    it('toggles .active and removes .minimized on mobile', async () => {
+    it('should open the nav and leave it expanded when toggled on a narrow screen', async () => {
         window.innerWidth = 500;
         const button = getToggleButton();
         const targetDiv = getTargetDiv();
         button.click();
         await tick();
-        assert.ok(targetDiv.classList.contains('active'), 'target should have .active on mobile');
-        assert.ok(!targetDiv.classList.contains('minimized'), 'target should not have .minimized on mobile');
+        assert.ok(targetDiv.hasAttribute('data-open'), 'target should be open on a narrow screen');
+        assert.ok(!targetDiv.hasAttribute('data-minimized'), 'target should not be minimized on a narrow screen');
+        assert.equal(button.getAttribute('aria-expanded'), 'true');
+
+        button.click();
+        await tick();
+        assert.ok(!targetDiv.hasAttribute('data-open'), 'second click closes it');
+        assert.equal(button.getAttribute('aria-expanded'), 'false');
     });
 
-    it('toggles .minimized and removes .active on desktop', async () => {
+    it('should minimize the nav and close it when toggled on a wide screen', async () => {
         window.innerWidth = 1200;
         const button = getToggleButton();
         const targetDiv = getTargetDiv();
-        targetDiv.classList.add('active');
+        targetDiv.setAttribute('data-open', '');
         button.click();
         await tick();
         // menu starts out maximized, so first click should minimize
-        assert.ok(targetDiv.classList.contains('minimized'), 'target should have .minimized on desktop');
-        assert.ok(!targetDiv.classList.contains('active'), 'target should not have .active on desktop');
+        assert.ok(targetDiv.hasAttribute('data-minimized'), 'target should be minimized on a wide screen');
+        assert.ok(!targetDiv.hasAttribute('data-open'), 'target should not be open on a wide screen');
+        assert.equal(button.getAttribute('aria-expanded'), 'false');
+    });
+
+    it('should not use classes for the nav state', async () => {
+        window.innerWidth = 500;
+        getToggleButton().click();
+        await tick();
+        assert.equal(getTargetDiv().className, '');
     });
 
     it('does nothing if target is not found', async () => {
@@ -86,69 +100,72 @@ describe('NavToggle nav link click behavior', () => {
         <nilla-nav-toggle>
             <button data-nav-toggle-target="side-nav">Toggle</button>
             <nav id="side-nav">
-                <a id="real-link" href="#test" class="nav-link">Real Link</a>
+                <a id="real-link" href="#test" class="nav-link active">Real Link</a>
                 <a id="hash-link" href="#" class="nav-link">Hash Link</a>
                 <span id="not-a-link">Not a link</span>
             </nav>
         </nilla-nav-toggle>
     `;
 
+    /**
+     * Gets the side nav.
+     * @returns {HTMLElement} Side nav.
+     */
+    const getSideNav = () => document.getElementById('side-nav');
+
     beforeEach(async () => {
         document.body.innerHTML = navHtml;
         await isRendered(getNavToggle);
     });
 
-    it('removes .active from nav on real link click (mobile)', async () => {
+    it('should close the nav when a real link is clicked on a narrow screen', async () => {
         window.innerWidth = 500;
-        const navToggle = getNavToggle();
-        const nav = navToggle.querySelector('nav');
-        const sideNav = navToggle.querySelector('#side-nav');
-        // Ensure .active is present
-        sideNav.classList.add('active');
-        // Simulate click on real link
-        const realLink = nav.querySelector('#real-link');
-        realLink.click();
+        getToggleButton().click();
         await tick();
-        assert.ok(!sideNav.classList.contains('active'), 'side-nav should not have .active after real link click on mobile');
+        assert.ok(getSideNav().hasAttribute('data-open'));
+
+        document.getElementById('real-link').click();
+        await tick();
+
+        assert.ok(!getSideNav().hasAttribute('data-open'), 'side nav should close after a real link click');
+        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'false');
     });
 
-    it('does not remove .active from nav on hash link click (mobile)', async () => {
+    it('should leave the current page link\'s active class alone when closing', async () => {
         window.innerWidth = 500;
-        const navToggle = getNavToggle();
-        const nav = navToggle.querySelector('nav');
-        const sideNav = navToggle.querySelector('#side-nav');
-        sideNav.classList.add('active');
-        // Simulate click on hash link
-        const hashLink = nav.querySelector('#hash-link');
-        hashLink.click();
+        getToggleButton().click();
         await tick();
-        assert.ok(sideNav.classList.contains('active'), 'side-nav should still have .active after hash link click');
+
+        document.getElementById('real-link').click();
+        await tick();
+
+        assert.ok(document.getElementById('real-link').classList.contains('active'), 'the app\'s own class must stay');
     });
 
-    it('does not remove .active from nav on non-link click (mobile)', async () => {
+    it('should keep the nav open when a hash link is clicked on a narrow screen', async () => {
         window.innerWidth = 500;
-        const navToggle = getNavToggle();
-        const nav = navToggle.querySelector('nav');
-        const sideNav = navToggle.querySelector('#side-nav');
-        sideNav.classList.add('active');
-        // Simulate click on non-link
-        const notALink = nav.querySelector('#not-a-link');
-        notALink.click();
+        getToggleButton().click();
         await tick();
-        assert.ok(sideNav.classList.contains('active'), 'side-nav should still have .active after non-link click');
+        document.getElementById('hash-link').click();
+        await tick();
+        assert.ok(getSideNav().hasAttribute('data-open'), 'side nav should stay open after a hash link click');
     });
 
-    it('does not remove .active from nav on real link click (desktop)', async () => {
+    it('should keep the nav open when something other than a link is clicked', async () => {
+        window.innerWidth = 500;
+        getToggleButton().click();
+        await tick();
+        document.getElementById('not-a-link').click();
+        await tick();
+        assert.ok(getSideNav().hasAttribute('data-open'), 'side nav should stay open after a non-link click');
+    });
+
+    it('should not change the nav when a link is clicked on a wide screen', async () => {
         window.innerWidth = 1200;
-        const navToggle = getNavToggle();
-        const nav = navToggle.querySelector('nav');
-        const sideNav = navToggle.querySelector('#side-nav');
-        sideNav.classList.add('active');
-        // Simulate click on real link
-        const realLink = nav.querySelector('#real-link');
-        realLink.click();
+        getSideNav().setAttribute('data-open', '');
+        document.getElementById('real-link').click();
         await tick();
-        assert.ok(sideNav.classList.contains('active'), 'side-nav should still have .active after real link click on desktop');
+        assert.ok(getSideNav().hasAttribute('data-open'), 'side nav should be unchanged on a wide screen');
     });
 });
 
@@ -174,9 +191,10 @@ describe('NavToggle minimized logic and localStorage', () => {
         await isRendered(getNavToggle);
         const navToggle = getNavToggle();
         const nav = navToggle.querySelector('nav');
-        // If minimized, nav should have .minimized on desktop
+        // If minimized, nav should be minimized on desktop
         assert.ok(nav, 'nav element should be present');
-        assert.ok(nav.classList.contains('minimized'), 'nav should have .minimized if localStorage is true');
+        assert.ok(nav.hasAttribute('data-minimized'), 'nav should be minimized if localStorage is true');
+        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'false');
     });
 
     it('sets minimized state in localStorage when toggled on desktop', async () => {
