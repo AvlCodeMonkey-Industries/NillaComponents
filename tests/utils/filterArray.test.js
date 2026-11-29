@@ -26,6 +26,21 @@ describe('filterArray', () => {
         assert.deepStrictEqual(result, [{ name: 'Alice', city: 'Wonderland' }]);
     });
 
+    it('matches words found in different properties', () => {
+        const arr = [
+            { name: 'Ada Lovelace', team: 'Platform' },
+            { name: 'Ada Hopper', team: 'Web' },
+            { name: 'Grace', team: 'Platform' },
+        ];
+        const result = arr.filter(filterArray.bind(null, 'ada platform', null));
+        assert.deepStrictEqual(result, [{ name: 'Ada Lovelace', team: 'Platform' }]);
+    });
+
+    it('does not match null or undefined values as text', () => {
+        const arr = [{ name: 'A', note: null }, { name: 'B', note: undefined }, { name: 'C', note: 'null pointer' }];
+        assert.deepStrictEqual(arr.filter(filterArray.bind(null, 'null', null)), [{ name: 'C', note: 'null pointer' }]);
+    });
+
     it('filters with multiple tokens', () => {
         const arr = [
             { name: 'Alice Wonderland', city: 'London' },
