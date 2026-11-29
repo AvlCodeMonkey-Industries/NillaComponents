@@ -313,7 +313,7 @@ nilla-table {
                     <h2>Table</h2>
                     <p><code>&lt;nilla-table&gt;</code> loads JSON rows once, then searches, sorts, and pages them in the browser.</p>
                 </hgroup>
-                <p>Rows render from the <code>&lt;template&gt;</code> in <code>tbody</code>, with <code>{{property}}</code> placeholders that are HTML-escaped. A placeholder with no matching property renders as nothing. Click a column heading to sort ascending, again for descending, and a third time to stop sorting by it. Each column you sort by is added after the ones already sorted. With a <code>data-key</code>, search, sort, page, and page size are saved in <code>sessionStorage</code>. This demo starts sorted by join date, newest first.</p>
+                <p>Rows render from the <code>&lt;template&gt;</code> in <code>tbody</code>, with <code>{{property}}</code> placeholders that are HTML-escaped. A placeholder with no matching property renders as nothing. Click a column heading to sort ascending, again for descending, and a third time to stop sorting by it. Each column you sort by is added after the ones already sorted. Text sorts in the page's language (<code>&lt;html lang&gt;</code>), ignoring case, with numbers inside text in numeric order; empty values sort last. With a <code>data-key</code>, search, sort, page, and page size are saved in <code>sessionStorage</code>. This demo starts sorted by join date, newest first.</p>
                 <figure data-demo>
                     <template>
                         <nilla-table data-key="people" data-src-url="demo-api/people" data-sort-property="joined" data-sort-direction="desc">
