@@ -1,6 +1,7 @@
 /**
  * Defines a custom element unless it's already defined, such as when two bundles include the same component.
- * Does nothing outside a browser, so modules can be imported during server-side rendering or tests without a DOM.
+ * Also does nothing when custom elements aren't available. Component modules still need a DOM to load, since their
+ * classes extend `HTMLElement`.
  * @param {string} name Tag name for the element.
  * @param {typeof HTMLElement} constructor Class for the element.
  */

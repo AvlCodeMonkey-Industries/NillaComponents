@@ -9,7 +9,8 @@ Security fixes are released for the latest minor version. Update to the newest r
 Please don't open a public issue. Report it privately through
 [GitHub's private vulnerability reporting](https://github.com/AvlCodeMonkey-Industries/NillaComponents/security/advisories/new).
 
-Include the affected component, the version, and the steps or markup that show the problem. You should get a reply within a
+Include the affected component, the version, and the steps or markup that show the problem. Reproduce it yourself first:
+reports from AI or scanning tools that a person hasn't confirmed are closed. You should get a reply within a
 week. Once a fix is released, the advisory is published with credit to you, unless you'd rather stay anonymous.
 
 ## Things to know when using these components

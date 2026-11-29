@@ -209,4 +209,15 @@ describe('date formatter edge cases', () => {
         assert.ok(dateFormatter, 'Date formatter element should exist');
         assert.strictEqual(dateFormatter.textContent, expected, 'Should show locale formatted date with time zone');
     });
+
+    for (const tzDateString of ['2024-02-27T01:23:45-05:00', '2024-02-27T01:23:45-0500', '2024-02-27T01:23:45z']) {
+        it(`should format a date when its time zone is ${tzDateString.slice(19)}`, async () => {
+            const expected = formatDate(new Date(tzDateString), dateFormat);
+
+            document.body.innerHTML = `<nilla-date data-date-format="${dateFormat}">${tzDateString}</nilla-date>`;
+            await isRendered(getDateFormatter);
+
+            assert.strictEqual(getDateFormatter().textContent, expected);
+        });
+    }
 });

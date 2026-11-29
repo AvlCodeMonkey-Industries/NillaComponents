@@ -8,18 +8,18 @@ import HttpHeaders from '../../src/constants/HttpHeaders.js';
 import ajaxHeaders from '../../src/utils/ajaxHeaders.js';
 
 describe('ajaxHeaders', () => {
-    it('marks the request as ajax', () => {
+    it('should mark the request as ajax', () => {
         assert.deepEqual(ajaxHeaders(), { [HttpHeaders.RequestedWith]: 'XMLHttpRequest' });
     });
 
-    it('includes extra headers', () => {
+    it('should include extra headers when given', () => {
         assert.deepEqual(ajaxHeaders({ [HttpHeaders.PJax]: true }), {
             [HttpHeaders.RequestedWith]: 'XMLHttpRequest',
             [HttpHeaders.PJax]: true,
         });
     });
 
-    it('returns a new object each call', () => {
+    it('should return a new object on each call', () => {
         const first = ajaxHeaders();
         first.extra = 'x';
         assert.equal(ajaxHeaders().extra, undefined);

@@ -2,6 +2,7 @@
 
 import DefaultTimeout from '../constants/Fetch.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
+import isSameOrigin from '../utils/isSameOrigin.js';
 import TableSettings from '../constants/TableSettings.js';
 import SortDirection from '../constants/SortDirection.js';
 import FetchError from '../errors/FetchError.js';
@@ -309,6 +310,10 @@ class Table extends BaseComponent {
 
                     this.#saveSetting(TableSettings.FormData, JSON.stringify(formToObject(formElement)));
                 }
+            }
+
+            if (!isSameOrigin(url)) {
+                throw new FetchError(`Request to '${url}' was not sent, since it isn't on this site.`);
             }
 
             const response = await fetch(url, options);

@@ -49,8 +49,6 @@ class UnsavedChanges extends BaseDialog {
 
         this.#beforeUnloadListener = event => this.#onBeforeUnload(event);
         this.#navigatingListener = event => this.#onNavigating(event);
-        window.addEventListener('beforeunload', this.#beforeUnloadListener);
-        document.addEventListener(PJaxNavigatingEvent.Name, this.#navigatingListener);
 
         this.#form.addEventListener('input', () => this.#update());
         this.#form.addEventListener('change', () => this.#update());
@@ -63,16 +61,26 @@ class UnsavedChanges extends BaseDialog {
     }
 
     /**
-     * Clean up when removing component.
+     * Start watching for navigation each time the component is added to the page, so moving it keeps it working.
+     */
+    connectedCallback() {
+        if (this.#beforeUnloadListener) {
+            window.addEventListener('beforeunload', this.#beforeUnloadListener);
+        }
+        if (this.#navigatingListener) {
+            document.addEventListener(PJaxNavigatingEvent.Name, this.#navigatingListener);
+        }
+    }
+
+    /**
+     * Clean up when removing component. Listeners are kept, so they can be added again if the component returns.
      */
     disconnectedCallback() {
         if (this.#beforeUnloadListener) {
             window.removeEventListener('beforeunload', this.#beforeUnloadListener);
-            this.#beforeUnloadListener = undefined;
         }
         if (this.#navigatingListener) {
             document.removeEventListener(PJaxNavigatingEvent.Name, this.#navigatingListener);
-            this.#navigatingListener = undefined;
         }
 
         super.disconnectedCallback();
@@ -95,7 +103,7 @@ class UnsavedChanges extends BaseDialog {
         // editor popovers have their own inputs, which aren't part of the content
         const entries = [...new FormData(this.#form)]
             .filter(([name]) => !name.startsWith('wysi-'))
-            // the editor drops white space between tags, which doesn't count as a change
+            // editor drops white space between tags, which doesn't count as a change
             .map(([name, value]) => (typeof value === 'string' ? [name, value.replace(/>\s+(?=<|$)/g, '>')] : [name, value.name, value.size]));
         return JSON.stringify(entries);
     }

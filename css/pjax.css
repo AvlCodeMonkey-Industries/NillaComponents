@@ -1,7 +1,7 @@
 /*
  * nilla-pjax: while a page loads, [data-pjax-loading-indicator] and [data-pjax-target] get aria-busy="true".
- * The indicator also gets the .pjax-request class, kept for older styles.
- * The default indicator is a thin progress bar along the top of the window.
+ * Indicator also gets the .pjax-request class, kept for older styles.
+ * Default indicator is a thin progress bar along the top of the window.
  */
 nilla-pjax {
     display: block;
@@ -30,7 +30,7 @@ nilla-pjax {
         }
     }
 
-    /* the target gets focus after loading; show the ring only to keyboard users */
+    /* target gets focus after loading; show the ring only to keyboard users */
     & [data-pjax-target]:focus:not(:focus-visible) {
         outline: none;
     }

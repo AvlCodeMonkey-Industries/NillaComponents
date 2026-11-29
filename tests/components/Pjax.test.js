@@ -806,7 +806,7 @@ describe('nilla-pjax', () => {
 
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
         form.dispatchEvent(event);
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await isRendered(() => pushedUrl);
 
         assert.equal(request.options.method, 'GET');
         assert.equal(request.options.body, undefined, 'GET requests must not have a body');
@@ -835,7 +835,7 @@ describe('nilla-pjax', () => {
         };
 
         form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await isRendered(() => getTarget().textContent.includes('Slow Result'));
 
         assert.deepEqual(timeouts, [30000]);
 
@@ -858,7 +858,7 @@ describe('nilla-pjax', () => {
         };
 
         form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await isRendered(() => getTarget().textContent.includes('Result'));
 
         assert.deepEqual(timeouts, [5000]);
 

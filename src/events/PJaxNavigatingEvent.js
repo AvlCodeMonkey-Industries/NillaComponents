@@ -1,7 +1,7 @@
 /**
  * Event raised on the document before PJax navigates to another page.
- * A listener can cancel it to stop the navigation, for example to ask the user about unsaved changes.
- * A listener that cancels must later call either `proceed` or `cancel`.
+ * Listeners can cancel it to stop the navigation, for example to ask the user about unsaved changes.
+ * Listeners that cancel must later call either `proceed` or `cancel`.
  */
 class PJaxNavigatingEvent extends Event {
     /**

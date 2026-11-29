@@ -17,7 +17,7 @@
         }
     </script>
     <script type="module">
-        // the demo server has to be in place before components start fetching
+        // demo server has to be in place before components start fetching
         import './demo-server.js';
         import './docs.js';
         import '../src/index.js';
@@ -157,9 +157,10 @@ import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/ut
                     <p>Colors and spacing come from <code>--nilla-*</code> custom properties.</p>
                 </hgroup>
                 <p>
-                    The defaults follow the reader's light or dark color scheme. Override tokens on <code>:root</code>, or on a single
-                    component. Set <code>color-scheme: light</code> or <code>dark</code> on <code>:root</code> to force one scheme, as the
-                    theme button on this page does.
+                    Each token has a light and a dark value. The light values are used unless your page opts into dark mode: set
+                    <code>color-scheme: light dark</code> on <code>:root</code> to follow the reader's setting, as this page does, or
+                    <code>color-scheme: dark</code> to always use dark. The package CSS never sets <code>color-scheme</code> itself, so it
+                    can't change the rest of your page. Override tokens on <code>:root</code>, or on a single component.
                 </p>
                 <pre><code>:root {
     --nilla-primary: #7c3aed;
@@ -368,7 +369,7 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-src-url</code></td><td>URL that returns the rows as a JSON array.</td></tr>
+                        <tr><td><code>data-src-url</code></td><td>URL on the same site that returns the rows as a JSON array. URLs on other sites aren't requested.</td></tr>
                         <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. Its fields are saved and restored.</td></tr>
                         <tr><td><code>data-key</code></td><td>Name for the saved table settings. Use a different one for each table.</td></tr>
                         <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>
@@ -439,7 +440,7 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-src-url</code></td><td>Called with <code>?query=</code> after two characters.</td></tr>
+                        <tr><td><code>data-src-url</code></td><td>URL on the same site, called with <code>?query=</code> after two characters.</td></tr>
                         <tr><td><code>data-empty-message</code></td><td>Shown when nothing matches.</td></tr>
                         <tr><td><code>data-autocomplete-display</code> / <code>data-autocomplete-value</code></td><td>The text input the user types in, and the hidden input that's submitted.</td></tr>
                     </tbody>
@@ -570,7 +571,7 @@ nilla-table {
                     <tbody>
                         <tr><td><code>data-list-index-placeholder</code></td><td>Text in the template replaced with a unique ID for each new item, for unique field names.</td></tr>
                         <tr><td><code>data-list-template</code>, <code>-container</code>, <code>-item</code>, <code>-add-button</code>, <code>-remove-button</code>, <code>-empty-message</code></td><td>Parts of the list.</td></tr>
-                        <tr><td><code>data-list-drag-handle</code></td><td>Turns on reordering, when SortableJS is registered. A <code>nilla-list:reorder</code> event fires after each move.</td></tr>
+                        <tr><td><code>data-list-drag-handle</code></td><td>Turns on reordering, when SortableJS is registered. A <code>nilla:list-reorder</code> event fires after each move.</td></tr>
                     </tbody>
                 </table>
                 <pre><code>// reordering needs SortableJS: npm install sortablejs
@@ -673,7 +674,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-version</code></td><td>Sent as <code>x-pjax-version</code>, so the server can force a full reload after a deploy.</td></tr>
-                        <tr><td><code>data-pjax-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>.</td></tr>
+                        <tr><td><code>data-pjax-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>. With a sticky header, give the target a <code>scroll-margin-top</code> of the header's height.</td></tr>
                         <tr><td><code>data-pjax-target</code></td><td>Element whose content is replaced. It gets <code>aria-busy="true"</code> while loading.</td></tr>
                         <tr><td><code>data-pjax-loading-indicator</code></td><td>Gets <code>aria-busy="true"</code> while loading. The CSS shows a progress bar.</td></tr>
                         <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails.</td></tr>
@@ -781,6 +782,7 @@ defineElement('my-counter', Counter);</code></pre>
                         <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, and fills a form from one.</td></tr>
                         <tr><td><code>getContentType</code>, <code>isJson</code>, <code>getResponseBody</code></td><td>Helpers for fetch responses.</td></tr>
                         <tr><td><code>indexedCompare</code> / <code>sortedCompare</code></td><td>Comparers for sorting rows.</td></tr>
+                        <tr><td><code>isSameOrigin(url)</code></td><td>True when a URL is on the page's own site.</td></tr>
                         <tr><td><code>prettyPrintJson.toHtml(data)</code></td><td>JSON as highlighted HTML.</td></tr>
                         <tr><td><code>registerTabTrap(dialog)</code></td><td>Keeps keyboard focus inside a dialog, and returns a cleanup function.</td></tr>
                         <tr><td><code>renderTemplate(template, data, escape)</code></td><td>Fills <code>{{name}}</code> placeholders, escaping values by default.</td></tr>

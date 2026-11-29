@@ -28,7 +28,10 @@ const Elements = Object.freeze({
 const ScrollModes = Object.freeze({
     /** Scroll to the top of the page. The default, for a PJax element that wraps the whole page. */
     Top: 'top',
-    /** Scroll to the target, only if its top is above the viewport. For a PJax element that wraps part of a page. */
+    /**
+     * Scroll to the target, only if its top is above the viewport, or under a sticky header the target's
+     * `scroll-margin-top` allows for. For a PJax element that wraps part of a page.
+     */
     Target: 'target',
     /** Leave the scroll position alone. */
     None: 'none',
@@ -113,13 +116,19 @@ class PJax extends BaseComponent {
     #previousScrollRestoration;
 
     /**
+     * History entry that back or forward is loading. It becomes the current entry only once its content loads.
+     * @type {{ urlForHistory: string, key: string }|undefined}
+     */
+    #pendingEntry;
+
+    /**
      * Number of history keys created, to keep keys unique.
      * @type {number}
      */
     static #keyCount = 0;
 
     /**
-     * Initialize pjax by setting up event listeners.
+     * Initialize pjax and record the current page in history.
      */
     constructor() {
         super('pjax');
@@ -135,19 +144,9 @@ class PJax extends BaseComponent {
         this.#clickListener = event => this.#onClickListener(event);
         this.#submitListener = event => this.#onSubmitListener(event);
 
-        window.addEventListener('popstate', this.#popStateListener);
-        this.addEventListener('click', this.#clickListener);
-        this.addEventListener('submit', this.#submitListener);
-
         // create a state object for the current page, with a key to remember its scroll position by
         this.#currentKey = PJax.#newKey();
         window.history.replaceState({ url: window.location.href, title: document.title, key: this.#currentKey }, '');
-
-        // PJax replaces the content itself, so the browser can't restore scroll positions for these entries
-        if ('scrollRestoration' in window.history) {
-            this.#previousScrollRestoration = window.history.scrollRestoration;
-            window.history.scrollRestoration = 'manual';
-        }
 
         const currentUrl = new URL(window.location.href);
         this.#currentUrlForHistory = this.#getUrlForHistory(currentUrl);
@@ -155,21 +154,27 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Clean up when removing component.
+     * Start listening each time the component is added to the page, so moving it keeps it working.
+     */
+    connectedCallback() {
+        window.addEventListener('popstate', this.#popStateListener);
+        this.addEventListener('click', this.#clickListener);
+        this.addEventListener('submit', this.#submitListener);
+
+        // PJax replaces the content itself, so the browser can't restore scroll positions for these entries
+        if ('scrollRestoration' in window.history && this.#previousScrollRestoration === undefined) {
+            this.#previousScrollRestoration = window.history.scrollRestoration;
+            window.history.scrollRestoration = 'manual';
+        }
+    }
+
+    /**
+     * Clean up when removing component. Listeners are kept, so they can be added again if the component returns.
      */
     disconnectedCallback() {
-        if (this.#popStateListener) {
-            window.removeEventListener('popstate', this.#popStateListener);
-            this.#popStateListener = undefined;
-        }
-        if (this.#clickListener) {
-            this.removeEventListener('click', this.#clickListener);
-            this.#clickListener = undefined;
-        }
-        if (this.#submitListener) {
-            this.removeEventListener('submit', this.#submitListener);
-            this.#submitListener = undefined;
-        }
+        window.removeEventListener('popstate', this.#popStateListener);
+        this.removeEventListener('click', this.#clickListener);
+        this.removeEventListener('submit', this.#submitListener);
         if (this.#previousScrollRestoration) {
             window.history.scrollRestoration = this.#previousScrollRestoration;
             this.#previousScrollRestoration = undefined;
@@ -196,8 +201,8 @@ class PJax extends BaseComponent {
             const previousKey = this.#currentKey;
             this.#saveScrollPosition();
             await this.#navigate(url, async () => {
-                this.#currentUrlForHistory = this.#getUrlForHistory(url);
-                this.#currentKey = event.state.key ?? PJax.#newKey();
+                // if the request fails, the page that's still showing stays the current entry
+                this.#pendingEntry = { urlForHistory: this.#getUrlForHistory(url), key: event.state.key ?? PJax.#newKey() };
                 await this.#requestPage(url, HttpMethods.GET, false);
             }, () => {
                 // browser already changed the url, so put back the url of the page that's still showing
@@ -348,7 +353,8 @@ class PJax extends BaseComponent {
                     url.searchParams.append(key, value);
                 }
             }
-            await this.#requestPage(url, HttpMethods.GET, true, timeout);
+            // GET forms load a new page like a link, so listeners such as unsaved changes can stop them
+            await this.#navigate(url, () => this.#requestPage(url, HttpMethods.GET, true, timeout));
             return;
         }
 
@@ -423,6 +429,7 @@ class PJax extends BaseComponent {
         } catch (error) {
             await this.#handleResponseError(error);
         } finally {
+            this.#pendingEntry = undefined;
             this.#hideLoadingIndicator();
         }
     }
@@ -454,6 +461,10 @@ class PJax extends BaseComponent {
             return;
         }
 
+        if (!updateHistory && this.#pendingEntry) {
+            this.#currentUrlForHistory = this.#pendingEntry.urlForHistory;
+            this.#currentKey = this.#pendingEntry.key;
+        }
         this.#updateHistory(requestUrl, updateHistory, response);
         const targetElement = await this.#updateTarget(body);
         this.#updateTitle(response);
@@ -461,7 +472,7 @@ class PJax extends BaseComponent {
         this.#updateCanonical(response);
         this.#updateOgType(response);
 
-        // a new page follows the scroll mode, and back or forward returns to where the reader was
+        // new pages follow the scroll mode, and back or forward returns to where the reader was
         const savedPosition = updateHistory ? undefined : this.#scrollPositions.get(this.#currentKey);
         if (savedPosition) {
             window.scrollTo(savedPosition.x, savedPosition.y);
@@ -481,7 +492,9 @@ class PJax extends BaseComponent {
             return;
         }
         if (this.#scrollMode === ScrollModes.Target) {
-            if (targetElement && targetElement.getBoundingClientRect().top < 0) {
+            // scroll-margin-top leaves room for a sticky header, both here and in scrollIntoView
+            const margin = targetElement ? Number.parseFloat(window.getComputedStyle(targetElement).scrollMarginTop) || 0 : 0;
+            if (targetElement && targetElement.getBoundingClientRect().top < margin) {
                 targetElement.scrollIntoView({ block: 'start' });
             }
             return;
@@ -509,7 +522,7 @@ class PJax extends BaseComponent {
         if (!targetElement.hasAttribute('tabindex')) {
             targetElement.setAttribute('tabindex', '-1');
         }
-        // the scroll mode already placed the page, so focusing shouldn't move it again
+        // scroll mode already placed the page, so focusing shouldn't move it again
         targetElement.focus({ preventScroll: true });
     }
 

@@ -13,6 +13,7 @@ import tick from '../testUtils/tick.js';
 await setupDom();
 
 const { default: List } = await import('../../src/components/List.js');
+const { default: ListReorderEvent } = await import('../../src/events/ListReorderEvent.js');
 
 /**
  * Records calls to `create` and `destroy`, like the parts of SortableJS that the list uses.
@@ -58,14 +59,14 @@ describe('nilla-list reordering', () => {
         document.body.innerHTML = '';
     });
 
-    it('does not enable reordering before SortableJS is registered', async () => {
+    it('should not enable reordering before SortableJS is registered', async () => {
         document.body.innerHTML = listHtml();
         await isRendered(getList);
 
         assert.equal(fakeSortable.instances.length, 0);
     });
 
-    it('enables reordering on lists already in the page when SortableJS is registered', async () => {
+    it('should enable reordering on lists already in the page when SortableJS is registered', async () => {
         document.body.innerHTML = listHtml();
         await isRendered(getList);
 
@@ -78,7 +79,7 @@ describe('nilla-list reordering', () => {
         assert.equal(instance.options.draggable, '[data-list-item]');
     });
 
-    it('enables reordering only once per list', async () => {
+    it('should enable reordering only once per list', async () => {
         List.useSortable(fakeSortable);
         document.body.innerHTML = listHtml();
         await isRendered(getList);
@@ -89,7 +90,7 @@ describe('nilla-list reordering', () => {
         assert.equal(fakeSortable.instances.length, 1);
     });
 
-    it('does not enable reordering without a drag handle', async () => {
+    it('should not enable reordering when there is no drag handle', async () => {
         List.useSortable(fakeSortable);
         document.body.innerHTML = listHtml(false);
         await isRendered(getList);
@@ -97,7 +98,7 @@ describe('nilla-list reordering', () => {
         assert.equal(fakeSortable.instances.length, 0);
     });
 
-    it('dispatches a reorder event when a drag ends', async () => {
+    it('should dispatch a reorder event when a drag ends', async () => {
         List.useSortable(fakeSortable);
         document.body.innerHTML = listHtml();
         await isRendered(getList);
@@ -106,7 +107,7 @@ describe('nilla-list reordering', () => {
         await tick();
 
         let reordered = false;
-        list.addEventListener('nilla-list:reorder', () => {
+        list.addEventListener(ListReorderEvent.Name, () => {
             reordered = true;
         });
         fakeSortable.instances[0].options.onEnd();
@@ -115,7 +116,7 @@ describe('nilla-list reordering', () => {
         assert.ok(list.querySelector('[data-list-empty-message]').hidden, 'empty message stays hidden while items exist');
     });
 
-    it('destroys the SortableJS instance when removed', async () => {
+    it('should destroy the SortableJS instance when removed', async () => {
         List.useSortable(fakeSortable);
         document.body.innerHTML = listHtml();
         await isRendered(getList);
@@ -123,5 +124,17 @@ describe('nilla-list reordering', () => {
         getList().remove();
 
         assert.ok(fakeSortable.instances[0].destroyed);
+    });
+
+    it('should enable reordering again when moved to another place in the page', async () => {
+        List.useSortable(fakeSortable);
+        document.body.innerHTML = `<section id="first">${listHtml()}</section><section id="second"></section>`;
+        await isRendered(getList);
+
+        document.getElementById('second').append(getList());
+
+        assert.equal(fakeSortable.instances.length, 2, 'a new instance should replace the destroyed one');
+        assert.ok(fakeSortable.instances[0].destroyed);
+        assert.ok(!fakeSortable.instances[1].destroyed);
     });
 });

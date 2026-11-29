@@ -10,6 +10,9 @@
     --docs-aside-width: 14rem;
     --docs-font: system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", "Noto Sans", sans-serif;
     --docs-input-height: 2.75rem;
+
+    /* docs follow the reader's setting, unless the theme button picked one */
+    color-scheme: light dark;
 }
 
 :root[data-theme="light"] {
@@ -556,6 +559,7 @@ nilla-pjax > nav ul {
 }
 
 nilla-pjax > article {
+    scroll-margin-top: calc(var(--docs-header-height) + 1rem);
     padding: 1.25rem;
     border-radius: var(--nilla-radius);
     background: var(--nilla-surface);

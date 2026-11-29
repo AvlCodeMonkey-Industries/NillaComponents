@@ -289,7 +289,7 @@ describe('nilla-list', () => {
             const indicesAfter = Array.from(items).map(item => item.dataset.index);
             assert.strictEqual(items.length, 2, 'Should have two items after removing one');
             assert.strictEqual(new Set(indicesAfter).size, 2, 'Remaining indices should be unique');
-            // The removed index should not be present
+            // removed index should not be present
             assert.ok(!indicesAfter.includes(indicesBefore[1]), 'Removed index should not be present');
         });
     });

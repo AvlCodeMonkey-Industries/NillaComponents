@@ -31,9 +31,18 @@ const server = createServer(async (request, response) => {
         return;
     }
 
-    // resolve inside the repository only
-    let filePath = normalize(join(root, decodeURIComponent(pathname)));
-    if (!(filePath === root || filePath.startsWith(root + sep)) || filePath.includes(`${sep}node_modules${sep}`)) {
+    let decoded;
+    try {
+        decoded = decodeURIComponent(pathname);
+    } catch {
+        response.writeHead(400, { 'Content-Type': 'text/plain' }).end('Bad request');
+        return;
+    }
+
+    // resolve inside the repository only, and never serve dependencies or dot folders like .git
+    let filePath = normalize(join(root, decoded));
+    const segments = filePath.slice(root.length).split(sep).filter(Boolean);
+    if (!(filePath === root || filePath.startsWith(root + sep)) || segments.some(x => x === 'node_modules' || x.startsWith('.'))) {
         response.writeHead(403).end();
         return;
     }

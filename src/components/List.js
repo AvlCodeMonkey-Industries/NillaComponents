@@ -1,3 +1,4 @@
+import ListReorderEvent from '../events/ListReorderEvent.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
@@ -92,7 +93,12 @@ class List extends BaseComponent {
                 }
             });
         }
+    }
 
+    /**
+     * Enables reordering each time the list is added to the page, since removing it destroys the SortableJS instance.
+     */
+    connectedCallback() {
         this.enableSorting();
     }
 
@@ -119,7 +125,7 @@ class List extends BaseComponent {
             draggable: `[data-list-${Elements.Item}]`,
             onEnd: () => {
                 this.#renderEmptyMessage();
-                this.dispatchEvent(new CustomEvent('nilla-list:reorder', { bubbles: true }));
+                this.dispatchEvent(new ListReorderEvent());
             },
         });
     }

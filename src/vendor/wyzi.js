@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Modified for FeatureFlags: code, quote and table tools (in ./editor), H5 and H6, keeping more tags and attributes,
+// Modified for nilla-components: code, quote and table tools (in ./editor), H5 and H6, keeping more tags and attributes,
 // wrapping rather than re-parsing top level content, and indenting only in lists.
 /*!
  * Copyright (c) 2023 Momo Bassit.

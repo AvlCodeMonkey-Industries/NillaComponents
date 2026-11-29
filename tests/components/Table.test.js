@@ -328,7 +328,21 @@ describe('nilla-table', () => {
         document.body.innerHTML = '';
     });
 
-    it('does not focus the search input by default', async () => {
+    it('should not request data from another site', async () => {
+        let requested = false;
+        globalThis.fetch = async () => {
+            requested = true;
+            return { ok: true, json: async () => [] };
+        };
+
+        document.body.innerHTML = tableHtml.replace('data-src-url="/api/test"', 'data-src-url="https://evil.example/api"');
+        await isRendered(getTable);
+        await isRendered(() => !getErrorMessage()?.hidden);
+
+        assert.equal(requested, false);
+    });
+
+    it('should not focus the search input when data-search-autofocus is not set', async () => {
         globalThis.fetch = async () => ({ ok: true, json: async () => [] });
         document.body.focus();
 
@@ -339,7 +353,7 @@ describe('nilla-table', () => {
         assert.notEqual(document.activeElement, getTable().querySelector('[data-table-search]'));
     });
 
-    it('focuses the search input when data-search-autofocus is true', async () => {
+    it('should focus the search input when data-search-autofocus is true', async () => {
         globalThis.fetch = async () => ({ ok: true, json: async () => [] });
 
         document.body.innerHTML = tableHtml.replace('<nilla-table ', '<nilla-table data-search-autofocus="true" ');
@@ -576,7 +590,7 @@ describe('nilla-table', () => {
     });
 
     it('does not match rows on properties the table does not show', async () => {
-        // the table only has a name column, so the ids aren't searched
+        // table only has a name column, so the ids aren't searched
         globalThis.fetch = async () => ({
             ok: true,
             json: async () => [{ id: 1, name: 'Alpha' }, { id: 2, name: 'Beta 1' }],

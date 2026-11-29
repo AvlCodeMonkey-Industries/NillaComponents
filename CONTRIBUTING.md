@@ -39,7 +39,23 @@ npm run docs   # http://localhost:8080/docs/
 3. Add an `exports` entry in `package.json`, and export it from `src/index.js`.
 4. Add `tests/components/MyThing.test.js`.
 5. Add a section with a live demo to `docs/index.html`, and a row to the README table.
-6. Add a line to `CHANGELOG.md` under "Unreleased".
+
+## AI-assisted contributions
+
+AI coding tools are welcome here, and this project uses them too. `CLAUDE.md` and `.github/copilot-instructions.md`
+give them the project's rules. A person stays responsible for every change:
+
+- **You own what you submit.** Read, understand, and test all of it before opening a pull request, and be ready to explain
+  any line in review. "The AI wrote it" doesn't answer a review question.
+- **Every change gets human review.** A maintainer reviews each pull request before it merges, whoever or whatever wrote
+  it. Passing CI isn't enough on its own.
+- **Say when AI did a substantial part of the work.** Mention it in the pull request description, so reviewers know
+  where to look closely. Autocomplete-sized help doesn't need a mention.
+- **Only submit code you have the right to license under MIT.** Don't include generated code that copies code under an
+  incompatible license. If a tool produced something that looks lifted from another project, leave it out, or credit it in
+  `THIRD_PARTY_NOTICES.md` as the guidelines above describe.
+- **Check issues and security reports yourself first.** Reproduce the problem before reporting it. Unverified,
+  machine-generated reports are closed.
 
 ## Pull requests
 

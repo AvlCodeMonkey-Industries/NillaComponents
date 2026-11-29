@@ -58,6 +58,63 @@ function getDisplayInput() {
     return getAutocomplete()?.querySelector('[data-autocomplete-display]');
 }
 
+describe('autocomplete requests', () => {
+    /**
+     * Types into the display input, as the user would.
+     * @param {string} text Text to type.
+     */
+    function type(text) {
+        const input = getDisplayInput();
+        input.focus();
+        input.value = text;
+        input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    }
+
+    it('should request suggestions from its own site', async () => {
+        const originalFetch = globalThis.fetch;
+        let requestedUrl;
+        globalThis.fetch = async (url) => {
+            requestedUrl = new URL(url);
+            return { ok: true, json: async () => [{ label: 'Apple', value: 'apple' }] };
+        };
+        document.body.innerHTML = autocompleteHtml;
+        await isRendered(getAutocomplete);
+
+        type('ap');
+        await isRendered(() => requestedUrl);
+        getAutocomplete().remove();
+        globalThis.fetch = originalFetch;
+
+        assert.equal(requestedUrl.pathname, '/AuditLog/UserList');
+        assert.equal(requestedUrl.searchParams.get('query'), 'ap');
+    });
+
+    it('should not request suggestions from another site', async () => {
+        const originalFetch = globalThis.fetch;
+        let requested = false;
+        globalThis.fetch = async () => {
+            requested = true;
+            return { ok: true, json: async () => [] };
+        };
+        const originalError = console.error;
+        let logged;
+        console.error = (error) => {
+            logged = error;
+        };
+        document.body.innerHTML = autocompleteHtml.replace('data-src-url="/AuditLog/UserList"', 'data-src-url="https://evil.example/users"');
+        await isRendered(getAutocomplete);
+
+        type('ap');
+        await isRendered(() => logged);
+        getAutocomplete().remove();
+        globalThis.fetch = originalFetch;
+        console.error = originalError;
+
+        assert.equal(requested, false);
+        assert.match(`${logged.message}`, /isn't on this site/);
+    });
+});
+
 describe('autocomplete with valid markup', () => {
     beforeEach(async () => {
         document.body.innerHTML = autocompleteHtml;

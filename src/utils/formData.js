@@ -26,7 +26,43 @@ function formToObject(formElement) {
 }
 
 /**
- * Use object properties to populate a form.
+ * Checks whether a form field is a checkbox or radio button.
+ * @param {Element} field Form field.
+ * @returns {boolean} True for checkboxes and radio buttons.
+ */
+function isCheckable(field) {
+    return field.tagName === 'INPUT' && ['checkbox', 'radio'].includes(/** @type {HTMLInputElement} */ (field).type);
+}
+
+/**
+ * Sets the fields that share one name to the saved values.
+ * @param {Element[]} fields Fields with the name, in form order.
+ * @param {string[]} values Saved values for the name.
+ */
+function setFields(fields, values) {
+    // checkboxes with a hidden companion, as ASP.NET and Rails render them, are restored through the checkbox alone
+    const hasCheckable = fields.some(isCheckable);
+    let next = 0;
+    for (const field of /** @type {(HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement)[]} */ (fields)) {
+        if (field.disabled || (hasCheckable && field.type === 'hidden')) {
+            continue;
+        }
+        if (isCheckable(field)) {
+            /** @type {HTMLInputElement} */ (field).checked = values.includes(field.value);
+        } else if (field instanceof window.HTMLSelectElement && field.multiple) {
+            Array.from(field.options).forEach((option) => {
+                option.selected = values.includes(option.value);
+            });
+        } else {
+            field.value = values[next] ?? '';
+            next += 1;
+        }
+    }
+}
+
+/**
+ * Use object properties to populate a form, such as one read earlier with `formToObject`.
+ * Checkboxes and radio buttons whose name isn't in the data are cleared, since unchecked fields aren't saved.
  * @param {object} data Data to populate into form.
  * @param {HTMLFormElement} formElement Form element to populate
  */
@@ -35,29 +71,30 @@ function objectToForm(data, formElement) {
         return;
     }
 
-    Object.entries(data).forEach(([key, value]) => {
-        const input = formElement.elements.namedItem(key);
-        if (!input || input.disabled) {
-            return;
+    const fieldsByName = new Map();
+    for (const field of Array.from(formElement.elements)) {
+        const { name } = /** @type {HTMLInputElement} */ (field);
+        if (name) {
+            fieldsByName.set(name, [...(fieldsByName.get(name) ?? []), field]);
         }
+    }
 
-        // set each field on its own so one field that can't be restored doesn't stop the rest
-        try {
-            if (Array.isArray(value)) {
-                // @ts-ignore input will be a HTMLSelectElement
-                Array.from(input.options).forEach((opt) => {
-                    opt.selected = value.includes(opt.value);
-                });
-            } else if (input.tagName === 'INPUT' && input.type === 'checkbox' && input.value === 'true') {
-                input.click();
-            } else {
-                // @ts-ignore input will be a HTMLInputElement
-                input.value = value;
+    for (const [name, fields] of fieldsByName) {
+        if (Object.hasOwn(data, name)) {
+            const value = data[name];
+            const values = (Array.isArray(value) ? value : [value]).map(x => `${x ?? ''}`);
+            // set each name on its own so one field that can't be restored doesn't stop the rest
+            try {
+                setFields(fields, values);
+            } catch {
+                /* empty */
             }
-        } catch {
-            /* empty */
+        } else {
+            fields.filter(x => isCheckable(x) && !x.disabled).forEach((x) => {
+                x.checked = false;
+            });
         }
-    });
+    }
 }
 
 export { formToObject, objectToForm };

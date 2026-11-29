@@ -2,7 +2,8 @@
  * Theme tokens for nilla components.
  * Defaults follow the light or dark color scheme. Override any token on :root, or on a single component, to theme it,
  * or point the tokens at your CSS framework's variables, such as `--nilla-primary: var(--color-primary);` for chota.
- * Set `color-scheme: light` or `color-scheme: dark` on :root to force one scheme.
+ * Light values are used unless the page opts into dark mode with `color-scheme: light dark` (follow the reader's
+ * setting) or `color-scheme: dark` on :root. This file doesn't set color-scheme, so it never changes the rest of the page.
  */
 :root {
     --nilla-primary: light-dark(#386c9a, #6fa8dc);
@@ -22,6 +23,4 @@
     --nilla-font-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
     --nilla-shadow: 0 .25rem 1rem light-dark(rgb(15 23 32 / 12%), rgb(0 0 0 / 45%));
     --nilla-transition: .2s ease-in-out;
-
-    color-scheme: light dark;
 }

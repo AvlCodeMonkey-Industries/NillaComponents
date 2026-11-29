@@ -14,12 +14,12 @@ const scriptEntries = Object.entries(pkg.exports).filter(([key, value]) => !key.
 
 describe('package exports', () => {
     for (const [key, value] of scriptEntries) {
-        it(`loads ${key}`, async () => {
+        it(`should load the ${key} entry`, async () => {
             await assert.doesNotReject(import(new URL(`../${value}`, import.meta.url).href));
         });
     }
 
-    it('registers every component from the main entry', async () => {
+    it('should register every component when the main entry loads', async () => {
         const all = await import('../src/index.js');
         const tags = ('nilla-alert nilla-autocomplete nilla-confirm nilla-copy-to-clipboard nilla-date nilla-datetime-input '
           + 'nilla-display-toggle nilla-file-to-textarea nilla-html-editor nilla-info nilla-json nilla-list '
@@ -30,7 +30,7 @@ describe('package exports', () => {
         assert.equal(customElements.get('nilla-table'), all.Table);
     });
 
-    it('exports every util', async () => {
+    it('should export a function for every util', async () => {
         const utils = await import('../src/utils/index.js');
         for (const [name, value] of Object.entries(utils)) {
             // prettyPrintJson is an object with a toHtml method, like the library it comes from
@@ -39,7 +39,7 @@ describe('package exports', () => {
         }
     });
 
-    it('lists only files that exist', async () => {
+    it('should list only files that exist', async () => {
         for (const value of Object.values(pkg.exports).filter(x => !x.includes('*'))) {
             await assert.doesNotReject(readFile(new URL(`../${value}`, import.meta.url)), value);
         }

@@ -27,7 +27,7 @@ class FileToTextarea extends HTMLElement {
         const textarea = this.querySelector('textarea');
         const file = input?.files?.[0];
 
-        // a read for an earlier selection must not finish after this one and overwrite it
+        // reads for earlier selections must not finish after this one and overwrite it
         this.#reader?.abort();
         this.#reader = null;
         if (!file || !textarea) {

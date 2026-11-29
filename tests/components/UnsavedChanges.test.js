@@ -1,6 +1,6 @@
 /**
  * Unit tests for nilla-unsaved-changes.
- * The browser's own prompt can't be tested, so only the event that asks for it is checked.
+ * Browser's own prompt can't be tested, so only the event that asks for it is checked.
  */
 
 import assert from 'node:assert/strict';
@@ -206,6 +206,16 @@ describe('UnsavedChanges', () => {
         assert.equal(unload(), false);
         assert.equal(navigate().event.defaultPrevented, false);
     });
+
+    it('should keep warning when moved to another place in the page', () => {
+        changeTitle('Changed');
+        const section = document.createElement('section');
+        document.body.append(section);
+        section.append(getComponent());
+
+        assert.equal(unload(), true);
+        assert.equal(navigate().event.defaultPrevented, true);
+    });
 });
 
 describe('UnsavedChanges with values that were not saved', () => {
@@ -226,7 +236,7 @@ describe('UnsavedChanges with values that were not saved', () => {
 });
 
 describe('UnsavedChanges missing form', () => {
-    it('does not throw when there is no form', async () => {
+    it('should not throw when there is no form', async () => {
         document.body.innerHTML = '<nilla-unsaved-changes></nilla-unsaved-changes>';
         await isRendered(getComponent);
 

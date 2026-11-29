@@ -185,11 +185,11 @@ describe('BaseComponent parentNode logic', () => {
     it('should only cache element if it belongs to the correct component (inner)', () => {
         const inner = document.getElementById('inner');
         const outer = document.getElementById('outer');
-        // The inner component should find its own element
+        // inner component should find its own element
         const el = inner.getElement('nested-key');
         assert.ok(el, 'Inner component should find its nested element');
         assert.strictEqual(el.innerHTML, 'nested value', 'Inner element value should match');
-        // The outer component should NOT find the inner element
+        // outer component should NOT find the inner element
         const elOuter = outer.getElement('nested-key');
         assert.ok(!elOuter, 'Outer component should not find inner component\'s element');
     });

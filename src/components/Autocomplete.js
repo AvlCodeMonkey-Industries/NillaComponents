@@ -1,5 +1,6 @@
 import DefaultTimeout from '../constants/Fetch.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
+import isSameOrigin from '../utils/isSameOrigin.js';
 import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
 import autocomplete from '../vendor/autocomplete.js';
@@ -57,6 +58,9 @@ class Autocomplete extends HTMLElement {
 
                 let suggestions;
                 try {
+                    if (!isSameOrigin(srcUrl)) {
+                        throw new FetchError(`Request to '${srcUrl}' was not sent, since it isn't on this site.`);
+                    }
                     const url = new URL(srcUrl, window.location.href);
                     url.search = new URLSearchParams([['query', query]]).toString();
 

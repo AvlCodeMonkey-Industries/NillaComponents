@@ -121,8 +121,8 @@ expect from the server.
 ```
 
 The CSS styles the components only, not the rest of the page, so pair it with your own base styles or framework. Colors and
-spacing come from `--nilla-*` custom properties, with defaults that follow the light or dark color scheme. Override them to theme
-the components, or point them at your framework's variables:
+spacing come from `--nilla-*` custom properties, which have light and dark values. Override them to theme the components, or
+point them at your framework's variables:
 
 ```css
 :root {
@@ -138,7 +138,8 @@ the components, or point them at your framework's variables:
 }
 ```
 
-Set `color-scheme: light` or `color-scheme: dark` on `:root` to force one scheme.
+The light values are used unless your page opts into dark mode with `color-scheme: light dark` (follow the reader's setting) or
+`color-scheme: dark` on `:root`. The package CSS never sets `color-scheme`, so it won't change the rest of your page.
 
 ## Development
 
@@ -176,7 +177,7 @@ scripts/        docs server, and the script that copies docs/vendor from node_mo
 
 ### Releasing
 
-1. Move the "Unreleased" notes in `CHANGELOG.md` under the new version, and merge to `main`.
+1. Add the release's notes to `CHANGELOG.md`, and merge to `main`.
 2. Publish a GitHub release with a tag like `v1.2.0`. Mark it as a prerelease to publish under the `next` dist-tag.
 3. The [release workflow](.github/workflows/release.yml) tests the code, sets the version from the tag, and publishes to npm with
    provenance, using npm trusted publishing.
