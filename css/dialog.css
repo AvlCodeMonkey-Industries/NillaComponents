@@ -26,6 +26,9 @@ dialog[data-nilla-dialog] {
 
         > p {
             margin-block: 0 var(--nilla-spacing);
+
+            /* messages are plain text, so line breaks in the attribute are how they get paragraphs */
+            white-space: pre-line;
         }
     }
 

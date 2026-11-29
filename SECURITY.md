@@ -15,8 +15,9 @@ week. Once a fix is released, the advisory is published with credit to you, unle
 
 ## Things to know when using these components
 
-- **Dialog content is HTML.** `data-dialog-content` on `nilla-info` and `nilla-confirm` is inserted as HTML, so escape any
-  user-provided text on the server. Button labels are escaped.
+- **Dialog messages are plain text.** `data-dialog-content` on `nilla-info` and `nilla-confirm`, and the messages of
+  `nilla-unsaved-changes`, are shown as text and never parsed as HTML. That matters because browsers decode entities in
+  attribute values, so escaping a value on the server wouldn't stop markup in it from running if it were parsed.
 - **Table templates escape values.** `{{property}}` placeholders are HTML-escaped by `renderTemplate`.
 - **The HTML editor sanitizes with DOMPurify**, and adds `rel="noopener noreferrer"` to links that open in a new tab. Always
   sanitize again on the server, since a client can send anything.

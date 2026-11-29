@@ -27,8 +27,9 @@ class BaseDialog extends BaseComponent {
     }
 
     /**
-     * Create a dialog element from an HTML string.
-     * @param {string} content Text to display in the body of the dialog.
+     * Create a dialog and show it as a modal.
+     * @param {string} content Text to display in the body of the dialog. It's shown as text, never parsed as HTML.
+     *   Attribute values come here already entity-decoded, so parsing them would let encoded markup run.
      * @param {string} ok Label for the ok button.
      * @param {string|undefined} cancel Label for the cancel button.
      * @param {(returnValue: string) => void|undefined} onClose Function to run after dialog closes.
@@ -70,7 +71,7 @@ class BaseDialog extends BaseComponent {
 
     /**
      * Create the HTML for the dialog element.
-     * @param {string} content HTML to display in the body of the dialog.
+     * @param {string} content Text to display in the body of the dialog.
      * @param {string} ok Text label for the ok button.
      * @param {string|undefined} cancel Text label for the cancel button
      * @returns {string} HTML for the dialog.
@@ -78,7 +79,7 @@ class BaseDialog extends BaseComponent {
     #makeDialogHtml(content, ok, cancel) {
         return `<dialog data-nilla-dialog>
             <article>
-                <p>${content}</p>
+                <p>${escape(content ?? '')}</p>
                 <footer data-dialog-footer>${this.#makeDialogButtons(ok, cancel)}</footer>
             </article>
         </dialog>`;

@@ -158,6 +158,19 @@ describe('info dialog', () => {
         assert.strictEqual(HTMLDialogElement.prototype._showModalCalled, 0, 'showModal should not be called');
     });
 
+    it('should show markup in the message as text instead of running it', async () => {
+        const markup = '<img src="x" onerror="window.dialogXss = true">Hi';
+        getOpenButton().dataset.dialogContent = markup;
+
+        getOpenButton().click();
+        await tick();
+        const nativeDialog = getNativeDialog();
+
+        assert.equal(nativeDialog.querySelector('p').textContent, markup);
+        assert.equal(nativeDialog.querySelector('img'), null, 'markup in the message must not become elements');
+        assert.equal(window.dialogXss, undefined);
+    });
+
     it('should have content and okay button when open', async () => {
         const infoDialog = getInfoDialog();
         const openButton = getOpenButton();
