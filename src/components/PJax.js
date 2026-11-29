@@ -294,12 +294,8 @@ class PJax extends BaseComponent {
             return;
         }
 
-        let method = target.dataset.pjaxMethod;
-        if (!(method && method.toUpperCase() in HttpMethods)) {
-            method = HttpMethods.GET;
-        }
-
-        await this.#navigate(url, () => this.#requestPage(url, method, true));
+        // links only ever GET: state changes belong in forms, which carry antiforgery tokens and aren't replayed by back
+        await this.#navigate(url, () => this.#requestPage(url, HttpMethods.GET, true));
     }
 
     /**

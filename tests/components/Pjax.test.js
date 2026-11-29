@@ -508,6 +508,26 @@ describe('nilla-pjax', () => {
         });
     });
 
+    it('should load a link with GET even when it has data-pjax-method', async () => {
+        // PJax ignores links to the page that's showing, so start on the home page
+        window.history.replaceState(null, '', '/');
+        const link = document.getElementById('test-link');
+        link.dataset.pjaxMethod = 'delete';
+        const originalFetch = global.fetch;
+        let method;
+        global.fetch = async (url, options) => {
+            method = options.method;
+            return new Response('<span>Linked</span>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        };
+
+        link.click();
+        await isRendered(() => method);
+
+        assert.equal(method, 'GET');
+        global.fetch = originalFetch;
+        delete link.dataset.pjaxMethod;
+    });
+
     it('should not request a page if link is being edited', async () => {
         const originalFetch = global.fetch;
         let fetchCalled = false;

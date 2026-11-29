@@ -681,7 +681,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         <tr><td><code>data-pjax-loading-indicator</code></td><td>Gets <code>aria-busy="true"</code> while loading. The CSS shows a progress bar.</td></tr>
                         <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails.</td></tr>
                         <tr><td><code>data-pjax-no-follow</code></td><td>On a link or form: let the browser handle it.</td></tr>
-                        <tr><td><code>data-pjax-method</code></td><td>On a link or form: HTTP method to use, such as <code>DELETE</code>.</td></tr>
+                        <tr><td><code>data-pjax-method</code></td><td>On a form: HTTP method to use instead of the form's own, such as <code>DELETE</code> or <code>PUT</code>. Links always load with GET; make state changes with a form, so the request carries the form's antiforgery token and back never repeats it.</td></tr>
                         <tr><td><code>data-pjax-timeout</code></td><td>On a form: request timeout in seconds. The default is 5.</td></tr>
                     </tbody>
                 </table>
