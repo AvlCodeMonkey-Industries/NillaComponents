@@ -31,13 +31,23 @@ describe('renderTemplate', () => {
     it('does not support nested properties', () => {
         const template = 'City: {{address.city}}';
         const data = { address: { city: 'Paris' } };
-        assert.strictEqual(renderTemplate(template, data), 'City: {{address.city}}');
+        assert.strictEqual(renderTemplate(template, data), 'City: ');
     });
 
-    it('renders placeholder string for missing properties', () => {
+    it('renders nothing for missing properties', () => {
         const template = 'Hello, {{missing}}!';
         const data = {};
-        assert.strictEqual(renderTemplate(template, data), 'Hello, {{missing}}!');
+        assert.strictEqual(renderTemplate(template, data), 'Hello, !');
+    });
+
+    it('does not fill placeholders that appear inside values', () => {
+        const template = '{{bio}} | {{secret}}';
+        const data = { bio: '{{secret}}', secret: 's3' };
+        assert.strictEqual(renderTemplate(template, data, false), '{{secret}} | s3');
+    });
+
+    it('does not read inherited properties as values', () => {
+        assert.strictEqual(renderTemplate('[{{constructor}}][{{toString}}]', {}), '[][]');
     });
 
     it('handles conditional blocks (truthy)', () => {
@@ -120,7 +130,7 @@ describe('renderTemplate', () => {
 
     it('handles empty data object', () => {
         const template = 'Hello, {{name}}!';
-        assert.strictEqual(renderTemplate(template, {}), 'Hello, {{name}}!');
+        assert.strictEqual(renderTemplate(template, {}), 'Hello, !');
     });
 
     it('handles undefined values in data', () => {

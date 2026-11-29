@@ -1,5 +1,11 @@
 import escape from './escape.js';
 
+/**
+ * Matches a `{{key}}` placeholder. Keys can hold any characters but braces; `#` and `/` start the if-block syntax instead.
+ * @type {RegExp}
+ */
+const placeholderRegex = /{{(?![#/])([^{}]+)}}/g;
+
 // regex for handling ifs
 const ifRegex = /{{#if\s*(!)?(\w+)}}([\s\S]+?){{\/if}}/m;
 
@@ -10,7 +16,8 @@ const ifRegex = /{{#if\s*(!)?(\w+)}}([\s\S]+?){{\/if}}/m;
  * @param {boolean} shouldEscape If true escape HTML characters in the replacement values.
  * @returns {string} Updated template string with replacements made.
  * @description Supports simple replacements using `{{key}}` syntax, and conditional blocks using `{{#if condition}}...{{/if}}` syntax.
- *              No nested properties or conditionals.
+ *              No nested properties or conditionals. Placeholders without a matching key render as nothing. Every
+ *              placeholder is filled in one pass, so a value that looks like `{{other}}` stays as that text.
  */
 export default function renderTemplate(template, data, shouldEscape = true) {
     let result = template ?? '';
@@ -42,13 +49,10 @@ export default function renderTemplate(template, data, shouldEscape = true) {
     }
 
     // loop through each property of the data
-    Object.keys(data).forEach((key) => {
-        let value = data[key] === undefined || data[key] === null ? '' : `${data[key]}`;
-        if (shouldEscape) {
-            value = escape(value);
-        }
-        result = result.replaceAll(`{{${key}}}`, value);
+    // one pass, so values are never read again as template
+    return result.replace(placeholderRegex, (placeholder, key) => {
+        const raw = Object.hasOwn(data, key) ? data[key] : undefined;
+        const value = raw === undefined || raw === null ? '' : `${raw}`;
+        return shouldEscape ? escape(value) : value;
     });
-
-    return result;
 }
