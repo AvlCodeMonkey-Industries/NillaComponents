@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formToObject, objectToForm } from '../../src/utils/formData.js';
+import { formDataToUrl, formToObject, objectToForm } from '../../src/utils/formData.js';
 import isRendered from '../testUtils/isRendered.js';
 import setupDom from '../testUtils/setupDom.js';
 import tick from '../testUtils/tick.js';
@@ -358,5 +358,31 @@ describe('objectToForm', () => {
 
         assert.strictEqual(form.elements.active.checked, true);
         assert.strictEqual(clicked, false);
+    });
+});
+
+describe('formDataToUrl', () => {
+    it('should replace the action query string with the form fields', () => {
+        const formData = new FormData();
+        formData.append('q', 'a b');
+        formData.append('tag', 'x');
+        formData.append('tag', 'y');
+
+        const url = formDataToUrl('/search?page=2', formData);
+
+        assert.strictEqual(url.pathname, '/search');
+        assert.strictEqual(url.searchParams.get('q'), 'a b');
+        assert.deepStrictEqual(url.searchParams.getAll('tag'), ['x', 'y']);
+        assert.strictEqual(url.searchParams.get('page'), null);
+    });
+
+    it('should leave out file fields when building the url', () => {
+        const formData = new FormData();
+        formData.append('name', 'n');
+        formData.append('upload', new window.Blob(['data']), 'file.txt');
+
+        const url = formDataToUrl('http://localhost/send', formData);
+
+        assert.deepStrictEqual([...url.searchParams.keys()], ['name']);
     });
 });

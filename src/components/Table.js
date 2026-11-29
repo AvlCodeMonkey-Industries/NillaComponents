@@ -6,7 +6,8 @@ import isSameOrigin from '../utils/isSameOrigin.js';
 import TableSettings from '../constants/TableSettings.js';
 import SortDirection from '../constants/SortDirection.js';
 import FetchError from '../errors/FetchError.js';
-import { formToObject, objectToForm } from '../utils/formData.js';
+import { formDataToUrl, formToObject, objectToForm } from '../utils/formData.js';
+import HttpMethods from '../constants/HttpMethods.js';
 import renderTemplate from '../utils/renderTemplate.js';
 import BaseComponent from './BaseComponent.js';
 import indexedCompare from '../utils/indexedCompare.js';
@@ -304,9 +305,16 @@ class Table extends BaseComponent {
             if (this.#srcForm) {
                 const formElement = /** @type {HTMLFormElement} */ (document.getElementById(this.#srcForm));
                 if (formElement) {
-                    url = formElement.action;
-                    options.body = new FormData(formElement);
-                    options.method = formElement.method;
+                    const formData = new FormData(formElement);
+                    const method = (formElement.method || HttpMethods.GET).toUpperCase();
+                    if (method === HttpMethods.GET) {
+                        // GET can't have a body, so the fields go in the query string like a normal form submit
+                        url = formDataToUrl(formElement.action, formData).href;
+                    } else {
+                        url = formElement.action;
+                        options.body = formData;
+                        options.method = method;
+                    }
 
                     this.#saveSetting(TableSettings.FormData, JSON.stringify(formToObject(formElement)));
                 }

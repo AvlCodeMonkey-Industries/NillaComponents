@@ -909,6 +909,27 @@ describe('nilla-table', () => {
         const parsed = JSON.parse(saved);
         assert.strictEqual(parsed.q, 'search-term', 'Saved q value should match');
         assert.strictEqual(parsed.type, 'b', 'Saved select value should match');
+    });
+
+    it('should send a GET filter form as a query string without a body', async () => {
+        let request;
+        globalThis.fetch = async (url, options) => {
+            request = { url: new URL(url), options };
+            return { ok: true, json: async () => [{ name: 'Alpha' }] };
+        };
+
+        // a form without a method attribute submits with GET
+        document.body.innerHTML = tableHtmlForm.replace(' method="post"', '').replace('action="/api/form"', 'action="/api/form?old=1"');
+        await isRendered(getTable);
+        await isRendered(() => request);
+
+        assert.equal(request.options.method, undefined);
+        assert.equal(request.options.body, undefined, 'GET requests must not have a body');
+        assert.equal(request.url.pathname, '/api/form');
+        assert.equal(request.url.searchParams.get('q'), '');
+        assert.equal(request.url.searchParams.get('type'), 'a');
+        assert.equal(request.url.searchParams.get('old'), null, 'the fields replace the action query');
+        await isRendered(() => getRows().length === 1);
 
         // Now confirm restore: set session and re-render and ensure inputs populated via objectToForm
         sessionStorage.setItem('tbl_formData', JSON.stringify({ q: 'restored', type: 'a' }));

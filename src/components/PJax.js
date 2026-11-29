@@ -4,6 +4,7 @@ import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
+import { formDataToUrl } from '../utils/formData.js';
 import { getResponseBody, isJson } from '../utils/response.js';
 import BaseComponent from './BaseComponent.js';
 import NillaInfo from './InfoDialog.js';
@@ -342,15 +343,10 @@ class PJax extends BaseComponent {
         const formData = new FormData(target);
         const timeout = this.#getTimeout(target.dataset.pjaxTimeout);
         if (method.toUpperCase() === HttpMethods.GET) {
-            // GET requests can't have a body, so the fields replace the action's query string like a normal form submit
-            url.search = '';
-            for (const [key, value] of formData) {
-                if (typeof value === 'string') {
-                    url.searchParams.append(key, value);
-                }
-            }
-            // GET forms load a new page like a link, so listeners such as unsaved changes can stop them
-            await this.#navigate(url, () => this.#requestPage(url, HttpMethods.GET, true, timeout));
+            // GET can't have a body, so the fields go in the query string; GET forms load a new page like a link,
+            // so listeners such as unsaved changes can stop them
+            const getUrl = formDataToUrl(url, formData);
+            await this.#navigate(getUrl, () => this.#requestPage(getUrl, HttpMethods.GET, true, timeout));
             return;
         }
 

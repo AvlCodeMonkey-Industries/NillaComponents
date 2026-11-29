@@ -6,7 +6,7 @@ export { default as defineElement } from './defineElement.js';
 export { default as escape } from './escape.js';
 export { default as filterArray } from './filterArray.js';
 export { findClosestComponent } from './findClosestComponent.js';
-export { formToObject, objectToForm } from './formData.js';
+export { formDataToUrl, formToObject, objectToForm } from './formData.js';
 export { default as indexedCompare } from './indexedCompare.js';
 export { default as isSameOrigin } from './isSameOrigin.js';
 export { default as registerTabTrap } from './registerTabTrap.js';

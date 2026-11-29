@@ -370,7 +370,7 @@ nilla-table {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-src-url</code></td><td>URL on the same site that returns the rows as a JSON array. URLs on other sites aren't requested.</td></tr>
-                        <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. Its fields are saved and restored.</td></tr>
+                        <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. GET forms send their fields in the query string; other methods send them as the body. The fields are saved and restored.</td></tr>
                         <tr><td><code>data-key</code></td><td>Name for the saved table settings. Use a different one for each table.</td></tr>
                         <tr><td><code>data-sort-property</code></td><td>Column to sort by until the user picks a sort. It must match a <code>th[data-property]</code>, so the user can click that heading to change or remove the sort.</td></tr>
                         <tr><td><code>data-sort-direction</code></td><td><code>desc</code> for descending. Anything else, or leaving it out, sorts ascending.</td></tr>
@@ -782,6 +782,7 @@ defineElement('my-counter', Counter);</code></pre>
                         <tr><td><code>findClosestComponent(node, nodeName)</code></td><td>Nearest ancestor with that tag name.</td></tr>
                         <tr><td><code>formatDate(date, format)</code></td><td>Formats a date with fecha tokens.</td></tr>
                         <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, and fills a form from one.</td></tr>
+                        <tr><td><code>formDataToUrl(action, formData)</code></td><td>URL a GET form submits to, with the fields as its query string.</td></tr>
                         <tr><td><code>getContentType</code>, <code>isJson</code>, <code>getResponseBody</code></td><td>Helpers for fetch responses.</td></tr>
                         <tr><td><code>indexedCompare</code> / <code>sortedCompare</code></td><td>Comparers for sorting rows.</td></tr>
                         <tr><td><code>isSameOrigin(url)</code></td><td>True when a URL is on the page's own site.</td></tr>

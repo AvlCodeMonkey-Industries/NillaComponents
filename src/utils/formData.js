@@ -97,4 +97,22 @@ function objectToForm(data, formElement) {
     }
 }
 
-export { formToObject, objectToForm };
+/**
+ * Builds the URL a GET form submits to: the form's fields replace the action's query string, as the browser does.
+ * File fields are left out, since a URL can't carry them.
+ * @param {string|URL} action Form action URL.
+ * @param {FormData} formData Form fields.
+ * @returns {URL} URL with the fields as its query string.
+ */
+function formDataToUrl(action, formData) {
+    const url = new URL(action, window.location.href);
+    url.search = '';
+    for (const [key, value] of formData) {
+        if (typeof value === 'string') {
+            url.searchParams.append(key, value);
+        }
+    }
+    return url;
+}
+
+export { formDataToUrl, formToObject, objectToForm };
