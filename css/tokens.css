@@ -24,3 +24,21 @@
     --nilla-shadow: 0 .25rem 1rem light-dark(rgb(15 23 32 / 12%), rgb(0 0 0 / 45%));
     --nilla-transition: .2s ease-in-out;
 }
+
+/*
+ * Components show and hide themselves and their parts with the `hidden` attribute. Any rule that sets `display`, from the
+ * page or from a component's own CSS, beats the browser's built-in `[hidden] { display: none }`, so this keeps hidden
+ * things hidden. It only applies to nilla components and their contents.
+ */
+:is(
+    nilla-alert, nilla-autocomplete, nilla-confirm, nilla-copy-to-clipboard, nilla-date, nilla-datetime-input,
+    nilla-display-toggle, nilla-file-to-textarea, nilla-html-editor, nilla-info, nilla-json, nilla-list, nilla-nav-toggle,
+    nilla-pjax, nilla-share, nilla-slider-input, nilla-table, nilla-time-offset, nilla-unsaved-changes
+)[hidden],
+:is(
+    nilla-alert, nilla-autocomplete, nilla-confirm, nilla-copy-to-clipboard, nilla-date, nilla-datetime-input,
+    nilla-display-toggle, nilla-file-to-textarea, nilla-html-editor, nilla-info, nilla-json, nilla-list, nilla-nav-toggle,
+    nilla-pjax, nilla-share, nilla-slider-input, nilla-table, nilla-time-offset, nilla-unsaved-changes
+) [hidden] {
+    display: none !important;
+}

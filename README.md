@@ -93,7 +93,7 @@ await esbuild.build({
     <a href="/flags/3/delete" data-dialog-content="Delete this flag?" data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete</a>
 </nilla-confirm>
 
-<nilla-table data-key="flags" data-src-url="/flags/list">
+<nilla-table data-key="flags" data-src-url="/flags/list" data-sort-property="name">
     <input type="search" data-table-search aria-label="Search">
     <table>
         <thead><tr><th data-property="name">Name</th></tr></thead>
