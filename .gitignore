@@ -31,3 +31,6 @@ desktop.ini
 # local environment
 .env
 .env.*
+
+# local Claude Code settings
+.claude/
