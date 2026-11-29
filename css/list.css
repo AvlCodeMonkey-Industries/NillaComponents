@@ -1,0 +1,41 @@
+/* nilla-list: add, remove, and reorder repeated items. */
+nilla-list {
+    display: block;
+
+    & [data-list-item] {
+        display: flex;
+        gap: calc(var(--nilla-spacing) / 2);
+        align-items: center;
+        margin-block-end: calc(var(--nilla-spacing) / 2);
+
+        > :not(button) {
+            flex: 1;
+            margin-block-end: 0;
+        }
+
+        > button {
+            width: auto;
+            margin: 0;
+        }
+    }
+
+    & [data-list-drag-handle] {
+        cursor: grab;
+        touch-action: none;
+    }
+
+    & [data-list-empty-message] {
+        display: block;
+        margin-block-end: calc(var(--nilla-spacing) / 2);
+        color: var(--nilla-muted);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    & .is-dragging {
+        opacity: .5;
+        outline: 2px dashed var(--nilla-primary);
+    }
+}

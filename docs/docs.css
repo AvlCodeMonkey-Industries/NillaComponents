@@ -1,0 +1,588 @@
+/*
+ * Styles for the docs site only, not part of the package: a small classless base plus the page layout.
+ * Colors come from the same --nilla-* tokens the components use, so the theme switch restyles everything.
+ * Base element styles sit in a cascade layer, so the component styles always win over them, whatever their specificity.
+ */
+
+/* stylelint-disable no-descending-specificity -- element base styles come first, then the page layout that refines them */
+:root {
+    --docs-header-height: 4rem;
+    --docs-aside-width: 14rem;
+    --docs-font: system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", "Noto Sans", sans-serif;
+    --docs-input-height: 2.75rem;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@layer docs-base {
+    /* ---------- base ---------- */
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        text-size-adjust: 100%;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        margin: 0;
+        background: var(--nilla-background);
+        color: var(--nilla-color);
+        font-family: var(--docs-font);
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        margin: 0 0 .5rem;
+        color: light-dark(#1b1f26, #e8ebf0);
+        line-height: 1.25;
+    }
+
+    h1 {
+        font-size: 2.25rem;
+    }
+
+    h2 {
+        font-size: 1.75rem;
+    }
+
+    h3 {
+        font-size: 1.15rem;
+    }
+
+    h4 {
+        font-size: 1.05rem;
+    }
+
+    p,
+    ul,
+    ol,
+    pre,
+    table,
+    figure {
+        margin: 0 0 var(--nilla-spacing);
+    }
+
+    ul,
+    ol {
+        padding-inline-start: 1.25rem;
+    }
+
+    a {
+        color: var(--nilla-primary);
+        text-underline-offset: .2em;
+
+        &:hover {
+            color: var(--nilla-primary-hover);
+        }
+    }
+
+    small {
+        font-size: .875em;
+    }
+
+    hgroup > p {
+        margin: 0;
+        color: var(--nilla-muted);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--nilla-primary);
+        outline-offset: 2px;
+    }
+
+    /* ---------- code ---------- */
+
+    code,
+    pre {
+        font-family: var(--nilla-font-mono);
+        font-size: .875em;
+    }
+
+    code {
+        padding: .1em .35em;
+        border-radius: calc(var(--nilla-radius) / 1.5);
+        background: var(--nilla-surface);
+    }
+
+    pre {
+        overflow-x: auto;
+        padding: var(--nilla-spacing);
+        border-radius: var(--nilla-radius);
+        background: var(--nilla-surface);
+        line-height: 1.5;
+
+        > code {
+            padding: 0;
+            background: none;
+            font-size: inherit;
+        }
+    }
+
+    /* ---------- tables ---------- */
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: .95rem;
+    }
+
+    th,
+    td {
+        padding: .55rem .75rem;
+        border-bottom: 1px solid var(--nilla-border);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    th {
+        font-weight: 600;
+    }
+
+    tbody tr:nth-child(even of :not([data-table-status], [hidden])) {
+        background: color-mix(in srgb, var(--nilla-surface) 60%, transparent);
+    }
+
+    /* ---------- forms ---------- */
+
+    label {
+        display: block;
+        margin-bottom: var(--nilla-spacing);
+    }
+
+    :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"])),
+    select,
+    textarea {
+        display: block;
+        width: 100%;
+        min-height: var(--docs-input-height);
+        margin-top: .25rem;
+        padding: .5rem .75rem;
+        border: 1px solid var(--nilla-border);
+        border-radius: var(--nilla-radius);
+        background: var(--nilla-background);
+        color: inherit;
+        font: inherit;
+        transition: border-color var(--nilla-transition), box-shadow var(--nilla-transition);
+
+        &:focus {
+            border-color: var(--nilla-primary);
+            outline: none;
+            box-shadow: 0 0 0 3px var(--nilla-highlight);
+        }
+
+        &[readonly] {
+            background: var(--nilla-surface);
+        }
+    }
+
+    input[type="file"] {
+        display: block;
+        margin-top: .25rem;
+        font: inherit;
+    }
+
+    input[type="range"] {
+        width: 100%;
+        accent-color: var(--nilla-primary);
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    fieldset {
+        margin: 0 0 var(--nilla-spacing);
+        padding: 0;
+        border: none;
+    }
+
+    /* ---------- buttons ---------- */
+
+    button,
+    input[type="submit"],
+    input[type="button"],
+    a[role="button"] {
+        display: inline-flex;
+        gap: .4rem;
+        align-items: center;
+        justify-content: center;
+        min-height: var(--docs-input-height);
+        margin: 0 0 var(--nilla-spacing);
+        padding: .5rem 1.1rem;
+        border: 1px solid var(--nilla-primary);
+        border-radius: var(--nilla-radius);
+        background: var(--nilla-primary);
+        color: var(--nilla-primary-inverse);
+        font: inherit;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color var(--nilla-transition), border-color var(--nilla-transition);
+
+        &:hover {
+            border-color: var(--nilla-primary-hover);
+            background: var(--nilla-primary-hover);
+            color: var(--nilla-primary-inverse);
+        }
+    }
+
+    button:disabled,
+    input:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+    /* icon buttons, which are labeled with aria-label, and link buttons get the quieter outline style */
+    button[aria-label],
+    a[role="button"] {
+        border-color: var(--nilla-border);
+        background: transparent;
+        color: var(--nilla-color);
+
+        &:hover {
+            border-color: var(--nilla-primary);
+            background: var(--nilla-highlight);
+            color: var(--nilla-color);
+        }
+    }
+
+    /* controls joined into one row, like an input with its button */
+    [role="group"] {
+        display: flex;
+        margin-bottom: var(--nilla-spacing);
+
+        > * {
+            margin: 0;
+            border-radius: 0;
+        }
+
+        > :first-child {
+            border-start-start-radius: var(--nilla-radius);
+            border-end-start-radius: var(--nilla-radius);
+        }
+
+        > :last-child {
+            border-start-end-radius: var(--nilla-radius);
+            border-end-end-radius: var(--nilla-radius);
+        }
+
+        > :not(:first-child) {
+            margin-inline-start: -1px;
+        }
+
+        > input:not([type="submit"], [type="button"]) {
+            flex: 1;
+        }
+    }
+
+    /* ---------- details ---------- */
+
+    details {
+        margin-bottom: var(--nilla-spacing);
+
+        > summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            list-style: none;
+            cursor: pointer;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &::after {
+                content: "";
+                width: .45rem;
+                height: .45rem;
+                border-right: 2px solid currentcolor;
+                border-bottom: 2px solid currentcolor;
+                opacity: .6;
+                transform: rotate(-45deg);
+                transition: transform var(--nilla-transition);
+            }
+        }
+
+        &[open] > summary::after {
+            transform: rotate(45deg);
+        }
+    }
+
+    /* ---------- loading ---------- */
+
+    [aria-busy="true"]:not([data-pjax-loading-indicator], [data-pjax-target])::before {
+        content: "";
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        margin-inline-end: .5em;
+        border: 2px solid currentcolor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        vertical-align: -.15em;
+        animation: docs-spin .75s linear infinite;
+    }
+
+    @keyframes docs-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+}
+
+/* ---------- page layout ---------- */
+
+.container {
+    width: 100%;
+    max-width: 75rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+}
+
+body > header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 1px solid var(--nilla-border);
+    background: color-mix(in srgb, var(--nilla-background) 85%, transparent);
+    backdrop-filter: saturate(180%) blur(1rem);
+
+    > nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: var(--docs-header-height);
+    }
+
+    & ul {
+        display: flex;
+        gap: 1.25rem;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    & a {
+        text-decoration: none;
+    }
+
+    & .brand {
+        display: inline-flex;
+        gap: .5rem;
+        align-items: center;
+        color: inherit;
+        font-weight: 700;
+
+        & svg {
+            width: 1.75rem;
+            height: 1.75rem;
+            color: var(--nilla-primary);
+        }
+    }
+
+    & [data-theme-switch] {
+        min-height: 0;
+        margin: 0;
+        padding: .25rem .5rem;
+        border: none;
+        background: none;
+        color: inherit;
+        font-size: 1.25rem;
+    }
+}
+
+body > main {
+    display: grid;
+    grid-template-columns: var(--docs-aside-width) minmax(0, 1fr);
+    gap: 4rem;
+    padding-top: 2rem;
+
+    > aside {
+        position: sticky;
+        top: calc(var(--docs-header-height) + 1rem);
+        align-self: start;
+        max-height: calc(100vh - var(--docs-header-height) - 2rem);
+        overflow: hidden auto;
+        font-size: .9rem;
+
+        /* opening a group can add a scrollbar, so keep room for it */
+        scrollbar-gutter: stable;
+
+        & details {
+            margin-bottom: .5rem;
+        }
+
+        & summary {
+            padding: .25rem 0;
+            color: var(--nilla-muted);
+            font-size: .75rem;
+            font-weight: 600;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        & ul {
+            margin: .25rem 0 .5rem .25rem;
+            padding: 0 0 0 .75rem;
+            border-left: 1px solid var(--nilla-border);
+            list-style: none;
+        }
+
+        & a {
+            display: block;
+            padding: .2rem 0;
+            color: var(--nilla-muted);
+            text-decoration: none;
+
+            &:hover,
+            &[aria-current="true"] {
+                color: var(--nilla-primary);
+            }
+        }
+    }
+}
+
+@media (width <= 992px) {
+    body > main {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2.5rem;
+
+        /* stacked above the content, the menu gets a divider so the page title stands apart */
+        > aside {
+            position: static;
+            max-height: none;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--nilla-border);
+        }
+    }
+}
+
+[role="document"] > section {
+    margin-bottom: 4rem;
+    scroll-margin-top: calc(var(--docs-header-height) + 1rem);
+
+    > hgroup {
+        margin-bottom: 1.5rem;
+    }
+
+    & h3 {
+        margin-top: 2rem;
+    }
+
+    & table code {
+        white-space: nowrap;
+    }
+}
+
+.docs-hero {
+    margin-bottom: 3rem;
+
+    & hgroup > p {
+        font-size: 1.2rem;
+    }
+}
+
+.docs-output {
+    color: var(--nilla-muted);
+    font-size: .9rem;
+}
+
+/* each live demo, with its markup underneath */
+figure[data-demo] {
+    > [data-demo-output] {
+        padding: 1.5rem;
+        border: 1px solid var(--nilla-border);
+        border-radius: var(--nilla-radius) var(--nilla-radius) 0 0;
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    > details {
+        margin: 0;
+        border: 1px solid var(--nilla-border);
+        border-top: none;
+        border-radius: 0 0 var(--nilla-radius) var(--nilla-radius);
+        background: var(--nilla-surface);
+
+        > summary {
+            padding: .5rem 1rem;
+            color: var(--nilla-muted);
+            font-size: .85rem;
+        }
+
+        > pre {
+            margin: 0;
+            border-top: 1px solid var(--nilla-border);
+            border-radius: 0;
+        }
+    }
+}
+
+/* wide demo tables scroll sideways on small screens */
+[data-docs-scroll] {
+    overflow-x: auto;
+    margin-bottom: var(--nilla-spacing);
+
+    > table {
+        margin: 0;
+    }
+}
+
+/* demo pieces laid out in a row */
+nilla-pjax > nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 0;
+    list-style: none;
+}
+
+nilla-pjax > article {
+    padding: 1.25rem;
+    border-radius: var(--nilla-radius);
+    background: var(--nilla-surface);
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+nilla-nav-toggle > nav {
+    margin-top: .5rem;
+
+    & ul {
+        padding: 0;
+        list-style: none;
+    }
+
+    & a {
+        display: block;
+        padding: .25rem 0;
+        white-space: nowrap;
+    }
+}
+
+body > footer {
+    padding-block: 2rem;
+    border-top: 1px solid var(--nilla-border);
+    color: var(--nilla-muted);
+    font-size: .875rem;
+}

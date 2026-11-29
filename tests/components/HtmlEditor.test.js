@@ -1,0 +1,308 @@
+/**
+ * Unit tests for nilla-html-editor.
+ */
+
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+import isRendered from '../testUtils/isRendered.js';
+import setupDom from '../testUtils/setupDom.js';
+import tick from '../testUtils/tick.js';
+
+// Setup jsdom first
+await setupDom();
+
+// Import the custom element after jsdom is set up
+await import('../../src/components/ConfirmDialog.js');
+await import('../../src/components/HtmlEditor.js');
+
+const html = `
+    <nilla-html-editor>
+        <textarea data-html-input><p>Hello</p><script>alert('unsafe')</script></textarea>
+    </nilla-html-editor>
+`;
+
+const htmlWithForm = `
+    <form>
+        <nilla-html-editor>
+            <textarea data-html-input></textarea>
+        </nilla-html-editor>
+    </form>
+`;
+
+const htmlMissing = `
+    <nilla-html-editor></nilla-html-editor>
+`;
+
+const htmlWithPaste = `
+    <nilla-html-editor>
+        <div class="html-editor-actions">
+            <nilla-confirm>
+                <button type="button" data-html-paste
+                    data-dialog-content="Pasting will replace the existing content. Continue?"
+                    data-dialog-ok="Paste" data-dialog-cancel="Cancel">Paste</button>
+            </nilla-confirm>
+        </div>
+        <textarea id="Body" data-html-input>Existing content</textarea>
+    </nilla-html-editor>
+`;
+
+const htmlWithCounter = (value = '') => `
+    <nilla-html-editor>
+        <textarea data-html-input maxlength="20">${value}</textarea>
+        <small data-html-counter data-over-text="{{count}} over">
+            <span data-html-count></span> / <span data-html-max></span>
+            <span data-html-over></span>
+        </small>
+    </nilla-html-editor>
+`;
+
+/**
+ * Gets the HtmlEditor custom element.
+ * @returns {HTMLElement | null | undefined} Component element
+ */
+function getComponent() {
+    return document.body.querySelector('nilla-html-editor');
+}
+
+/**
+ * Gets the textarea element.
+ * @returns {HTMLTextAreaElement | null | undefined} Textarea element
+ */
+function getTextarea() {
+    return getComponent()?.querySelector('[data-html-input]');
+}
+
+/**
+ * Gets the Wysi contenteditable editor.
+ * @returns {HTMLElement | null | undefined} Contenteditable editor
+ */
+function getEditor() {
+    return getTextarea()?.previousElementSibling?.querySelector('.wysi-editor');
+}
+
+/**
+ * Waits for the debounce delay plus a small buffer.
+ * @returns {Promise<void>} Promise that resolves after the debounce period
+ */
+function waitForDebounce() {
+    return new Promise((resolve) => {
+        setTimeout(resolve, 300);
+    });
+}
+
+describe('HtmlEditor initial value', () => {
+    beforeEach(async () => {
+        document.body.innerHTML = html;
+        await isRendered(getComponent);
+    });
+
+    it('sanitizes the textarea value on initialization', () => {
+        assert.strictEqual(getTextarea().value, '<p>Hello</p>');
+    });
+});
+
+describe('HtmlEditor paste button', () => {
+    beforeEach(async () => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        HTMLDialogElement.prototype.close = function(returnValue) {
+            this.returnValue = returnValue;
+            this.dispatchEvent(new window.Event('close'));
+        };
+        document.body.innerHTML = htmlWithPaste;
+        await isRendered(getComponent);
+    });
+
+    it('uses the view-provided button', () => {
+        assert.ok(getComponent().querySelector('[data-html-paste]'));
+    });
+
+    it('replaces content with rich clipboard data after confirmation', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {
+                read: async () => [{
+                    types: ['text/html'],
+                    getType: async () => new Blob(['<p>Pasted</p>'], { type: 'text/html' }),
+                }],
+            },
+        });
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        assert.strictEqual(getTextarea().value, 'Existing content');
+
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+
+        assert.ok(getTextarea().value.includes('<p>Pasted</p>'));
+    });
+
+    it('falls back to plain text and preserves content when cancelled', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { readText: async () => 'Plain pasted content' },
+        });
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        document.querySelector('dialog button[value="cancel"]').click();
+        await tick();
+
+        assert.strictEqual(getTextarea().value, 'Existing content');
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+
+        assert.strictEqual(getTextarea().value, '<p>Plain pasted content</p>');
+    });
+
+    it('makes a paragraph for each line of plain text', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { readText: async () => 'one\r\n\r\nList<string> two\nthree' },
+        });
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+
+        assert.strictEqual(getTextarea().value, '<p>one</p><p>List&lt;string&gt; two</p><p>three</p>');
+    });
+
+    it('falls back to plain text when rich clipboard access rejects', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {
+                read: async () => {
+                    throw new Error('Rich clipboard access unavailable');
+                },
+                readText: async () => 'Plain pasted content',
+            },
+        });
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+
+        assert.strictEqual(getTextarea().value, '<p>Plain pasted content</p>');
+    });
+});
+
+describe('HtmlEditor counter', () => {
+    const getCounter = () => getComponent().querySelector('[data-html-counter]');
+    const text = selector => getCounter().querySelector(selector).textContent;
+
+    it('shows the length and maximum of the HTML', async () => {
+        document.body.innerHTML = htmlWithCounter('<p>Hello</p>');
+        await isRendered(getComponent);
+
+        assert.strictEqual(text('[data-html-count]'), '12');
+        assert.strictEqual(text('[data-html-max]'), '20');
+        assert.strictEqual(text('[data-html-over]'), '');
+        assert.ok(!getCounter().classList.contains('is-warning'));
+    });
+
+    it('warns when close to the maximum', async () => {
+        document.body.innerHTML = htmlWithCounter('<p>Hello you!!</p>');
+        await isRendered(getComponent);
+
+        assert.ok(getCounter().classList.contains('is-warning'));
+        assert.ok(!getCounter().classList.contains('is-over'));
+    });
+
+    it('shows how many characters are over the maximum', async () => {
+        document.body.innerHTML = htmlWithCounter('<p>Hello there world</p>');
+        await isRendered(getComponent);
+
+        assert.strictEqual(text('[data-html-over]'), '4 over');
+        assert.ok(getCounter().classList.contains('is-over'));
+        assert.ok(!getCounter().classList.contains('is-warning'));
+    });
+
+    it('updates when the editor changes', async () => {
+        document.body.innerHTML = htmlWithCounter('<p>Hi</p>');
+        await isRendered(getComponent);
+
+        const editor = getEditor();
+        editor.innerHTML = '<p>Hello there world</p>';
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+        await waitForDebounce();
+
+        assert.strictEqual(text('[data-html-over]'), '4 over');
+    });
+
+    it('does nothing when the textarea has no maximum length', async () => {
+        document.body.innerHTML = htmlWithCounter().replace(' maxlength="20"', '');
+        await isRendered(getComponent);
+
+        assert.strictEqual(text('[data-html-max]'), '');
+    });
+});
+
+describe('HtmlEditor input', () => {
+    beforeEach(async () => {
+        document.body.innerHTML = html;
+        await isRendered(getComponent);
+    });
+
+    it('updates and sanitizes the textarea from editor input', async () => {
+        const textarea = getTextarea();
+        const editor = getEditor();
+        editor.innerHTML = '<p>Updated</p><script>alert(\'unsafe\')</script>';
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+        await waitForDebounce();
+
+        assert.ok(textarea.value.includes('<p>Updated</p>'));
+        assert.ok(!textarea.value.includes('<script>'));
+    });
+
+    it('sanitizes the latest value after repeated input events', async () => {
+        const textarea = getTextarea();
+        const editor = getEditor();
+        editor.innerHTML = '<p>First</p><script>alert(\'unsafe\')</script>';
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+        editor.innerHTML = '<p>Second</p><img src="x" onerror="alert(\'unsafe\')">';
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+        await waitForDebounce();
+
+        assert.ok(textarea.value.includes('<p>Second</p>'));
+        assert.ok(!textarea.value.includes('onerror'));
+    });
+});
+
+describe('HtmlEditor form submission', () => {
+    beforeEach(async () => {
+        document.body.innerHTML = htmlWithForm;
+        await isRendered(getComponent);
+    });
+
+    it('sanitizes pending input before the form submits', () => {
+        const textarea = getTextarea();
+        const editor = getEditor();
+        editor.innerHTML = '<p>Submitted</p><script>alert(\'unsafe\')</script>';
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+        getComponent().closest('form').dispatchEvent(new window.Event('submit'));
+
+        assert.ok(textarea.value.includes('<p>Submitted</p>'));
+        assert.ok(!textarea.value.includes('<script>'));
+    });
+});
+
+describe('HtmlEditor missing elements', () => {
+    beforeEach(async () => {
+        document.body.innerHTML = htmlMissing;
+        await isRendered(getComponent);
+    });
+
+    it('does not throw when the textarea is missing', () => {
+        assert.doesNotThrow(() => getComponent());
+    });
+});

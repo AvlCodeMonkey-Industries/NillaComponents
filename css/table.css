@@ -1,0 +1,67 @@
+/* nilla-table: client-side search, sort, and paging over JSON from data-src-url. */
+nilla-table {
+    display: block;
+
+    & table {
+        width: 100%;
+    }
+
+    & th {
+        vertical-align: bottom;
+        user-select: none;
+
+        &[data-property] {
+            cursor: pointer;
+
+            &:hover {
+                color: var(--nilla-primary);
+            }
+        }
+
+        & [data-table-sort-asc],
+        & [data-table-sort-desc] {
+            margin-inline-start: .25em;
+            font-size: .75em;
+        }
+
+        & svg {
+            width: 1em;
+            height: 1em;
+            vertical-align: middle;
+            fill: currentcolor;
+        }
+    }
+
+    & [data-table-status] td {
+        color: var(--nilla-muted);
+        text-align: center;
+    }
+
+    & [data-table-error] {
+        color: var(--nilla-error);
+    }
+
+    /* optional layout hooks for the search box and the paging controls */
+    & [data-nilla-toolbar],
+    & [data-nilla-pager] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--nilla-spacing) / 2);
+        align-items: center;
+        margin-block: calc(var(--nilla-spacing) / 2);
+
+        > * {
+            width: auto;
+            margin: 0;
+        }
+
+        > [data-table-search] {
+            flex: 1;
+            min-width: 12rem;
+        }
+    }
+
+    & [data-nilla-pager] {
+        justify-content: space-between;
+    }
+}

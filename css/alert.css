@@ -1,0 +1,48 @@
+/*
+ * nilla-alert: wraps any content, and hides itself when a [data-dismiss] button is clicked.
+ * Style the inner [role="alert"] or [role="status"] element; set data-variant on the component for success, error, or warning.
+ */
+nilla-alert {
+    display: block;
+
+    & [role="alert"],
+    & [role="status"] {
+        display: flex;
+        gap: var(--nilla-spacing);
+        align-items: flex-start;
+        margin-block-end: var(--nilla-spacing);
+        padding: calc(var(--nilla-spacing) * .75) var(--nilla-spacing);
+        border-inline-start: .25rem solid var(--nilla-alert-accent, var(--nilla-primary));
+        border-radius: var(--nilla-radius);
+        background: var(--nilla-surface);
+        color: var(--nilla-color);
+
+        > :first-child {
+            flex: 1;
+        }
+    }
+
+    &[data-variant="success"] {
+        --nilla-alert-accent: var(--nilla-success);
+    }
+
+    &[data-variant="error"] {
+        --nilla-alert-accent: var(--nilla-error);
+    }
+
+    &[data-variant="warning"] {
+        --nilla-alert-accent: var(--nilla-warning);
+    }
+
+    & [data-dismiss] {
+        width: auto;
+        margin: 0;
+        padding: 0 .25em;
+        border: none;
+        background: none;
+        color: inherit;
+        font-size: 1.25em;
+        line-height: 1;
+        cursor: pointer;
+    }
+}

@@ -1,0 +1,38 @@
+/*
+ * nilla-nav-toggle: collapses a side nav to icons on wide screens, and slides it in on narrow screens.
+ * The nav gets .minimized on wide screens or .active on narrow ones.
+ * Labels are any <span> that isn't an icon, meaning it has neither [aria-hidden="true"] nor .icon.
+ */
+nilla-nav-toggle {
+    display: contents;
+
+    & nav {
+        transition: width var(--nilla-transition), inset-inline-start var(--nilla-transition);
+
+        &.minimized {
+            width: var(--nilla-nav-minimized-width, 4rem);
+            overflow: hidden;
+
+            & span:not(.icon, [aria-hidden="true"]) {
+                display: none;
+            }
+        }
+    }
+
+    @media (width <= 1024px) {
+        & nav {
+            position: fixed;
+            inset-block: 0;
+            inset-inline-start: calc(var(--nilla-nav-width, 16rem) * -1);
+            z-index: 100;
+            width: var(--nilla-nav-width, 16rem);
+            overflow-y: auto;
+            background: var(--nilla-background);
+            box-shadow: var(--nilla-shadow);
+
+            &.active {
+                inset-inline-start: 0;
+            }
+        }
+    }
+}

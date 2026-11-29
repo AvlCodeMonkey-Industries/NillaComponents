@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nilla Components</title>
+    <meta name="description" content="Vanilla JavaScript web components with semantic, themeable CSS.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../css/nilla.css">
+    <link rel="stylesheet" href="docs.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "dompurify": "./vendor/dompurify/purify.es.mjs",
+                "sortablejs": "./vendor/sortablejs/sortable.esm.js"
+            }
+        }
+    </script>
+    <script type="module">
+        // the demo server has to be in place before components start fetching
+        import './demo-server.js';
+        import './docs.js';
+        import '../src/index.js';
+        import '../src/components/ListSortable.js';
+    </script>
+</head>
+<body>
+    <header>
+        <nav class="container">
+            <ul>
+                <li>
+                    <a href="#top" class="brand">
+                        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor" opacity=".12"/><path d="M9 23V9l14 14V9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Nilla Components
+                    </a>
+                </li>
+            </ul>
+            <ul>
+                <li><a href="https://github.com/AvlCodeMonkey-Industries/NillaComponents">GitHub</a></li>
+                <li><a href="https://www.npmjs.com/package/@avlcodemonkey/nilla-components">npm</a></li>
+                <li><button type="button" data-theme-switch aria-label="Switch theme">☾</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container" id="top">
+        <aside>
+            <nav aria-label="Docs">
+                <details>
+                    <summary>Getting started</summary>
+                    <ul>
+                        <li><a href="#introduction">Introduction</a></li>
+                        <li><a href="#installation">Installation</a></li>
+                        <li><a href="#theming">Theming</a></li>
+                        <li><a href="#server">Server contract</a></li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Feedback</summary>
+                    <ul>
+                        <li><a href="#alert">Alert</a></li>
+                        <li><a href="#info-dialog">Info dialog</a></li>
+                        <li><a href="#confirm-dialog">Confirm dialog</a></li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Data</summary>
+                    <ul>
+                        <li><a href="#table">Table</a></li>
+                        <li><a href="#json-formatter">JSON formatter</a></li>
+                        <li><a href="#date-formatter">Date formatter</a></li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Forms</summary>
+                    <ul>
+                        <li><a href="#autocomplete">Autocomplete</a></li>
+                        <li><a href="#datetime-input">Date time input</a></li>
+                        <li><a href="#slider-input">Slider input</a></li>
+                        <li><a href="#time-offset-select">Time offset select</a></li>
+                        <li><a href="#display-toggle">Display toggle</a></li>
+                        <li><a href="#list">List</a></li>
+                        <li><a href="#file-to-textarea">File to textarea</a></li>
+                        <li><a href="#html-editor">HTML editor</a></li>
+                        <li><a href="#unsaved-changes">Unsaved changes</a></li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Navigation</summary>
+                    <ul>
+                        <li><a href="#pjax">PJax</a></li>
+                        <li><a href="#nav-toggle">Nav toggle</a></li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Utilities</summary>
+                    <ul>
+                        <li><a href="#copy-to-clipboard">Copy to clipboard</a></li>
+                        <li><a href="#share">Share</a></li>
+                        <li><a href="#base-component">Base component</a></li>
+                        <li><a href="#utils">Util functions</a></li>
+                    </ul>
+                </details>
+            </nav>
+        </aside>
+
+        <div role="document">
+            <!-- ============================== getting started ============================== -->
+            <section id="introduction" class="docs-hero">
+                <hgroup>
+                    <h1>Nilla Components</h1>
+                    <p>Vanilla JavaScript web components that enhance plain, server-rendered HTML. No framework and no build step required.</p>
+                </hgroup>
+                <p>
+                    Each component is a custom element that wraps ordinary markup: forms, links, tables, and buttons. The HTML still works
+                    before the JavaScript loads, and the components find the elements they need through <code>data-*</code> attributes,
+                    not class names. The CSS styles native elements and those same attributes, so it fits in with whatever classless or
+                    class-based framework you already use. This page styles plain HTML with a small stylesheet of its own, so the
+                    components look about the way they will on your pages.
+                </p>
+            </section>
+
+            <section id="installation">
+                <hgroup>
+                    <h2>Installation</h2>
+                    <p>Install from npm, then import only the components you use.</p>
+                </hgroup>
+                <pre><code>npm install @avlcodemonkey/nilla-components</code></pre>
+                <h3>JavaScript</h3>
+                <p>Importing a component registers its custom element. Bundle with esbuild, Vite, or any tool that understands ES modules.</p>
+                <pre><code>// register only what you need
+import '@avlcodemonkey/nilla-components/table';
+import '@avlcodemonkey/nilla-components/confirm-dialog';
+
+// or register everything
+import '@avlcodemonkey/nilla-components';
+
+// helpers the components use are exported too
+import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/utils';</code></pre>
+                <h3>CSS</h3>
+                <p>Import every component's styles, or <code>tokens.css</code> plus the files you need.</p>
+                <pre><code>@import url("@avlcodemonkey/nilla-components/css");
+
+/* or */
+@import url("@avlcodemonkey/nilla-components/css/tokens.css");
+@import url("@avlcodemonkey/nilla-components/css/table.css");</code></pre>
+                <h3>Optional dependencies</h3>
+                <ul>
+                    <li><strong>DOMPurify</strong> is installed with the package, and used only by the HTML editor.</li>
+                    <li><strong>SortableJS</strong> is needed only for list reordering. Install <code>sortablejs</code> and import <code>@avlcodemonkey/nilla-components/list-sortable</code>.</li>
+                </ul>
+            </section>
+
+            <section id="theming">
+                <hgroup>
+                    <h2>Theming</h2>
+                    <p>Colors and spacing come from <code>--nilla-*</code> custom properties.</p>
+                </hgroup>
+                <p>
+                    The defaults follow the reader's light or dark color scheme. Override tokens on <code>:root</code>, or on a single
+                    component. Set <code>color-scheme: light</code> or <code>dark</code> on <code>:root</code> to force one scheme, as the
+                    theme button on this page does.
+                </p>
+                <pre><code>:root {
+    --nilla-primary: #7c3aed;
+    --nilla-radius: .5rem;
+}
+
+nilla-table {
+    --nilla-highlight: rgb(124 58 237 / 15%);
+}</code></pre>
+                <p>To match a CSS framework, point the tokens at its variables. For example, with chota:</p>
+                <pre><code>:root {
+    --nilla-primary: var(--color-primary);
+    --nilla-background: var(--bg-color);
+    --nilla-surface: var(--bg-secondary-color);
+    --nilla-color: var(--font-color);
+    --nilla-error: var(--color-error);
+    --nilla-success: var(--color-success);
+}</code></pre>
+                <figure>
+                    <table>
+                        <thead><tr><th>Token</th><th>Used for</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>--nilla-primary</code>, <code>--nilla-primary-hover</code>, <code>--nilla-primary-inverse</code></td><td>Accents, progress bar, text on the accent color</td></tr>
+                            <tr><td><code>--nilla-highlight</code></td><td>Selected and hovered rows and menu items</td></tr>
+                            <tr><td><code>--nilla-background</code></td><td>Menus, dialogs, editors</td></tr>
+                            <tr><td><code>--nilla-surface</code></td><td>Alerts, toolbars, stripes</td></tr>
+                            <tr><td><code>--nilla-color</code>, <code>--nilla-muted</code></td><td>Text</td></tr>
+                            <tr><td><code>--nilla-border</code></td><td>Borders</td></tr>
+                            <tr><td><code>--nilla-error</code>, <code>--nilla-success</code>, <code>--nilla-warning</code></td><td>States</td></tr>
+                            <tr><td><code>--nilla-radius</code>, <code>--nilla-spacing</code>, <code>--nilla-shadow</code>, <code>--nilla-transition</code></td><td>Shape, rhythm, and motion</td></tr>
+                            <tr><td><code>--nilla-font-mono</code></td><td>JSON and code</td></tr>
+                        </tbody>
+                    </table>
+                </figure>
+            </section>
+
+            <section id="server">
+                <hgroup>
+                    <h2>Server contract</h2>
+                    <p>What the components send, and what they expect back.</p>
+                </hgroup>
+                <p>Every request the components make includes <code>X-Requested-With: XMLHttpRequest</code>, so the server can tell it apart from a full page load. This page fakes the server in the browser (see <code>docs/demo-server.js</code>).</p>
+                <figure>
+                    <table>
+                        <thead><tr><th>Component</th><th>Request</th><th>Response</th></tr></thead>
+                        <tbody>
+                            <tr><td>Table</td><td><code>GET data-src-url</code>, or the <code>data-src-form</code> form's method and action with its fields</td><td>JSON array of row objects</td></tr>
+                            <tr><td>Autocomplete</td><td><code>GET data-src-url?query=…</code></td><td>JSON array of <code>{ "label": "…", "value": "…" }</code></td></tr>
+                            <tr><td>PJax</td><td>Link or form request with <code>x-pjax: true</code> and <code>x-pjax-version</code></td><td>HTML for the <code>[data-pjax-target]</code> element, not a full page</td></tr>
+                        </tbody>
+                    </table>
+                </figure>
+                <h3>PJax response headers</h3>
+                <figure>
+                    <table>
+                        <thead><tr><th>Header</th><th>Effect</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>x-pjax-title</code></td><td>Sets <code>document.title</code> and <code>og:title</code></td></tr>
+                            <tr><td><code>x-pjax-description</code></td><td>Sets the description and <code>og:description</code> meta tags</td></tr>
+                            <tr><td><code>x-pjax-canonical</code></td><td>Sets the canonical link and <code>og:url</code></td></tr>
+                            <tr><td><code>x-pjax-og-type</code></td><td>Sets <code>og:type</code></td></tr>
+                            <tr><td><code>x-pjax-push-url</code></td><td>URL to put in history instead of the request URL, such as after a redirect</td></tr>
+                            <tr><td><code>x-pjax-refresh</code></td><td>Does a full page load of the request URL, such as when <code>x-pjax-version</code> is out of date</td></tr>
+                        </tbody>
+                    </table>
+                </figure>
+            </section>
+
+            <!-- ============================== feedback ============================== -->
+            <section id="alert">
+                <hgroup>
+                    <h2>Alert</h2>
+                    <p><code>&lt;nilla-alert&gt;</code> hides itself when a <code>[data-dismiss]</code> button inside it is clicked.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-alert>
+                            <div role="status">
+                                <p>Your changes were saved.</p>
+                                <button type="button" data-dismiss aria-label="Dismiss">×</button>
+                            </div>
+                        </nilla-alert>
+                        <nilla-alert data-variant="error">
+                            <div role="alert">
+                                <p>Something went wrong. Please try again.</p>
+                                <button type="button" data-dismiss aria-label="Dismiss">×</button>
+                            </div>
+                        </nilla-alert>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-dismiss</code></td><td>On a button inside: hides the alert (sets <code>hidden</code>) when clicked.</td></tr>
+                        <tr><td><code>data-variant</code></td><td>CSS only: <code>success</code>, <code>error</code>, or <code>warning</code> changes the accent color.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="info-dialog">
+                <hgroup>
+                    <h2>Info dialog</h2>
+                    <p><code>&lt;nilla-info&gt;</code> shows a message in a native modal <code>&lt;dialog&gt;</code> when a link or button inside it is clicked.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-info>
+                            <button type="button" data-dialog-content="Flags are evaluated on every request." data-dialog-ok="Got it">What does this do?</button>
+                        </nilla-info>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-dialog-content</code></td><td>On the link or button: the message. It's inserted as HTML, so escape any user content on the server.</td></tr>
+                        <tr><td><code>data-dialog-ok</code></td><td>On the link or button: the close button label.</td></tr>
+                    </tbody>
+                </table>
+                <p>Set <code>data-dialog-content</code> and <code>data-dialog-ok</code> on the component itself to open it from script with <code>element.show()</code>. PJax does this to report errors.</p>
+            </section>
+
+            <section id="confirm-dialog">
+                <hgroup>
+                    <h2>Confirm dialog</h2>
+                    <p><code>&lt;nilla-confirm&gt;</code> asks before a link or button inside it does its normal thing.</p>
+                </hgroup>
+                <p>When the user picks OK, the original click is sent again, so links navigate and submit buttons submit as usual. Cancel gets focus, since it's the safe choice.</p>
+                <figure data-demo>
+                    <template>
+                        <form data-demo-form>
+                            <nilla-confirm>
+                                <button type="submit" name="action" value="delete" data-dialog-content="Delete this flag? This can't be undone." data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete flag</button>
+                            </nilla-confirm>
+                            <p class="docs-output">Submitted: <output>nothing yet</output></p>
+                        </form>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-dialog-content</code></td><td>The question, as HTML.</td></tr>
+                        <tr><td><code>data-dialog-ok</code> / <code>data-dialog-cancel</code></td><td>Button labels. All three are needed, or the click goes through without asking.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- ============================== data ============================== -->
+            <section id="table">
+                <hgroup>
+                    <h2>Table</h2>
+                    <p><code>&lt;nilla-table&gt;</code> loads JSON rows once, then searches, sorts, and pages them in the browser.</p>
+                </hgroup>
+                <p>Rows render from the <code>&lt;template&gt;</code> in <code>tbody</code>, with <code>{{property}}</code> placeholders that are HTML-escaped. Click a column heading to sort ascending, again for descending, and a third time to stop sorting by it. Each column you sort by is added after the ones already sorted. Search, sort, page, and page size are saved in <code>sessionStorage</code> under <code>data-key</code>.</p>
+                <figure data-demo>
+                    <template>
+                        <nilla-table data-key="people" data-src-url="demo-api/people">
+                            <div data-nilla-toolbar>
+                                <input type="search" data-table-search placeholder="Search people" aria-label="Search people">
+                                <select data-table-per-page aria-label="Rows per page">
+                                    <option value="5">5 rows</option>
+                                    <option value="10" selected>10 rows</option>
+                                    <option value="25">25 rows</option>
+                                </select>
+                            </div>
+                            <div data-docs-scroll>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th data-property="name">Name</th>
+                                            <th data-property="team">Team</th>
+                                            <th data-property="joined">Joined</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template>
+                                            <tr>
+                                                <td>{{name}}</td>
+                                                <td>{{team}}</td>
+                                                <td><nilla-date data-date-format="MMM D, YYYY">{{joined}}</nilla-date></td>
+                                            </tr>
+                                        </template>
+                                        <tr data-table-status>
+                                            <td colspan="3">
+                                                <span data-table-loading aria-busy="true">Loading…</span>
+                                                <span data-table-empty hidden>No matching people.</span>
+                                                <span data-table-error hidden>Couldn't load people. <button type="button" data-table-retry>Retry</button></span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <template data-table-sort-asc-template><span data-table-sort-asc aria-label="sorted ascending">▲</span></template>
+                            <template data-table-sort-desc-template><span data-table-sort-desc aria-label="sorted descending">▼</span></template>
+                            <div data-nilla-pager>
+                                <small><span data-table-start-row></span>–<span data-table-end-row></span> of <span data-table-filtered-rows></span></small>
+                                <div role="group">
+                                    <button type="button" data-table-first-page aria-label="First page">«</button>
+                                    <button type="button" data-table-previous-page aria-label="Previous page">‹</button>
+                                    <button type="button" data-table-next-page aria-label="Next page">›</button>
+                                    <button type="button" data-table-last-page aria-label="Last page">»</button>
+                                </div>
+                            </div>
+                        </nilla-table>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-src-url</code></td><td>URL that returns the rows as a JSON array.</td></tr>
+                        <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. Its fields are saved and restored.</td></tr>
+                        <tr><td><code>data-key</code></td><td>Name for the saved table settings. Use a different one for each table.</td></tr>
+                        <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>
+                        <tr><td><code>data-max-results</code></td><td>Shows <code>[data-table-max-results]</code> when the server returns more rows than this.</td></tr>
+                        <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties.</td></tr>
+                        <tr><td><code>data-table-search</code>, <code>-per-page</code>, <code>-first-page</code>, <code>-previous-page</code>, <code>-next-page</code>, <code>-last-page</code>, <code>-retry</code></td><td>Controls.</td></tr>
+                        <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts.</td></tr>
+                        <tr><td><code>data-table-loading</code>, <code>-empty</code>, <code>-error</code>, <code>-status</code></td><td>Shown and hidden with the <code>hidden</code> attribute as the state changes.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="json-formatter">
+                <hgroup>
+                    <h2>JSON formatter</h2>
+                    <p><code>&lt;nilla-json&gt;</code> pretty-prints its JSON text content with syntax colors.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-json>{"name":"new-checkout","enabled":true,"rollout":25,"filters":[{"type":"percentage","value":25}],"owner":null}</nilla-json>
+                    </template>
+                </figure>
+            </section>
+
+            <section id="date-formatter">
+                <hgroup>
+                    <h2>Date formatter</h2>
+                    <p><code>&lt;nilla-date&gt;</code> shows a UTC date in the reader's local time.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <ul>
+                            <li>Default: <nilla-date>2026-11-29T15:30:00Z</nilla-date></li>
+                            <li>Formatted: <nilla-date data-date-format="dddd, MMMM D, YYYY [at] h:mm A">2026-11-29T15:30:00Z</nilla-date></li>
+                            <li>From an attribute: <nilla-date data-date-value="2026-01-01T00:00:00" data-date-format="YYYY-MM-DD HH:mm"></nilla-date></li>
+                        </ul>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-date-format</code></td><td><a href="https://github.com/taylorhakes/fecha#formatting-tokens">fecha</a> format tokens. Without one, <code>toLocaleString()</code> is used.</td></tr>
+                        <tr><td><code>data-date-value</code></td><td>Date to show when the element is empty. Changing it updates the text. Dates without a time zone are read as UTC.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- ============================== forms ============================== -->
+            <section id="autocomplete">
+                <hgroup>
+                    <h2>Autocomplete</h2>
+                    <p><code>&lt;nilla-autocomplete&gt;</code> suggests matches from the server as the user types, and stores the chosen value in a hidden input.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <form data-demo-form>
+                            <nilla-autocomplete data-src-url="demo-api/fruits" data-empty-message="No matching fruit.">
+                                <label>
+                                    Fruit
+                                    <input type="text" autocomplete="off" data-autocomplete-display placeholder="Type two letters, like “an”">
+                                </label>
+                                <input type="hidden" name="fruit" data-autocomplete-value>
+                            </nilla-autocomplete>
+                            <p class="docs-output">Form value: <output></output></p>
+                        </form>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-src-url</code></td><td>Called with <code>?query=</code> after two characters.</td></tr>
+                        <tr><td><code>data-empty-message</code></td><td>Shown when nothing matches.</td></tr>
+                        <tr><td><code>data-autocomplete-display</code> / <code>data-autocomplete-value</code></td><td>The text input the user types in, and the hidden input that's submitted.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="datetime-input">
+                <hgroup>
+                    <h2>Date time input</h2>
+                    <p><code>&lt;nilla-datetime-input&gt;</code> lets users pick a local date and time, and submits it in UTC.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <form data-demo-form>
+                            <nilla-datetime-input>
+                                <label>
+                                    Starts
+                                    <input type="datetime-local" data-datetime-local>
+                                </label>
+                                <input type="hidden" name="startsUtc" value="2026-12-01T14:00:00.000Z" data-datetime-hidden>
+                            </nilla-datetime-input>
+                            <p class="docs-output">Form value: <output></output></p>
+                        </form>
+                    </template>
+                </figure>
+            </section>
+
+            <section id="slider-input">
+                <hgroup>
+                    <h2>Slider input</h2>
+                    <p><code>&lt;nilla-slider-input&gt;</code> keeps a range slider and a number input in sync.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <label for="rollout">Rollout percentage</label>
+                        <nilla-slider-input>
+                            <input type="range" min="0" max="100" value="25" data-slider-range aria-label="Rollout slider">
+                            <input type="number" id="rollout" name="rollout" min="0" max="100" value="25" data-slider-text>
+                        </nilla-slider-input>
+                    </template>
+                </figure>
+            </section>
+
+            <section id="time-offset-select">
+                <hgroup>
+                    <h2>Time offset select</h2>
+                    <p><code>&lt;nilla-time-offset&gt;</code> selects the browser's UTC offset in a select, when <code>data-browser-default="true"</code>.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-time-offset data-browser-default="true">
+                            <label>
+                                Time zone
+                                <select name="offset">
+                                    <option value="-480">UTC−08:00</option>
+                                    <option value="-420">UTC−07:00</option>
+                                    <option value="-360">UTC−06:00</option>
+                                    <option value="-300">UTC−05:00</option>
+                                    <option value="-240">UTC−04:00</option>
+                                    <option value="0" selected>UTC</option>
+                                    <option value="60">UTC+01:00</option>
+                                    <option value="120">UTC+02:00</option>
+                                    <option value="330">UTC+05:30</option>
+                                    <option value="540">UTC+09:00</option>
+                                </select>
+                            </label>
+                        </nilla-time-offset>
+                    </template>
+                </figure>
+                <p>Any other value, including the empty string some server frameworks render for a null attribute, leaves the select as rendered.</p>
+            </section>
+
+            <section id="display-toggle">
+                <hgroup>
+                    <h2>Display toggle</h2>
+                    <p><code>&lt;nilla-display-toggle&gt;</code> shows the fields that go with the selected option, and hides the rest.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-display-toggle>
+                            <label>
+                                Filter type
+                                <select data-display-toggle-trigger>
+                                    <option value="percentage" data-display-toggle-target="percentage">Percentage</option>
+                                    <option value="users" data-display-toggle-target="users">Specific users</option>
+                                    <option value="none">None</option>
+                                </select>
+                            </label>
+                            <label data-display-toggle="percentage">Percentage <input type="number" min="0" max="100" value="50"></label>
+                            <label data-display-toggle="users">User names <input type="text" placeholder="ada, grace"></label>
+                            <small data-display-toggle="percentage,users">Shown for both percentage and users.</small>
+                        </nilla-display-toggle>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-display-toggle-trigger</code></td><td>The select that controls what's shown.</td></tr>
+                        <tr><td><code>data-display-toggle-target</code></td><td>On an option: the name of the content to show.</td></tr>
+                        <tr><td><code>data-display-toggle</code></td><td>On content: comma-separated names it's shown for.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="list">
+                <hgroup>
+                    <h2>List</h2>
+                    <p><code>&lt;nilla-list&gt;</code> adds items from a template, removes them, and reorders them by drag handle.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-list data-list-index-placeholder="{{index}}">
+                            <template data-list-template>
+                                <div data-list-item>
+                                    <button type="button" data-list-drag-handle aria-label="Drag to reorder">⠿</button>
+                                    <input type="email" name="emails[{{index}}]" placeholder="name@example.com" aria-label="Email">
+                                    <button type="button" data-list-remove-button aria-label="Remove">×</button>
+                                </div>
+                            </template>
+                            <div data-list-container></div>
+                            <p data-list-empty-message>No email addresses yet.</p>
+                            <button type="button" data-list-add-button>Add email</button>
+                        </nilla-list>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-list-index-placeholder</code></td><td>Text in the template replaced with a unique ID for each new item, for unique field names.</td></tr>
+                        <tr><td><code>data-list-template</code>, <code>-container</code>, <code>-item</code>, <code>-add-button</code>, <code>-remove-button</code>, <code>-empty-message</code></td><td>Parts of the list.</td></tr>
+                        <tr><td><code>data-list-drag-handle</code></td><td>Turns on reordering, when SortableJS is registered. A <code>nilla-list:reorder</code> event fires after each move.</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>// reordering needs SortableJS: npm install sortablejs
+import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
+            </section>
+
+            <section id="file-to-textarea">
+                <hgroup>
+                    <h2>File to textarea</h2>
+                    <p><code>&lt;nilla-file-to-textarea&gt;</code> reads a chosen text file into a textarea, so the content is submitted as text.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-file-to-textarea data-max-bytes="20000" data-too-large="That file is over 20 KB.">
+                            <label>Import a JSON file <input type="file" accept=".json,.txt" data-file-input></label>
+                            <small data-file-error hidden></small>
+                            <textarea name="content" rows="4" aria-label="File content" placeholder="File content appears here"></textarea>
+                        </nilla-file-to-textarea>
+                    </template>
+                </figure>
+            </section>
+
+            <section id="html-editor">
+                <hgroup>
+                    <h2>HTML editor</h2>
+                    <p><code>&lt;nilla-html-editor&gt;</code> turns a textarea into a rich text editor, and sanitizes the HTML with DOMPurify.</p>
+                </hgroup>
+                <p>Built on a modified <a href="https://github.com/mdbassit/Wysi">Wysi</a>, with code, quote, and table tools. The textarea is updated as you type, so the form submits clean HTML. Set <code>maxlength</code> to show a character counter.</p>
+                <figure data-demo>
+                    <template>
+                        <nilla-html-editor>
+                            <textarea name="body" maxlength="2000" aria-label="Post body" data-html-input><h2>Release notes</h2><p>The editor supports <strong>bold</strong>, <em>italic</em>, <code>code</code>, and <a href="https://example.com">links</a>.</p><ul><li>Lists</li><li>Quotes and code blocks</li></ul></textarea>
+                            <small data-html-counter data-over-text="{{count}} over the limit"><span data-html-count></span> / <span data-html-max></span> <span data-html-over></span></small>
+                        </nilla-html-editor>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-html-input</code></td><td>The textarea to enhance.</td></tr>
+                        <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>.is-warning</code> at 90% of <code>maxlength</code> and <code>.is-over</code> past it.</td></tr>
+                        <tr><td><code>data-labels</code></td><td>JSON of toolbar label translations.</td></tr>
+                        <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the confirm dialog on a <code>[data-html-delete-table]</code> button inside a <code>nilla-confirm</code>.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="unsaved-changes">
+                <hgroup>
+                    <h2>Unsaved changes</h2>
+                    <p><code>&lt;nilla-unsaved-changes&gt;</code> warns before leaving a form with changes, for full page loads and PJax navigation.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-unsaved-changes data-message="You have unsaved changes. Leave anyway?" data-ok="Leave" data-cancel="Stay">
+                            <form data-demo-form>
+                                <label>Flag name <input type="text" name="name" value="new-checkout"></label>
+                                <button type="submit">Save</button>
+                                <span data-unsaved-indicator hidden>Unsaved changes</span>
+                            </form>
+                        </nilla-unsaved-changes>
+                    </template>
+                </figure>
+                <p>Edit the field, then click a link in the <a href="#pjax">PJax</a> demo to see the prompt. Set <code>data-unsaved="true"</code> to treat the form as changed from the start, such as after a failed save.</p>
+            </section>
+
+            <!-- ============================== navigation ============================== -->
+            <section id="pjax">
+                <hgroup>
+                    <h2>PJax</h2>
+                    <p><code>&lt;nilla-pjax&gt;</code> loads same-origin links and forms with <code>fetch</code>, swaps the response into a target, and keeps history working.</p>
+                </hgroup>
+                <p>Usually it wraps the whole page body. Here it wraps one panel, with <code>data-pjax-scroll="target"</code> so loading a page doesn't jump to the top. Links that open new windows, downloads, other origins, and anything marked <code>data-pjax-no-follow</code> are left alone. Errors open the <code>[data-pjax-info-dialog]</code>.</p>
+                <figure data-demo>
+                    <template>
+                        <nilla-pjax data-version="1.0.0" data-pjax-scroll="target">
+                            <nav>
+                                <ul>
+                                    <li><a href="?pjax-demo=1">Page 1</a></li>
+                                    <li><a href="?pjax-demo=2">Page 2</a></li>
+                                    <li><a href="?pjax-demo=3">Page 3</a></li>
+                                    <li><a href="?pjax-demo=missing">Broken link</a></li>
+                                </ul>
+                            </nav>
+                            <form method="get" role="search">
+                                <fieldset role="group">
+                                    <input type="search" name="q" placeholder="Search fruit" aria-label="Search fruit">
+                                    <input type="submit" value="Search">
+                                </fieldset>
+                            </form>
+                            <div data-pjax-loading-indicator></div>
+                            <article data-pjax-target>
+                                <p>Pick a page above. The content below loads without a full page refresh.</p>
+                            </article>
+                            <nilla-info data-pjax-info-dialog data-dialog-content="That page couldn't be loaded." data-dialog-ok="OK"></nilla-info>
+                        </nilla-pjax>
+                    </template>
+                </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-version</code></td><td>Sent as <code>x-pjax-version</code>, so the server can force a full reload after a deploy.</td></tr>
+                        <tr><td><code>data-pjax-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>.</td></tr>
+                        <tr><td><code>data-pjax-target</code></td><td>Element whose content is replaced. It gets <code>aria-busy="true"</code> while loading.</td></tr>
+                        <tr><td><code>data-pjax-loading-indicator</code></td><td>Gets <code>aria-busy="true"</code> while loading. The CSS shows a progress bar.</td></tr>
+                        <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails.</td></tr>
+                        <tr><td><code>data-pjax-no-follow</code></td><td>On a link or form: let the browser handle it.</td></tr>
+                        <tr><td><code>data-pjax-method</code></td><td>On a link or form: HTTP method to use, such as <code>DELETE</code>.</td></tr>
+                        <tr><td><code>data-pjax-timeout</code></td><td>On a form: request timeout in seconds. The default is 5.</td></tr>
+                    </tbody>
+                </table>
+                <p>Back and forward return to the scroll position each page had when you left it. After loading, focus moves to the first <code>[autofocus]</code> element in the new content, or else to the target, so keyboard and screen reader users start at the new content.</p>
+                <p>Before navigating, PJax dispatches a cancelable <code>nilla:pjax-navigating</code> event on <code>document</code>, which <a href="#unsaved-changes">unsaved changes</a> uses. GET forms put their fields in the query string, like a normal form submit.</p>
+            </section>
+
+            <section id="nav-toggle">
+                <hgroup>
+                    <h2>Nav toggle</h2>
+                    <p><code>&lt;nilla-nav-toggle&gt;</code> collapses a side nav to icons on wide screens, and slides it in on narrow ones.</p>
+                </hgroup>
+                <p>The button's <code>data-nav-toggle-target</code> is the nav's ID. On wide screens the nav gets <code>.minimized</code>, and the choice is saved in <code>localStorage</code>. At 1024px and below it gets <code>.active</code> instead, and closes when a link is clicked.</p>
+                <figure data-demo>
+                    <template>
+                        <nilla-nav-toggle>
+                            <button type="button" data-nav-toggle-target="demo-side-nav" aria-controls="demo-side-nav">☰ Menu</button>
+                            <nav id="demo-side-nav" aria-label="Demo">
+                                <ul>
+                                    <li><a href="#nav-toggle"><span aria-hidden="true">⌂</span> <span>Home</span></a></li>
+                                    <li><a href="#nav-toggle"><span aria-hidden="true">⚑</span> <span>Flags</span></a></li>
+                                    <li><a href="#nav-toggle"><span aria-hidden="true">⚙</span> <span>Settings</span></a></li>
+                                </ul>
+                            </nav>
+                        </nilla-nav-toggle>
+                    </template>
+                </figure>
+            </section>
+
+            <!-- ============================== utilities ============================== -->
+            <section id="copy-to-clipboard">
+                <hgroup>
+                    <h2>Copy to clipboard</h2>
+                    <p><code>&lt;nilla-copy-to-clipboard&gt;</code> copies the value or text of <code>[data-copy-content]</code> when <code>[data-copy-button]</code> is clicked.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-copy-to-clipboard>
+                            <fieldset role="group">
+                                <input type="text" value="ff_live_3f9a2c71" readonly data-copy-content aria-label="API key">
+                                <button type="button" data-copy-button>Copy</button>
+                            </fieldset>
+                        </nilla-copy-to-clipboard>
+                    </template>
+                </figure>
+            </section>
+
+            <section id="share">
+                <hgroup>
+                    <h2>Share</h2>
+                    <p><code>&lt;nilla-share&gt;</code> opens the native share sheet for a link, where the Web Share API is available.</p>
+                </hgroup>
+                <figure data-demo>
+                    <template>
+                        <nilla-share>
+                            <a href="https://github.com/AvlCodeMonkey-Industries/NillaComponents" title="Nilla Components on GitHub" role="button">Share this project</a>
+                        </nilla-share>
+                    </template>
+                </figure>
+                <p>The link's <code>title</code> (or its text) is shared with its <code>href</code>. Without the Web Share API, clicking does nothing, so consider hiding the link in that case.</p>
+            </section>
+
+            <section id="base-component">
+                <hgroup>
+                    <h2>Base component</h2>
+                    <p>Extend <code>BaseComponent</code> to build your own components the same way.</p>
+                </hgroup>
+                <p><code>getElement(key)</code> finds and caches <code>[data-{prefix}-{key}]</code> inside the component, skipping elements that belong to a nested component of the same type.</p>
+                <pre><code>import BaseComponent from '@avlcodemonkey/nilla-components/base-component';
+import { defineElement } from '@avlcodemonkey/nilla-components/utils';
+
+class Counter extends BaseComponent {
+    constructor() {
+        super('counter'); // finds [data-counter-*]
+        this.getElement('button')?.addEventListener('click', () => {
+            const output = this.getElement('value');
+            output.textContent = `${Number(output.textContent) + 1}`;
+        });
+    }
+}
+
+defineElement('my-counter', Counter);</code></pre>
+            </section>
+
+            <section id="utils">
+                <hgroup>
+                    <h2>Util functions</h2>
+                    <p>Exported from <code>@avlcodemonkey/nilla-components/utils</code>.</p>
+                </hgroup>
+                <table>
+                    <thead><tr><th>Function</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>ajaxHeaders(extra)</code></td><td>Headers that mark a fetch as an ajax request.</td></tr>
+                        <tr><td><code>autocomplete(settings)</code></td><td>The autocomplete behind <code>nilla-autocomplete</code>.</td></tr>
+                        <tr><td><code>defineElement(name, ctor)</code></td><td>Defines a custom element once, and does nothing without a DOM.</td></tr>
+                        <tr><td><code>escape(string)</code></td><td>Escapes HTML special characters.</td></tr>
+                        <tr><td><code>filterArray(search, properties, obj)</code></td><td>True when every word of the search is found in the object's properties.</td></tr>
+                        <tr><td><code>findClosestComponent(node, nodeName)</code></td><td>Nearest ancestor with that tag name.</td></tr>
+                        <tr><td><code>formatDate(date, format)</code></td><td>Formats a date with fecha tokens.</td></tr>
+                        <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, and fills a form from one.</td></tr>
+                        <tr><td><code>getContentType</code>, <code>isJson</code>, <code>getResponseBody</code></td><td>Helpers for fetch responses.</td></tr>
+                        <tr><td><code>indexedCompare</code> / <code>sortedCompare</code></td><td>Comparers for sorting rows.</td></tr>
+                        <tr><td><code>prettyPrintJson.toHtml(data)</code></td><td>JSON as highlighted HTML.</td></tr>
+                        <tr><td><code>registerTabTrap(dialog)</code></td><td>Keeps keyboard focus inside a dialog, and returns a cleanup function.</td></tr>
+                        <tr><td><code>renderTemplate(template, data, escape)</code></td><td>Fills <code>{{name}}</code> placeholders, escaping values by default.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>MIT licensed. See <a href="https://github.com/AvlCodeMonkey-Industries/NillaComponents/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.</p>
+        </div>
+    </footer>
+</body>
+</html>

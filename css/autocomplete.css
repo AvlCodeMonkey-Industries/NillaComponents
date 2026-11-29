@@ -1,0 +1,38 @@
+/* nilla-autocomplete: the suggestion menu is added to the end of the body with the .autocomplete class. */
+nilla-autocomplete {
+    display: block;
+}
+
+.autocomplete {
+    z-index: 1000;
+    overflow: auto;
+    box-sizing: border-box;
+    border: 1px solid var(--nilla-border);
+    border-radius: var(--nilla-radius);
+    background: var(--nilla-background);
+    box-shadow: var(--nilla-shadow);
+    color: var(--nilla-color);
+
+    & * {
+        font: inherit;
+    }
+
+    > div {
+        padding: .5em .75em;
+    }
+
+    & .group {
+        background: var(--nilla-surface);
+        font-weight: bold;
+    }
+
+    & .empty {
+        color: var(--nilla-muted);
+    }
+
+    > div:hover:not(.group, .empty),
+    > div.selected {
+        background: var(--nilla-highlight);
+        cursor: pointer;
+    }
+}

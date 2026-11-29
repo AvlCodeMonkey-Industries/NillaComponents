@@ -1,0 +1,54 @@
+/* nilla-info and nilla-confirm open a native <dialog data-nilla-dialog> at the end of the body. */
+nilla-info,
+nilla-confirm {
+    display: contents;
+}
+
+dialog[data-nilla-dialog] {
+    max-width: min(32rem, calc(100vw - 2rem));
+    padding: 0;
+    border: none;
+    border-radius: var(--nilla-radius);
+    background: transparent;
+    color: var(--nilla-color);
+    box-shadow: var(--nilla-shadow);
+
+    &::backdrop {
+        background: rgb(0 0 0 / 50%);
+        backdrop-filter: blur(.125rem);
+    }
+
+    > article {
+        margin: 0;
+        padding: calc(var(--nilla-spacing) * 1.5);
+        border-radius: var(--nilla-radius);
+        background: var(--nilla-background);
+
+        > p {
+            margin-block: 0 var(--nilla-spacing);
+        }
+    }
+
+    & footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--nilla-spacing) / 2);
+        justify-content: flex-end;
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+
+        > button {
+            width: auto;
+            margin: 0;
+        }
+
+        /* cancel is the safe choice in a confirm, so it gets focus and the strong style */
+        > button[value="ok"]:not(:only-child) {
+            border-color: var(--nilla-border);
+            background: transparent;
+            color: var(--nilla-color);
+        }
+    }
+}

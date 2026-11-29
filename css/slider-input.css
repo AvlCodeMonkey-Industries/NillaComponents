@@ -1,0 +1,16 @@
+/* nilla-slider-input: keeps a range input and a number input in sync. */
+nilla-slider-input {
+    display: flex;
+    gap: var(--nilla-spacing);
+    align-items: center;
+
+    & [data-slider-range] {
+        flex: 1;
+        margin: 0;
+    }
+
+    & [data-slider-text] {
+        width: 6em;
+        margin: 0;
+    }
+}

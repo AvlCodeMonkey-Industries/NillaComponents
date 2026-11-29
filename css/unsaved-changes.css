@@ -1,0 +1,10 @@
+/* nilla-unsaved-changes: shows [data-unsaved-indicator] while the form has changes. */
+nilla-unsaved-changes {
+    display: block;
+
+    & [data-unsaved-indicator] {
+        margin-inline-start: calc(var(--nilla-spacing) / 2);
+        color: var(--nilla-warning);
+        font-size: .875em;
+    }
+}

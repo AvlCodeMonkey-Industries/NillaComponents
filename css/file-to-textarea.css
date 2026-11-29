@@ -1,0 +1,8 @@
+/* nilla-file-to-textarea: reads a text file into a textarea. */
+nilla-file-to-textarea {
+    display: block;
+
+    & [data-file-error] {
+        color: var(--nilla-error);
+    }
+}

@@ -1,0 +1,87 @@
+# Publish the package to npm when a GitHub release is published.
+# The release tag sets the version, such as v1.2.3 or v1.3.0-beta.1. Prereleases publish under the "next" dist-tag.
+# Uses npm trusted publishing (OIDC), so no npm token is stored in the repository.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  security:
+    name: Verify Workflow Security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Actions lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-actions-lock --pin v0.4.1
+          gh actions-lock --verify
+
+      - name: Audit workflows with zizmor
+        uses: zizmorcore/zizmor-action@v0.8.1
+        with:
+          advanced-security: false
+          min-severity: medium
+
+  publish:
+    name: Test and Publish
+    runs-on: ubuntu-latest
+    needs: security
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      # trusted publishing needs npm 11.5.1 or newer
+      - name: Update npm
+        run: npm install --global npm@11
+
+      - name: Install Node Packages
+        run: npm ci --ignore-scripts
+
+      - name: Lint and Test
+        run: |
+          npm run lint
+          npm test
+
+      - name: Set Version from Tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a semantic version like v1.2.3."
+            exit 1
+          fi
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+      - name: Publish to npm
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi

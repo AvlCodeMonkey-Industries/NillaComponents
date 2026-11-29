@@ -1,0 +1,254 @@
+import '../vendor/wyzi.js';
+import DOMPurify from 'dompurify';
+import renderTemplate from '../utils/renderTemplate.js';
+import BaseComponent from './BaseComponent.js';
+import defineElement from '../utils/defineElement.js';
+
+/**
+ * Enum for identifiers to query DOM elements.
+ * @readonly
+ * @enum {string}
+ */
+const Elements = Object.freeze({
+    Input: 'input',
+    Counter: 'counter',
+    Count: 'count',
+    Max: 'max',
+    Over: 'over',
+    Paste: 'paste',
+    DeleteTable: 'delete-table',
+});
+
+/**
+ * Share of the maximum length at which the counter starts to warn.
+ * @type {number}
+ */
+const WarningThreshold = 0.9;
+
+/**
+ * Toolbar buttons for the editor. Text alignment is left out because it relies on inline styles, which the content security policy blocks.
+ * @type {string[]}
+ */
+const Tools = [
+    'format',
+    '|',
+    'bold',
+    'italic',
+    'strike',
+    'code',
+    'codeBlock',
+    '|',
+    'quote',
+    'hr',
+    'table',
+    '|',
+    'ul',
+    'ol',
+    'indent',
+    'outdent',
+    '|',
+    'link',
+    'image',
+];
+
+/**
+ * Tags the editor keeps that don't have their own toolbar button.
+ * @type {object[]}
+ */
+const CustomTags = [
+    // empty cells are kept, otherwise the cells after them would move into the wrong columns
+    { tags: ['th', 'td'], attributes: ['align', 'colspan', 'rowspan'], isEmpty: true },
+    // task list checkboxes
+    { tags: ['input'], attributes: ['type', 'checked', 'disabled'], isEmpty: true },
+];
+
+/**
+ * Sanitizer used only by the editor, so its rules don't affect anything else.
+ */
+const Purifier = DOMPurify(window);
+
+// links that open in a new tab shouldn't be able to reach back into this page
+Purifier.addHook('afterSanitizeAttributes', (node) => {
+    if (node.nodeName === 'A' && node.getAttribute('target') === '_blank') {
+        node.setAttribute('rel', 'noopener noreferrer');
+    }
+});
+
+/**
+ * Turn plain text into a paragraph for each line that has something on it.
+ * @param {string} text Text to convert.
+ * @returns {string} HTML for the text.
+ */
+function textToHtml(text) {
+    return text.split(/\r\n?|\n/).filter(line => line.trim()).map((line) => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = line;
+        return paragraph.outerHTML;
+    }).join('');
+}
+
+/**
+ * Read HTML from the clipboard, falling back to plain text escaped as HTML.
+ * @returns {Promise<string|undefined>} HTML to paste, or undefined if nothing could be read.
+ */
+async function readClipboardHtml() {
+    try {
+        for (const item of (await navigator.clipboard?.read?.()) ?? []) {
+            if (item.types.includes('text/html')) {
+                return await (await item.getType('text/html')).text();
+            }
+        }
+    } catch {
+        // reading rich content isn't allowed everywhere, so fall back to plain text
+    }
+
+    try {
+        const text = await navigator.clipboard?.readText();
+        return text === undefined ? undefined : textToHtml(text);
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * Web component that renders an HTML editor.
+ * Uses DOMPurify to sanitize the input and prevent XSS attacks with a debounce for performance.
+ */
+class HtmlEditor extends BaseComponent {
+    /** @type {HTMLTextAreaElement|null} */
+    #textarea;
+
+    /** @type {number|undefined} */
+    #debounceTimer;
+
+    /** @type {HTMLFormElement|null} */
+    #form;
+
+    /** @type {HTMLElement|null|undefined} */
+    #pasteConfirmation;
+
+    /** @type {(() => void)|undefined} */
+    #submitListener;
+
+    /** @type {(() => Promise<void>)|undefined} */
+    #pasteListener;
+
+    /**
+     * Initialize the editor.
+     */
+    constructor() {
+        super('html');
+
+        this.#textarea = this.getElement(Elements.Input);
+        if (!this.#textarea) {
+            return;
+        }
+        this.#sanitize();
+
+        // if the form is submitted while a debounce is pending, update the value immediately so the latest changes are captured
+        this.#form = this.closest('form');
+        this.#submitListener = () => {
+            clearTimeout(this.#debounceTimer);
+            this.#sanitize();
+        };
+        this.#form?.addEventListener('submit', this.#submitListener);
+
+        window.Wysi({
+            el: this.#textarea,
+            tools: Tools,
+            customTags: CustomTags,
+            translations: JSON.parse(this.dataset.labels || '{}'),
+            height: 400,
+            autoGrow: true,
+            autoHide: false,
+            onChange: () => {
+                // update right away so typing feels live. sanitizing can change the length, so it updates again after the debounce
+                this.#updateCounter();
+                clearTimeout(this.#debounceTimer);
+                this.#debounceTimer = setTimeout(() => this.#sanitize(), 250);
+            },
+        });
+
+        this.#addDeleteTableText();
+
+        this.#pasteConfirmation = this.getElement(Elements.Paste)?.closest('nilla-confirm');
+        this.#pasteListener = () => this.#paste();
+        this.#pasteConfirmation?.addEventListener('click', this.#pasteListener);
+    }
+
+    /**
+     * Clean up when removing component.
+     */
+    disconnectedCallback() {
+        clearTimeout(this.#debounceTimer);
+        if (this.#submitListener) {
+            this.#form?.removeEventListener('submit', this.#submitListener);
+            this.#submitListener = undefined;
+        }
+        if (this.#pasteListener) {
+            this.#pasteConfirmation?.removeEventListener('click', this.#pasteListener);
+            this.#pasteListener = undefined;
+        }
+        if (this.#textarea) {
+            window.Wysi.destroy(this.#textarea);
+            this.#textarea = null;
+        }
+
+        super.disconnectedCallback();
+    }
+
+    /**
+     * Sanitize the textarea's value and update the counter.
+     */
+    #sanitize() {
+        this.#textarea.value = Purifier.sanitize(this.#textarea.value, { ADD_ATTR: ['target'] });
+        this.#updateCounter();
+    }
+
+    /**
+     * Show how much of the textarea's maximum length is used. Counts the HTML, since that's what gets validated.
+     */
+    #updateCounter() {
+        const counter = this.getElement(Elements.Counter);
+        const max = this.#textarea.maxLength;
+        if (!counter || max < 0) {
+            return;
+        }
+
+        const count = this.#textarea.value.length;
+        const over = Math.max(count - max, 0);
+        this.getElement(Elements.Count).textContent = count.toLocaleString();
+        this.getElement(Elements.Max).textContent = max.toLocaleString();
+        this.getElement(Elements.Over).textContent = over ? renderTemplate(counter.dataset.overText, { count: over.toLocaleString() }) : '';
+        counter.classList.toggle('is-over', over > 0);
+        counter.classList.toggle('is-warning', !over && count >= max * WarningThreshold);
+    }
+
+    /**
+     * Add the translated confirmation text to the delete table button, which the editor builds.
+     */
+    #addDeleteTableText() {
+        const button = this.getElement(Elements.DeleteTable);
+        if (button) {
+            const { deleteTableContent, deleteTableOk, deleteTableCancel } = this.dataset;
+            Object.assign(button.dataset, { dialogContent: deleteTableContent, dialogOk: deleteTableOk, dialogCancel: deleteTableCancel });
+        }
+    }
+
+    /**
+     * Replace the content with what's on the clipboard.
+     */
+    async #paste() {
+        const content = await readClipboardHtml();
+        if (content && this.#textarea) {
+            window.Wysi.setContent(this.#textarea, content);
+            this.#sanitize();
+            // setting the content doesn't raise an event, so tell the form it changed
+            this.#textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }
+}
+
+defineElement('nilla-html-editor', HtmlEditor);
+
+export default HtmlEditor;

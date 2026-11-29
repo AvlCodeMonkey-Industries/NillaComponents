@@ -1,0 +1,71 @@
+/* nilla-json: syntax-highlighted JSON. Line styles adapted from pretty-print-json ~ MIT License. */
+nilla-json {
+    display: block;
+    overflow-x: auto;
+    border: 1px solid var(--nilla-border);
+    border-radius: var(--nilla-radius);
+    background: var(--nilla-background);
+    font-family: var(--nilla-font-mono);
+
+    & .json-container {
+        margin: 0;
+        padding: var(--nilla-spacing);
+        border: none;
+        background: none;
+        color: var(--nilla-color);
+        font-family: inherit;
+        line-height: 1.5;
+        white-space: pre;
+    }
+
+    /* when prettyPrintJson is called with lineNumbers: true */
+    & ol.json-lines {
+        margin: 0;
+        padding-inline-start: 3em;
+        white-space: normal;
+
+        > li {
+            padding: 0;
+            line-height: 1.5;
+            text-indent: .7em;
+            white-space: pre;
+            list-style: decimal;
+
+            &::marker {
+                color: var(--nilla-muted);
+            }
+
+            &:nth-child(odd) {
+                background: var(--nilla-surface);
+            }
+
+            &:hover {
+                background: var(--nilla-highlight);
+            }
+        }
+    }
+
+    & .json-key {
+        color: var(--nilla-json-key, light-dark(#a52a2a, #e59a8c));
+    }
+
+    & .json-string {
+        color: var(--nilla-json-string, light-dark(#6b6b00, #c9c96a));
+    }
+
+    & .json-number {
+        color: var(--nilla-json-number, light-dark(#00008b, #8fb3ff));
+    }
+
+    & .json-boolean {
+        color: var(--nilla-json-boolean, light-dark(#007373, #5fd0d0));
+    }
+
+    & .json-null {
+        color: var(--nilla-muted);
+    }
+
+    & .json-mark {
+        color: var(--nilla-color);
+    }
+}

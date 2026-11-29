@@ -1,0 +1,27 @@
+/*
+ * Theme tokens for nilla components.
+ * Defaults follow the light or dark color scheme. Override any token on :root, or on a single component, to theme it,
+ * or point the tokens at your CSS framework's variables, such as `--nilla-primary: var(--color-primary);` for chota.
+ * Set `color-scheme: light` or `color-scheme: dark` on :root to force one scheme.
+ */
+:root {
+    --nilla-primary: light-dark(#386c9a, #6fa8dc);
+    --nilla-primary-hover: light-dark(#2b5478, #8cbbe6);
+    --nilla-primary-inverse: light-dark(#fff, #0f1720);
+    --nilla-highlight: light-dark(rgb(56 108 154 / 15%), rgb(111 168 220 / 20%));
+    --nilla-background: light-dark(#fff, #13171f);
+    --nilla-surface: light-dark(#f4f6f9, #1b212b);
+    --nilla-color: light-dark(#2b3038, #c9ced8);
+    --nilla-muted: light-dark(#5f6775, #8d96a7);
+    --nilla-border: light-dark(#dfe3ea, #2c3441);
+    --nilla-error: light-dark(#b42727, #e08a87);
+    --nilla-success: light-dark(#16775c, #62af9a);
+    --nilla-warning: light-dark(#8d5300, #e0a84a);
+    --nilla-radius: .375rem;
+    --nilla-spacing: 1rem;
+    --nilla-font-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
+    --nilla-shadow: 0 .25rem 1rem light-dark(rgb(15 23 32 / 12%), rgb(0 0 0 / 45%));
+    --nilla-transition: .2s ease-in-out;
+
+    color-scheme: light dark;
+}

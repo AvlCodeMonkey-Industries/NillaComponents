@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# test and coverage output
+coverage/
+test-results.xml
+*.lcov
+
+# packaging
+*.tgz
+_site/
+
+# logs
+npm-debug.log*
+*.log
+
+# editors and IDEs
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.user
+*.swp
+
+# operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# local environment
+.env
+.env.*

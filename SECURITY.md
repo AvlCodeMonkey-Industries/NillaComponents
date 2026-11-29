@@ -1,0 +1,25 @@
+# Security Policy
+
+## Supported versions
+
+Security fixes are released for the latest minor version. Update to the newest release to get them.
+
+## Reporting a vulnerability
+
+Please don't open a public issue. Report it privately through
+[GitHub's private vulnerability reporting](https://github.com/AvlCodeMonkey-Industries/NillaComponents/security/advisories/new).
+
+Include the affected component, the version, and the steps or markup that show the problem. You should get a reply within a
+week. Once a fix is released, the advisory is published with credit to you, unless you'd rather stay anonymous.
+
+## Things to know when using these components
+
+- **Dialog content is HTML.** `data-dialog-content` on `nilla-info` and `nilla-confirm` is inserted as HTML, so escape any
+  user-provided text on the server. Button labels are escaped.
+- **Table templates escape values.** `{{property}}` placeholders are HTML-escaped by `renderTemplate`.
+- **The HTML editor sanitizes with DOMPurify**, and adds `rel="noopener noreferrer"` to links that open in a new tab. Always
+  sanitize again on the server, since a client can send anything.
+- **PJax only follows same-origin links and forms**, and inserts the server's response as HTML into the target. Only return
+  trusted markup from PJax responses.
+- **Content Security Policy.** The components don't use inline scripts or `eval`. The HTML editor leaves out text alignment
+  tools because they need inline styles.

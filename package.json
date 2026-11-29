@@ -1,0 +1,115 @@
+{
+    "name": "@avlcodemonkey/nilla-components",
+    "version": "0.0.0",
+    "description": "Vanilla JavaScript web components with semantic, themeable CSS. No framework, no build step required.",
+    "keywords": [
+        "web-components",
+        "custom-elements",
+        "vanilla-js",
+        "pjax",
+        "table",
+        "dialog",
+        "autocomplete",
+        "html-editor"
+    ],
+    "license": "MIT",
+    "author": "avlcodemonkey",
+    "homepage": "https://avlcodemonkey-industries.github.io/NillaComponents/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/AvlCodeMonkey-Industries/NillaComponents.git"
+    },
+    "bugs": {
+        "url": "https://github.com/AvlCodeMonkey-Industries/NillaComponents/issues"
+    },
+    "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/avlcodemonkey"
+    },
+    "type": "module",
+    "engines": {
+        "node": ">=22"
+    },
+    "sideEffects": [
+        "./src/index.js",
+        "./src/components/*.js",
+        "./src/vendor/wyzi.js",
+        "./css/*.css"
+    ],
+    "main": "./src/index.js",
+    "exports": {
+        ".": "./src/index.js",
+        "./alert": "./src/components/Alert.js",
+        "./autocomplete": "./src/components/Autocomplete.js",
+        "./base-component": "./src/components/BaseComponent.js",
+        "./base-dialog": "./src/components/BaseDialog.js",
+        "./confirm-dialog": "./src/components/ConfirmDialog.js",
+        "./copy-to-clipboard": "./src/components/CopyToClipboard.js",
+        "./date-formatter": "./src/components/DateFormatter.js",
+        "./datetime-input": "./src/components/DateTimeInput.js",
+        "./display-toggle": "./src/components/DisplayToggle.js",
+        "./file-to-textarea": "./src/components/FileToTextarea.js",
+        "./html-editor": "./src/components/HtmlEditor.js",
+        "./info-dialog": "./src/components/InfoDialog.js",
+        "./json-formatter": "./src/components/JsonFormatter.js",
+        "./list": "./src/components/List.js",
+        "./list-sortable": "./src/components/ListSortable.js",
+        "./nav-toggle": "./src/components/NavToggle.js",
+        "./pjax": "./src/components/PJax.js",
+        "./share": "./src/components/Share.js",
+        "./slider-input": "./src/components/SliderInput.js",
+        "./table": "./src/components/Table.js",
+        "./time-offset-select": "./src/components/TimeOffsetSelect.js",
+        "./unsaved-changes": "./src/components/UnsavedChanges.js",
+        "./utils": "./src/utils/index.js",
+        "./constants/*": "./src/constants/*.js",
+        "./events/*": "./src/events/*.js",
+        "./errors/*": "./src/errors/*.js",
+        "./css": "./css/nilla.css",
+        "./css/*": "./css/*",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "src",
+        "css",
+        "THIRD_PARTY_NOTICES.md",
+        "CHANGELOG.md"
+    ],
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
+    "scripts": {
+        "test": "node --test --experimental-test-coverage --test-reporter spec \"tests/**/*.test.js\"",
+        "test:ci": "node --test --experimental-test-coverage --test-reporter junit --test-reporter-destination test-results.xml \"tests/**/*.test.js\"",
+        "js:lint": "eslint .",
+        "js:fix": "eslint --fix .",
+        "css:lint": "stylelint \"css/**/*.css\" \"docs/**/*.css\"",
+        "css:fix": "stylelint \"css/**/*.css\" \"docs/**/*.css\" --fix",
+        "lint": "npm run js:lint && npm run css:lint",
+        "docs": "node scripts/serve-docs.mjs",
+        "docs:vendor": "node scripts/vendor-docs.mjs"
+    },
+    "dependencies": {
+        "dompurify": "^3.4.18"
+    },
+    "peerDependencies": {
+        "sortablejs": "^1.15.0"
+    },
+    "peerDependenciesMeta": {
+        "sortablejs": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "@stylistic/eslint-plugin": "6.0.1",
+        "eslint": "10.15.0",
+        "eslint-plugin-jsdoc": "65.5.3",
+        "globals": "17.14.0",
+        "jsdom": "31.0.1",
+        "sortablejs": "1.15.7",
+        "stylelint": "18.1.0",
+        "stylelint-config-standard": "41.1.0"
+    }
+}

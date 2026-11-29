@@ -1,0 +1,36 @@
+# Normalize text files in the repository, and check them out with CRLF to match the
+# ESLint linebreak-style rule and .editorconfig, on every OS, including CI on Linux.
+*              text=auto eol=crlf
+
+*.js           text eol=crlf
+*.mjs          text eol=crlf
+*.cjs          text eol=crlf
+*.json         text eol=crlf
+*.css          text diff=css eol=crlf
+*.html         text diff=html eol=crlf
+*.md           text diff=markdown eol=crlf
+*.yml          text eol=crlf
+*.yaml         text eol=crlf
+*.txt          text eol=crlf
+*.svg          text eol=crlf
+.editorconfig  text eol=crlf
+.gitattributes text eol=crlf
+.gitignore     text eol=crlf
+.stylelintrc   text eol=crlf
+actions.lock   text eol=crlf
+LICENSE        text eol=crlf
+
+# binaries
+*.png          binary
+*.jpg          binary
+*.gif          binary
+*.ico          binary
+*.woff         binary
+*.woff2        binary
+*.tgz          binary
+
+# keep generated and third-party files out of language stats and diffs
+package-lock.json   linguist-generated=true -diff
+docs/vendor/**      linguist-vendored=true
+css/vendor/**       linguist-vendored=true
+src/vendor/**       linguist-vendored=true

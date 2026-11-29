@@ -1,0 +1,59 @@
+/*
+ * nilla-pjax: while a page loads, [data-pjax-loading-indicator] and [data-pjax-target] get aria-busy="true".
+ * The indicator also gets the .pjax-request class, kept for older styles.
+ * The default indicator is a thin progress bar along the top of the window.
+ */
+nilla-pjax {
+    display: block;
+
+    & [data-pjax-loading-indicator] {
+        position: fixed;
+        inset-block-start: 0;
+        inset-inline: 0;
+        z-index: 1000;
+        height: .2rem;
+        overflow: hidden;
+        visibility: hidden;
+        pointer-events: none;
+
+        &[aria-busy="true"] {
+            visibility: visible;
+        }
+
+        &::after {
+            content: "";
+            display: block;
+            width: 40%;
+            height: 100%;
+            background: var(--nilla-primary);
+            animation: nilla-pjax-progress 1.2s ease-in-out infinite;
+        }
+    }
+
+    /* the target gets focus after loading; show the ring only to keyboard users */
+    & [data-pjax-target]:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    & [data-pjax-target][aria-busy="true"] {
+        opacity: .6;
+        transition: opacity var(--nilla-transition);
+    }
+}
+
+@keyframes nilla-pjax-progress {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(250%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    nilla-pjax [data-pjax-loading-indicator]::after {
+        width: 100%;
+        animation: none;
+    }
+}

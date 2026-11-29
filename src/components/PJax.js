@@ -1,0 +1,726 @@
+import DefaultTimeout from '../constants/Fetch.js';
+import HttpHeaders from '../constants/HttpHeaders.js';
+import HttpMethods from '../constants/HttpMethods.js';
+import FetchError from '../errors/FetchError.js';
+import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
+import ajaxHeaders from '../utils/ajaxHeaders.js';
+import { getResponseBody, isJson } from '../utils/response.js';
+import BaseComponent from './BaseComponent.js';
+import NillaInfo from './InfoDialog.js';
+import defineElement from '../utils/defineElement.js';
+
+/**
+ * Enum for identifiers to query DOM elements.
+ * @readonly
+ * @enum {string}
+ */
+const Elements = Object.freeze({
+    Target: 'target',
+    LoadingIndicator: 'loading-indicator',
+    InfoDialog: 'info-dialog',
+});
+
+/**
+ * How to scroll after new content loads.
+ * @readonly
+ * @enum {string}
+ */
+const ScrollModes = Object.freeze({
+    /** Scroll to the top of the page. The default, for a PJax element that wraps the whole page. */
+    Top: 'top',
+    /** Scroll to the target, only if its top is above the viewport. For a PJax element that wraps part of a page. */
+    Target: 'target',
+    /** Leave the scroll position alone. */
+    None: 'none',
+});
+
+/**
+ * Web component for pushState + ajax support.
+ * Set `data-pjax-scroll` to `top` (default), `target`, or `none` to choose how the page scrolls after new content loads.
+ * Back and forward restore the scroll position the page had when it was left.
+ */
+class PJax extends BaseComponent {
+    /**
+     * Version number to include with requests.
+     * @type {string}
+     */
+    #version = '';
+
+    /**
+     * List of file types to ignore when intercepting links.
+     * @type {string[]}
+     */
+    #ignoreFileTypes = ['pdf', 'doc', 'docx', 'zip', 'rar', '7z', 'gif', 'jpeg', 'jpg', 'png'];
+
+    /**
+     * Name of attribute that indicates an element should be ignored.
+     * @type {string}
+     */
+    #excludeAttribute = 'data-pjax-no-follow';
+
+    /**
+     * Bound popState event listener.
+     * @type {(event: PopStateEvent) => Promise<void>|undefined}
+     */
+    #popStateListener;
+
+    /**
+     * Bound click event listener.
+     * @type {(event: MouseEvent) => Promise<void>|undefined}
+     */
+    #clickListener;
+
+    /**
+     * Bound submit event listener.
+     * @type {(event: SubmitEvent) => Promise<void>|undefined}
+     */
+    #submitListener;
+
+    /**
+     * Path of the current page to use when creating history.
+     * @type {string}
+     */
+    #currentUrlForHistory;
+
+    /**
+     * Url origin.
+     * @type {string}
+     */
+    #origin;
+
+    /**
+     * How to scroll after new content loads.
+     * @type {string}
+     */
+    #scrollMode = ScrollModes.Top;
+
+    /**
+     * Key of the history entry that's showing, used to remember its scroll position.
+     * @type {string}
+     */
+    #currentKey = '';
+
+    /**
+     * Scroll positions of the history entries visited, by key.
+     * @type {Map<string, { x: number, y: number }>}
+     */
+    #scrollPositions = new Map();
+
+    /**
+     * Scroll restoration setting to put back when the component is removed.
+     * @type {'auto'|'manual'|undefined}
+     */
+    #previousScrollRestoration;
+
+    /**
+     * Number of history keys created, to keep keys unique.
+     * @type {number}
+     */
+    static #keyCount = 0;
+
+    /**
+     * Initialize pjax by setting up event listeners.
+     */
+    constructor() {
+        super('pjax');
+
+        if (this.dataset.version) {
+            this.#version = this.dataset.version;
+        }
+        if (Object.values(ScrollModes).includes(this.dataset.pjaxScroll)) {
+            this.#scrollMode = this.dataset.pjaxScroll;
+        }
+
+        this.#popStateListener = event => this.#onPopState(event);
+        this.#clickListener = event => this.#onClickListener(event);
+        this.#submitListener = event => this.#onSubmitListener(event);
+
+        window.addEventListener('popstate', this.#popStateListener);
+        this.addEventListener('click', this.#clickListener);
+        this.addEventListener('submit', this.#submitListener);
+
+        // create a state object for the current page, with a key to remember its scroll position by
+        this.#currentKey = PJax.#newKey();
+        window.history.replaceState({ url: window.location.href, title: document.title, key: this.#currentKey }, '');
+
+        // PJax replaces the content itself, so the browser can't restore scroll positions for these entries
+        if ('scrollRestoration' in window.history) {
+            this.#previousScrollRestoration = window.history.scrollRestoration;
+            window.history.scrollRestoration = 'manual';
+        }
+
+        const currentUrl = new URL(window.location.href);
+        this.#currentUrlForHistory = this.#getUrlForHistory(currentUrl);
+        this.#origin = currentUrl.origin;
+    }
+
+    /**
+     * Clean up when removing component.
+     */
+    disconnectedCallback() {
+        if (this.#popStateListener) {
+            window.removeEventListener('popstate', this.#popStateListener);
+            this.#popStateListener = undefined;
+        }
+        if (this.#clickListener) {
+            this.removeEventListener('click', this.#clickListener);
+            this.#clickListener = undefined;
+        }
+        if (this.#submitListener) {
+            this.removeEventListener('submit', this.#submitListener);
+            this.#submitListener = undefined;
+        }
+        if (this.#previousScrollRestoration) {
+            window.history.scrollRestoration = this.#previousScrollRestoration;
+            this.#previousScrollRestoration = undefined;
+        }
+
+        super.disconnectedCallback();
+    }
+
+    /**
+     * Listens for back/forward navigation events and updates page accordingly.
+     * @param {PopStateEvent} event PopState event
+     */
+    async #onPopState(event) {
+        if (event.state !== null) {
+            // stop if url is missing from state
+            if (!(event.state.url && URL.canParse(event.state.url, this.#origin))) {
+                return;
+            }
+
+            // If there is a state object, handle it as a page load.
+            // history is only designed to work with GET requests.  don't want to try to store/rebuild request body for other methods like POST/PUT
+            const url = new URL(event.state.url, this.#origin);
+            const previousUrlForHistory = this.#currentUrlForHistory;
+            const previousKey = this.#currentKey;
+            this.#saveScrollPosition();
+            await this.#navigate(url, async () => {
+                this.#currentUrlForHistory = this.#getUrlForHistory(url);
+                this.#currentKey = event.state.key ?? PJax.#newKey();
+                await this.#requestPage(url, HttpMethods.GET, false);
+            }, () => {
+                // browser already changed the url, so put back the url of the page that's still showing
+                window.history.pushState({ url: previousUrlForHistory, title: document.title, key: previousKey }, '', previousUrlForHistory);
+            });
+        }
+    }
+
+    /**
+     * Navigates unless a listener cancels it, giving the page a chance to stop it.
+     * @param {URL} url Url that will be loaded.
+     * @param {() => Promise<void>} navigate Performs the navigation.
+     * @param {() => void} [onCancel] Runs if a listener cancels the navigation and then decides to stay.
+     */
+    async #navigate(url, navigate, onCancel = () => {
+    }) {
+        const event = new PJaxNavigatingEvent(url, navigate, onCancel);
+        if (document.dispatchEvent(event)) {
+            await navigate();
+        }
+    }
+
+    /**
+     * Link click listener.
+     * @param {Event} event Click event
+     */
+    async #onClickListener(event) {
+        let target = /** @type {HTMLAnchorElement} */ (event.target);
+        if (target.nodeName !== 'A') {
+            target = target.closest('a');
+        }
+
+        // Ignore clicks unless its a link
+        if (target?.nodeName !== 'A') {
+            return;
+        }
+
+        // Ignore non-primary or modified clicks so browser handles new tabs/windows
+        if (
+            event.button !== 0
+            || event.metaKey
+            || event.ctrlKey
+            || event.shiftKey
+            || event.altKey
+        ) {
+            return;
+        }
+
+        // Ignore links being edited, so clicking one places the cursor
+        if (target.closest('[contenteditable]:not([contenteditable="false"])')) {
+            return;
+        }
+
+        // Ignore links intended for new context or download
+        if ((target.target && target.target !== '_self') || target.hasAttribute('download')) {
+            return;
+        }
+
+        // Ignore clicks if link has the exclude class
+        if (this.#excludeAttribute && target.hasAttribute(this.#excludeAttribute)) {
+            return;
+        }
+
+        if (!URL.canParse(target.href)) {
+            return;
+        }
+
+        // Ignore external links
+        const url = new URL(target.href);
+        if (url.origin !== this.#origin) {
+            return;
+        }
+
+        // Ignore anchors on the same page
+        if (url.pathname === window.location.pathname && url.hash.length > 0) {
+            return;
+        }
+
+        // Skip link if file type is within ignored types array
+        if (this.#ignoreFileTypes.includes(url.pathname.split('.').pop().toLowerCase())) {
+            return;
+        }
+
+        // Don't fire normal event
+        event.preventDefault();
+
+        // Take no action if we are already on requested page
+        if (window.location.href === target.href) {
+            return;
+        }
+
+        let method = target.dataset.pjaxMethod;
+        if (!(method && method.toUpperCase() in HttpMethods)) {
+            method = HttpMethods.GET;
+        }
+
+        await this.#navigate(url, () => this.#requestPage(url, method, true));
+    }
+
+    /**
+     * Form submit listener.
+     * @param {Event} event Submit event.
+     */
+    async #onSubmitListener(event) {
+        let target = /** @type {HTMLFormElement} */ (event.target);
+        if (target.nodeName !== 'FORM') {
+            target = target.closest('form');
+        }
+
+        // Ignore submit unless its a form
+        if (target?.nodeName !== 'FORM') {
+            return;
+        }
+
+        // Ignore submit if the form has the exclude attribute
+        if (this.#excludeAttribute && target.hasAttribute(this.#excludeAttribute)) {
+            return;
+        }
+
+        if (!URL.canParse(target.action)) {
+            return;
+        }
+
+        // Ignore submit if the origin doesn't match
+        const url = new URL(target.action);
+        if (url.origin !== this.#origin) {
+            return;
+        }
+
+        // Don't fire normal event
+        event.preventDefault();
+
+        let method = target.dataset.pjaxMethod;
+        if (!(method && method.toUpperCase() in HttpMethods)) {
+            method = target.method;
+        }
+        if (!(method && method.toUpperCase() in HttpMethods)) {
+            method = HttpMethods.POST;
+        }
+
+        const formData = new FormData(target);
+        const timeout = this.#getTimeout(target.dataset.pjaxTimeout);
+        if (method.toUpperCase() === HttpMethods.GET) {
+            // GET requests can't have a body, so the fields replace the action's query string like a normal form submit
+            url.search = '';
+            for (const [key, value] of formData) {
+                if (typeof value === 'string') {
+                    url.searchParams.append(key, value);
+                }
+            }
+            await this.#requestPage(url, HttpMethods.GET, true, timeout);
+            return;
+        }
+
+        await this.#submitForm(url, method, formData, timeout);
+    }
+
+    /**
+     * Gets a request timeout in milliseconds, falling back to the default timeout.
+     * @param {string|undefined} timeoutSeconds Timeout in seconds, such as from a form's `data-pjax-timeout`.
+     * @returns {number} Timeout in milliseconds.
+     */
+    #getTimeout(timeoutSeconds) {
+        const seconds = Number.parseFloat(timeoutSeconds);
+        return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : DefaultTimeout;
+    }
+
+    /**
+     * Performs request to load content from server and handles the result.
+     * @param {URL} url Url to request.
+     * @param {string} method Http method to use for request.
+     * @param {boolean} updateHistory Update browser history if true.
+     * @param {number} [timeout] Request timeout in milliseconds.
+     */
+    async #requestPage(url, method, updateHistory, timeout = DefaultTimeout) {
+        // keep browser from caching requests by tacking milliseconds to end of url
+        url.searchParams.set('_t', `${Date.now()}`);
+
+        await this.#send(url, method, updateHistory, undefined, timeout);
+    }
+
+    /**
+     * Performs form submission to server and handles the result.
+     * @param {URL} url Url to request.
+     * @param {string} method Http method to use for request.
+     * @param {FormData} formData Form element to submit.
+     * @param {number} [timeout] Request timeout in milliseconds.
+     */
+    async #submitForm(url, method, formData, timeout = DefaultTimeout) {
+        await this.#send(url, method, true, formData, timeout);
+    }
+
+    /**
+     * Sends a request to the server, shows the loading indicator while it runs, and handles the result.
+     * @param {URL} url Url to request.
+     * @param {string} method Http method to use for request.
+     * @param {boolean} updateHistory Update browser history if true.
+     * @param {FormData} [body] Form data to send, if any.
+     * @param {number} [timeout] Request timeout in milliseconds.
+     */
+    async #send(url, method, updateHistory, body = undefined, timeout = DefaultTimeout) {
+        this.#showLoadingIndicator();
+
+        try {
+            const response = await fetch(url, {
+                method,
+                signal: AbortSignal.timeout(timeout),
+                headers: this.#buildRequestHeaders(),
+                body,
+            });
+
+            // Handle 302 redirects - should only happen for auth errors
+            if (response.redirected || response.status === 302) {
+                window.location.assign(response.url);
+                return;
+            }
+
+            if (!response.ok) {
+                throw new FetchError(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            await this.#processResponse(url, updateHistory, response);
+        } catch (error) {
+            await this.#handleResponseError(error);
+        } finally {
+            this.#hideLoadingIndicator();
+        }
+    }
+
+    /**
+     * Creates headers to use with requests to server.
+     * @returns {object} Headers for fetch request
+     */
+    #buildRequestHeaders() {
+        return ajaxHeaders({ [HttpHeaders.PJax]: true, [HttpHeaders.PJaxVersion]: this.#version });
+    }
+
+    /**
+     * Process a response from the server.
+     * @param {URL} requestUrl Requested url.
+     * @param {boolean} updateHistory Update browser history if true.
+     * @param {Response} response Fetch response.
+     */
+    async #processResponse(requestUrl, updateHistory, response) {
+        const body = await getResponseBody(response);
+
+        if (response.headers.has(HttpHeaders.PJaxRefresh)) {
+            window.location.assign(requestUrl);
+            return;
+        }
+
+        if (!response.ok || isJson(response)) {
+            this.#showErrorDialog();
+            return;
+        }
+
+        this.#updateHistory(requestUrl, updateHistory, response);
+        const targetElement = await this.#updateTarget(body);
+        this.#updateTitle(response);
+        this.#updateDescription(response);
+        this.#updateCanonical(response);
+        this.#updateOgType(response);
+
+        // a new page follows the scroll mode, and back or forward returns to where the reader was
+        const savedPosition = updateHistory ? undefined : this.#scrollPositions.get(this.#currentKey);
+        if (savedPosition) {
+            window.scrollTo(savedPosition.x, savedPosition.y);
+        } else {
+            this.#scrollAfterLoad(targetElement);
+        }
+
+        this.#focusNewContent(targetElement, !!savedPosition || this.#scrollMode === ScrollModes.None);
+    }
+
+    /**
+     * Scrolls the page after new content loads, as `data-pjax-scroll` says.
+     * @param {HTMLElement|undefined} targetElement Element the content was loaded into.
+     */
+    #scrollAfterLoad(targetElement) {
+        if (this.#scrollMode === ScrollModes.None) {
+            return;
+        }
+        if (this.#scrollMode === ScrollModes.Target) {
+            if (targetElement && targetElement.getBoundingClientRect().top < 0) {
+                targetElement.scrollIntoView({ block: 'start' });
+            }
+            return;
+        }
+        window.scrollTo(0, 0);
+    }
+
+    /**
+     * Moves focus into the new content, so keyboard and screen reader users start there.
+     * Focuses the first `[autofocus]` element, or else the target itself.
+     * @param {HTMLElement|undefined} targetElement Element the content was loaded into.
+     * @param {boolean} keepScroll Focus without scrolling the focused element into view.
+     */
+    #focusNewContent(targetElement, keepScroll) {
+        if (!targetElement) {
+            return;
+        }
+
+        const autofocus = /** @type {HTMLElement|null} */ (targetElement.querySelector('[autofocus]'));
+        if (autofocus) {
+            autofocus.focus({ preventScroll: keepScroll });
+            return;
+        }
+
+        if (!targetElement.hasAttribute('tabindex')) {
+            targetElement.setAttribute('tabindex', '-1');
+        }
+        // the scroll mode already placed the page, so focusing shouldn't move it again
+        targetElement.focus({ preventScroll: true });
+    }
+
+    /**
+     * Remembers the scroll position of the history entry that's showing.
+     */
+    #saveScrollPosition() {
+        if (this.#currentKey) {
+            this.#scrollPositions.set(this.#currentKey, { x: window.scrollX, y: window.scrollY });
+        }
+    }
+
+    /**
+     * Creates a key for a history entry.
+     * @returns {string} Unique key.
+     */
+    static #newKey() {
+        PJax.#keyCount += 1;
+        return `${Date.now().toString(36)}-${PJax.#keyCount}`;
+    }
+
+    /**
+     * Updates browser history for a successful response.
+     * @param {URL} requestUrl Requested url.
+     * @param {boolean} updateHistory Update browser history if true.
+     * @param {Response} response Fetch response.
+     */
+    #updateHistory(requestUrl, updateHistory, response) {
+        if (!updateHistory) {
+            return;
+        }
+
+        const newUrl = response.headers.has(HttpHeaders.PJaxPushUrl)
+            ? response.headers.get(HttpHeaders.PJaxPushUrl)
+            : this.#getUrlForHistory(requestUrl);
+
+        if (this.#currentUrlForHistory !== newUrl) {
+            this.#saveScrollPosition();
+            this.#currentUrlForHistory = newUrl;
+            this.#currentKey = PJax.#newKey();
+            window.history.pushState({ url: this.#currentUrlForHistory, title: document.title, key: this.#currentKey }, '', this.#currentUrlForHistory);
+        }
+    }
+
+    /**
+     * Updates the page content.
+     * @param {string} body HTML content.
+     * @returns {Promise<HTMLElement|undefined>} Content target element, once the new content is in place.
+     */
+    async #updateTarget(body) {
+        const targetElement = /** @type {HTMLElement|undefined} */ (this.getElement(Elements.Target));
+        if (targetElement) {
+            if (document.startViewTransition) {
+                // wait for the swap, so scrolling and focus happen with the new content in place
+                await document.startViewTransition(() => {
+                    targetElement.innerHTML = body;
+                }).updateCallbackDone;
+            } else {
+                targetElement.innerHTML = body;
+            }
+        }
+        return targetElement;
+    }
+
+    /**
+     * Updates the document title from the response header.
+     * @param {Response} response Fetch response.
+     */
+    #updateTitle(response) {
+        if (!response.headers.has(HttpHeaders.PJaxTitle)) {
+            return;
+        }
+
+        const title = response.headers.get(HttpHeaders.PJaxTitle);
+        if (title) {
+            document.title = title;
+
+            let metaOgTitle = document.querySelector('meta[property="og:title"]');
+            if (!metaOgTitle) {
+                metaOgTitle = document.createElement('meta');
+                metaOgTitle.setAttribute('property', 'og:title');
+                document.head.appendChild(metaOgTitle);
+            }
+            metaOgTitle.content = title;
+        }
+    }
+
+    /**
+     * Updates the document description from the response header.
+     * @param {Response} response Fetch response.
+     */
+    #updateDescription(response) {
+        if (!response.headers.has(HttpHeaders.PJaxDescription)) {
+            return;
+        }
+
+        const description = response.headers.get(HttpHeaders.PJaxDescription);
+        if (description) {
+            let metaDescription = document.querySelector('meta[name="description"]');
+            if (!metaDescription) {
+                metaDescription = document.createElement('meta');
+                metaDescription.name = 'description';
+                metaDescription.setAttribute('property', 'og:description');
+                document.head.appendChild(metaDescription);
+            }
+            metaDescription.content = description;
+        }
+    }
+
+    /**
+     * Updates the canonical URL from the response header or current page URL.
+     * @param {Response} response Fetch response.
+     */
+    #updateCanonical(response) {
+        let linkCanonical = document.querySelector('link[rel="canonical"]');
+        const canonicalOrigin = linkCanonical
+            ? new URL(linkCanonical.href).origin
+            : window.location.origin;
+        const canonical = response.headers.has(HttpHeaders.PJaxCanonical)
+            ? response.headers.get(HttpHeaders.PJaxCanonical)
+            : window.location.pathname;
+        if (!canonical) {
+            return;
+        }
+
+        const canonicalUrl = new URL(canonical, canonicalOrigin);
+        if (!linkCanonical) {
+            linkCanonical = document.createElement('link');
+            linkCanonical.rel = 'canonical';
+            document.head.appendChild(linkCanonical);
+        }
+        linkCanonical.href = canonicalUrl.href;
+
+        let metaOgUrl = document.querySelector('meta[property="og:url"]');
+        if (!metaOgUrl) {
+            metaOgUrl = document.createElement('meta');
+            metaOgUrl.setAttribute('property', 'og:url');
+            document.head.appendChild(metaOgUrl);
+        }
+        metaOgUrl.content = canonicalUrl.href;
+    }
+
+    /**
+     * Updates the Open Graph type from the response header.
+     * @param {Response} response Fetch response.
+     */
+    #updateOgType(response) {
+        const ogType = response.headers.has(HttpHeaders.PJaxOgType)
+            ? response.headers.get(HttpHeaders.PJaxOgType)
+            : 'website';
+        if (ogType) {
+            let metaOgType = document.querySelector('meta[property="og:type"]');
+            if (!metaOgType) {
+                metaOgType = document.createElement('meta');
+                metaOgType.setAttribute('property', 'og:type');
+                document.head.appendChild(metaOgType);
+            }
+            metaOgType.content = ogType;
+        }
+    }
+
+    /**
+     * Builds a URL string for history, excluding the cache-busting _t parameter.
+     * @param {URL} url URL to build from.
+     * @returns {string} URL string with pathname and search params (excluding _t).
+     */
+    #getUrlForHistory(url) {
+        const params = new URLSearchParams(url.searchParams);
+        params.delete('_t');
+        const search = params.toString();
+        return search ? `${url.pathname}?${search}` : url.pathname;
+    }
+
+    /**
+     * Shows the loading indicator.
+     */
+    #showLoadingIndicator() {
+        const indicator = this.getElement(Elements.LoadingIndicator);
+        indicator?.classList.add('pjax-request');
+        indicator?.setAttribute('aria-busy', 'true');
+        this.getElement(Elements.Target)?.setAttribute('aria-busy', 'true');
+    }
+
+    /**
+     * Hides the loading indicator.
+     */
+    #hideLoadingIndicator() {
+        const indicator = this.getElement(Elements.LoadingIndicator);
+        indicator?.classList.remove('pjax-request');
+        indicator?.removeAttribute('aria-busy');
+        this.getElement(Elements.Target)?.removeAttribute('aria-busy');
+    }
+
+    /**
+     * Handle response errors.
+     * @param {FetchError} error Error from fetch.
+     */
+    async #handleResponseError(error) {
+        console.error(error.message);
+        this.#showErrorDialog();
+    }
+
+    /**
+     * Shows the error dialog.
+     */
+    #showErrorDialog() {
+        const element = /** @type {NillaInfo} */ (this.getElement(Elements.InfoDialog));
+        element?.show();
+    }
+}
+
+defineElement('nilla-pjax', PJax);
+
+export default PJax;
