@@ -1,8 +1,9 @@
 /**
- * Matches a date string that ends with a time zone: `Z`, or an offset like `+05:30`, `-05:00`, or `-0500`.
+ * Matches a date string that ends with a time zone: `Z`, `GMT`, `UTC`, an offset like `+05:30` or `-0500`, or a zone name
+ * in brackets, as `Date.toString` writes it.
  * @type {RegExp}
  */
-const TimeZonePattern = /(?:z|[+-]\d{2}:?\d{2})$/i;
+const TimeZonePattern = /(?:z|gmt|utc|[+-]\d{2}:?\d{2}|\))$/i;
 
 /**
  * Matches a date without a time, which is already read as UTC.
