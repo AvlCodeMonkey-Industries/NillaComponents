@@ -539,6 +539,20 @@ figure[data-demo] {
     }
 }
 
+/* reference tables scroll sideways rather than stretching a phone's page. most sit in a figure; the rest are made into
+   blocks on narrow screens so they can scroll themselves. the breakpoint is generous, since a phone browser widens its
+   viewport to fit a table, which would stop a narrow one from matching */
+figure:not([data-demo]) {
+    overflow-x: auto;
+}
+
+@media (width <= 992px) {
+    section > table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
 /* wide demo tables scroll sideways on small screens */
 [data-docs-scroll] {
     overflow-x: auto;
