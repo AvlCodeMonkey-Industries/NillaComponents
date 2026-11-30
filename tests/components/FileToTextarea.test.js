@@ -6,12 +6,10 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import setupDom from '../testUtils/setupDom.js';
 import isRendered from '../testUtils/isRendered.js';
+import tick from '../testUtils/tick.js';
 
 // Setup jsdom first
 await setupDom();
-
-// jsdom's FileReader reads jsdom's File, so use jsdom's rather than Node's
-global.FileReader = window.FileReader;
 
 // Import the custom element after jsdom is set up
 await import('../../src/components/FileToTextarea.js');
@@ -97,50 +95,54 @@ describe('FileToTextarea', () => {
         assert.strictEqual(getElement().querySelector('textarea').value, '{}');
     });
 
+    /**
+     * Makes a file whose reading only finishes when the test says so.
+     * @returns {{ file: File, finish: (text: string) => void, fail: () => void }} File and ways to end its read.
+     */
+    function slowFile() {
+        const file = new window.File(['x'], 'slow.txt');
+        const read = Promise.withResolvers();
+        file.text = () => read.promise;
+        return { file, finish: read.resolve, fail: () => read.reject(new Error('Unreadable')) };
+    }
+
     it('should ignore a read for an earlier file that finishes after a later selection', async () => {
-        const realFileReader = global.FileReader;
-        const readers = [];
-        // reads that only finish when the test says so
-        global.FileReader = class {
-            constructor() {
-                this.listeners = {};
-                this.result = null;
-                this.aborted = false;
-                readers.push(this);
-            }
+        const first = slowFile();
+        const second = slowFile();
+        selectFile(first.file);
+        selectFile(second.file);
 
-            addEventListener(name, listener) {
-                this.listeners[name] = listener;
-            }
+        // second finishes first, then the stale first read completes anyway
+        second.finish('second');
+        await tick();
+        first.finish('first');
+        await tick();
 
-            readAsText(file) {
-                this.file = file;
-            }
+        assert.strictEqual(getElement().querySelector('textarea').value, 'second');
+    });
 
-            abort() {
-                this.aborted = true;
-            }
+    it('should ignore an earlier read when the later file is too large', async () => {
+        const first = slowFile();
+        selectFile(first.file);
+        selectFile(new window.File(['x'.repeat(21)], 'big.json'));
 
-            finish(text) {
-                this.result = text;
-                this.listeners.load?.();
-            }
-        };
+        first.finish('first');
+        await tick();
 
-        try {
-            selectFile(new window.File(['first'], 'first.json'));
-            selectFile(new window.File(['second'], 'second.json'));
-            assert.strictEqual(readers.length, 2);
-            assert.strictEqual(readers[0].aborted, true, 'Should abort the earlier read');
+        assert.strictEqual(getElement().querySelector('textarea').value, 'existing');
+    });
 
-            // second finishes first, then the stale first read completes anyway
-            readers[1].finish('second');
-            readers[0].finish('first');
+    it('should leave the textarea alone and report it when a file cannot be read', async (t) => {
+        const logged = t.mock.method(console, 'error', () => {
+        });
+        const unreadable = slowFile();
+        selectFile(unreadable.file);
 
-            assert.strictEqual(getElement().querySelector('textarea').value, 'second');
-        } finally {
-            global.FileReader = realFileReader;
-        }
+        unreadable.fail();
+        await tick();
+
+        assert.strictEqual(getElement().querySelector('textarea').value, 'existing');
+        assert.strictEqual(logged.mock.callCount(), 1);
     });
 
     it('should do nothing when no file is selected', async () => {

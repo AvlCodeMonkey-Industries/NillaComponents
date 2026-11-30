@@ -8,8 +8,11 @@ import notifyChange from '../utils/notifyChange.js';
  * - `data-too-large`: message shown in `[data-file-error]` when the file is larger than that.
  */
 class FileToTextarea extends HTMLElement {
-    /** Read in progress, if any. Only the latest selection may fill the textarea. */
-    #reader = null;
+    /**
+     * File chosen last. Only it may fill the textarea.
+     * @type {File|undefined}
+     */
+    #latestFile;
 
     constructor() {
         super();
@@ -23,14 +26,13 @@ class FileToTextarea extends HTMLElement {
     /**
      * Load the selected file into the textarea.
      */
-    handleEvent() {
+    async handleEvent() {
         const input = this.querySelector('[data-file-input]');
         const textarea = this.querySelector('textarea');
         const file = input?.files?.[0];
 
         // reads for earlier selections must not finish after this one and overwrite it
-        this.#reader?.abort();
-        this.#reader = null;
+        this.#latestFile = file;
         if (!file || !textarea) {
             return;
         }
@@ -43,17 +45,18 @@ class FileToTextarea extends HTMLElement {
             return;
         }
 
-        const reader = new FileReader();
-        this.#reader = reader;
-        reader.addEventListener('load', () => {
-            if (this.#reader !== reader) {
-                return;
-            }
-            this.#reader = null;
-            textarea.value = typeof reader.result === 'string' ? reader.result : '';
-            notifyChange(textarea);
-        });
-        reader.readAsText(file);
+        let text;
+        try {
+            text = await file.text();
+        } catch (ex) {
+            console.error(ex);
+            return;
+        }
+        if (this.#latestFile !== file) {
+            return;
+        }
+        textarea.value = text;
+        notifyChange(textarea);
     }
 
     /**
