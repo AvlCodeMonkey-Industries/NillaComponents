@@ -268,7 +268,7 @@ nilla-table {
                 <figure data-demo>
                     <template>
                         <nilla-info>
-                            <button type="button" data-dialog-content="Flags are evaluated on every request." data-dialog-ok="Got it">What does this do?</button>
+                            <button type="button" data-dialog-content="Reports are updated every hour." data-dialog-ok="Got it">What does this do?</button>
                         </nilla-info>
                     </template>
                 </figure>
@@ -292,7 +292,7 @@ nilla-table {
                     <template>
                         <form data-demo-form>
                             <nilla-confirm>
-                                <button type="submit" name="action" value="delete" data-dialog-content="Delete this flag? This can't be undone." data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete flag</button>
+                                <button type="submit" name="action" value="delete" data-dialog-content="Delete this file? This can't be undone." data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete file</button>
                             </nilla-confirm>
                             <p class="docs-output">Submitted: <output>nothing yet</output></p>
                         </form>
@@ -391,7 +391,7 @@ nilla-table {
                 </hgroup>
                 <figure data-demo>
                     <template>
-                        <nilla-json>{"name":"new-checkout","enabled":true,"rollout":25,"filters":[{"type":"percentage","value":25}],"owner":null}</nilla-json>
+                        <nilla-json>{"name":"weekly-report","enabled":true,"copies":25,"tags":[{"type":"color","value":"blue"}],"owner":null}</nilla-json>
                     </template>
                 </figure>
             </section>
@@ -413,10 +413,27 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-date-format</code></td><td><a href="https://github.com/taylorhakes/fecha#formatting-tokens">fecha</a> format tokens. Without one, <code>toLocaleString()</code> is used.</td></tr>
+                        <tr><td><code>data-date-format</code></td><td>Format for the date, using the tokens below. Without one, <code>toLocaleString()</code> is used.</td></tr>
                         <tr><td><code>data-date-value</code></td><td>Date to show when the element is empty. Changing it updates the text. Dates without a time zone are read as UTC.</td></tr>
                     </tbody>
                 </table>
+                <p>Dates show in the reader's local time. Month and day names are always English; leave the format off to use the browser's language. Put other text in square brackets, such as <code>[at]</code>; quotation marks don't work. The tokens, for 4 March 2026 at 15:06:07.089:</p>
+                <table>
+                    <thead><tr><th>Token</th><th>Meaning</th><th>Example</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>YYYY</code>, <code>YY</code></td><td>Year</td><td>2026, 26</td></tr>
+                        <tr><td><code>M</code>, <code>MM</code>, <code>MMM</code>, <code>MMMM</code></td><td>Month</td><td>3, 03, Mar, March</td></tr>
+                        <tr><td><code>D</code>, <code>DD</code>, <code>Do</code></td><td>Day of the month</td><td>4, 04, 4th</td></tr>
+                        <tr><td><code>d</code>, <code>dd</code>, <code>ddd</code>, <code>dddd</code></td><td>Day of the week, counting from Sunday as 0</td><td>3, 03, Wed, Wednesday</td></tr>
+                        <tr><td><code>H</code>, <code>HH</code>, <code>h</code>, <code>hh</code></td><td>Hour, 24 or 12 hour</td><td>15, 15, 3, 03</td></tr>
+                        <tr><td><code>m</code>, <code>mm</code></td><td>Minute</td><td>6, 06</td></tr>
+                        <tr><td><code>s</code>, <code>ss</code></td><td>Second</td><td>7, 07</td></tr>
+                        <tr><td><code>S</code>, <code>SS</code>, <code>SSS</code></td><td>Tenths, hundredths, or thousandths of a second</td><td>1, 09, 089</td></tr>
+                        <tr><td><code>a</code>, <code>A</code></td><td>am or pm</td><td>pm, PM</td></tr>
+                        <tr><td><code>Z</code>, <code>ZZ</code></td><td>Offset from UTC</td><td>-05:00, -0500</td></tr>
+                    </tbody>
+                </table>
+                <p>A format can also be one of these names: <code>shortDate</code> (<code>M/D/YY</code>), <code>mediumDate</code> (<code>MMM D, YYYY</code>), <code>longDate</code> (<code>MMMM D, YYYY</code>), <code>fullDate</code> (<code>dddd, MMMM D, YYYY</code>), <code>isoDate</code> (<code>YYYY-MM-DD</code>), <code>isoDateTime</code> (<code>YYYY-MM-DDTHH:mm:ssZ</code>), <code>shortTime</code> (<code>HH:mm</code>), <code>mediumTime</code> (<code>HH:mm:ss</code>), and <code>longTime</code> (<code>HH:mm:ss.SSS</code>).</p>
             </section>
 
             <!-- ============================== forms ============================== -->
@@ -480,10 +497,10 @@ nilla-table {
                 </hgroup>
                 <figure data-demo>
                     <template>
-                        <label for="rollout">Rollout percentage</label>
+                        <label for="volume">Volume</label>
                         <nilla-slider-input>
-                            <input type="range" min="0" max="100" value="25" data-slider-range aria-label="Rollout slider">
-                            <input type="number" id="rollout" name="rollout" min="0" max="100" value="25" data-slider-text>
+                            <input type="range" min="0" max="100" value="25" data-slider-range aria-label="Volume slider">
+                            <input type="number" id="volume" name="volume" min="0" max="100" value="25" data-slider-text>
                         </nilla-slider-input>
                     </template>
                 </figure>
@@ -634,7 +651,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <template>
                         <nilla-unsaved-changes data-message="You have unsaved changes. Leave anyway?" data-ok="Leave" data-cancel="Stay">
                             <form data-demo-form>
-                                <label>Flag name <input type="text" name="name" value="new-checkout"></label>
+                                <label>Title <input type="text" name="name" value="Weekly report"></label>
                                 <button type="submit">Save</button>
                                 <span data-unsaved-indicator hidden>Unsaved changes</span>
                             </form>
@@ -708,7 +725,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                             <nav id="demo-side-nav" aria-label="Demo">
                                 <ul>
                                     <li><a href="#nav-toggle"><span aria-hidden="true">⌂</span> <span>Home</span></a></li>
-                                    <li><a href="#nav-toggle"><span aria-hidden="true">⚑</span> <span>Flags</span></a></li>
+                                    <li><a href="#nav-toggle"><span aria-hidden="true">⚑</span> <span>Reports</span></a></li>
                                     <li><a href="#nav-toggle"><span aria-hidden="true">⚙</span> <span>Settings</span></a></li>
                                 </ul>
                             </nav>
@@ -727,7 +744,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <template>
                         <nilla-copy-to-clipboard>
                             <fieldset role="group">
-                                <input type="text" value="ff_live_3f9a2c71" readonly data-copy-content aria-label="API key">
+                                <input type="text" value="https://example.com/invite/3f9a2c71" readonly data-copy-content aria-label="Invite link">
                                 <button type="button" data-copy-button>Copy</button>
                             </fieldset>
                         </nilla-copy-to-clipboard>
@@ -785,7 +802,7 @@ defineElement('my-counter', Counter);</code></pre>
                         <tr><td><code>defineElement(name, ctor)</code></td><td>Defines a custom element once, and does nothing without a DOM.</td></tr>
                         <tr><td><code>escape(string)</code></td><td>Escapes HTML special characters.</td></tr>
                         <tr><td><code>filterArray(search, properties, obj)</code></td><td>True when every word of the search is found in at least one of the given properties, ignoring case. Words can match different properties.</td></tr>
-                        <tr><td><code>formatDate(date, format)</code></td><td>Formats a date with fecha tokens.</td></tr>
+                        <tr><td><code>formatDate(date, format)</code></td><td>Formats a date with the <a href="#date-formatter">date format tokens</a>.</td></tr>
                         <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, and fills a form from one.</td></tr>
                         <tr><td><code>formDataToUrl(action, formData)</code></td><td>URL a GET form submits to, with the fields as its query string.</td></tr>
                         <tr><td><code>getContentType</code>, <code>isJson</code>, <code>getResponseBody</code></td><td>Helpers for fetch responses.</td></tr>

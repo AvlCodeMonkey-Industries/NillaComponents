@@ -44,7 +44,11 @@ elements and those same attributes, so it fits with whatever CSS framework you a
 npm install @avlcodemonkey/nilla-components
 ```
 
-Requires a browser with ES modules, custom elements, `<dialog>`, and CSS nesting: current Chrome, Edge, Firefox, and Safari.
+Works in current Chrome, Edge, Firefox, and Safari. It relies on ES modules, custom elements, `<dialog>`, `URL.canParse`,
+`AbortSignal.timeout`, and, in the CSS, nesting, `:has()`, and `light-dark()`.
+
+Some browser features work only on pages served over HTTPS or from `localhost`: adding list items when the list has a
+`data-index-placeholder` (`crypto.randomUUID`), copy to clipboard, the HTML editor's paste button, and the share sheet.
 
 ### Optional dependencies
 
@@ -89,17 +93,19 @@ await esbuild.build({
 ### HTML
 
 ```html
-<nilla-confirm>
-    <a href="/flags/3/delete" data-dialog-content="Delete this flag?" data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete</a>
-</nilla-confirm>
+<form action="/items/3/delete" method="post">
+    <nilla-confirm>
+        <button type="submit" data-dialog-content="Delete this item?" data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete</button>
+    </nilla-confirm>
+</form>
 
-<nilla-table data-key="flags" data-src-url="/flags/list" data-sort-property="name">
+<nilla-table data-key="items" data-src-url="/items/list" data-sort-property="name">
     <input type="search" data-table-search aria-label="Search">
     <table>
         <thead><tr><th data-property="name">Name</th></tr></thead>
         <tbody>
             <template><tr><td>{{name}}</td></tr></template>
-            <tr data-table-status><td><span data-table-loading>Loading…</span><span data-table-empty hidden>No flags.</span></td></tr>
+            <tr data-table-status><td><span data-table-loading>Loading…</span><span data-table-empty hidden>No items.</span></td></tr>
         </tbody>
     </table>
 </nilla-table>
