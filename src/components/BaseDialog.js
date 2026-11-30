@@ -46,14 +46,6 @@ class BaseDialog extends BaseComponent {
 
         this.#tabTrapCleanup = registerTabTrap(this.#dialog);
 
-        // manually close the dialog when clicking a button instead of using `form method="dialog"` so this is testable
-        const buttons = this.#dialog.querySelector('[data-dialog-footer]').querySelectorAll('button');
-        for (const x of buttons) {
-            x.addEventListener('click', () => {
-                this.#dialog.close(x.value);
-            });
-        }
-
         this.#dialog.addEventListener('close', () => {
             const { returnValue } = this.#dialog;
 
@@ -80,7 +72,9 @@ class BaseDialog extends BaseComponent {
         return `<dialog data-nilla-dialog>
             <article>
                 <p>${escape(content ?? '')}</p>
-                <footer data-dialog-footer>${this.#makeDialogButtons(ok, cancel)}</footer>
+                <form method="dialog">
+                    <footer data-dialog-footer>${this.#makeDialogButtons(ok, cancel)}</footer>
+                </form>
             </article>
         </dialog>`;
     }
@@ -93,10 +87,10 @@ class BaseDialog extends BaseComponent {
      */
     #makeDialogButtons(ok, cancel) {
         if (cancel) {
-            return `<button type="button" value="cancel" autofocus>${escape(cancel)}</button>
-                <button type="button" value="ok">${escape(ok)}</button>`;
+            return `<button type="submit" value="cancel" autofocus>${escape(cancel)}</button>
+                <button type="submit" value="ok">${escape(ok)}</button>`;
         }
-        return `<button type="button" value="ok" autofocus>${escape(ok)}</button>`;
+        return `<button type="submit" value="ok" autofocus>${escape(ok)}</button>`;
     }
 }
 

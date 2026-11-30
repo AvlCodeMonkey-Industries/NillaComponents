@@ -263,7 +263,7 @@ nilla-table {
             <section id="info-dialog">
                 <hgroup>
                     <h2>Info dialog</h2>
-                    <p><code>&lt;nilla-info&gt;</code> shows a message in a native modal <code>&lt;dialog&gt;</code> when a link or button inside it is clicked.</p>
+                    <p><code>&lt;nilla-info&gt;</code> shows a message in a native modal <code>&lt;dialog&gt;</code> when a link or button inside it is clicked. Its buttons are in a <code>&lt;form method="dialog"&gt;</code>, so a page-wide <code>submit</code> listener also sees them; check <code>event.target.method</code> if yours shouldn't act on dialogs.</p>
                 </hgroup>
                 <figure data-demo>
                     <template>

@@ -38,6 +38,14 @@ async function setupDom(html, baseUrl) {
             global.HTMLCollection = dom.window.HTMLCollection;
             document.execCommand ??= () => true;
 
+            // jsdom doesn't implement <form method="dialog">, so close the dialog with the button's value as browsers do
+            dom.window.document.addEventListener('submit', (event) => {
+                if (event.target.getAttribute('method') === 'dialog' && !event.defaultPrevented) {
+                    event.preventDefault();
+                    event.target.closest('dialog')?.close?.(event.submitter?.value ?? '');
+                }
+            });
+
             // Mock window.scrollTo to prevent errors in tests since jsdom does not implement it
             window.scrollTo = () => {
                 // do nothing

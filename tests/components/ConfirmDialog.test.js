@@ -4,7 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import isRendered from '../testUtils/isRendered.js';
 import setupDom from '../testUtils/setupDom.js';
 import tick from '../testUtils/tick.js';
@@ -266,5 +266,29 @@ describe('nilla-confirm', () => {
         assert.ok(nativeDialog, 'Dialog should still exist after outside click');
         assert.ok(!setupDialogMocks.closeCalled, 'Dialog should not close on outside click');
         restoreDialogMocks();
+    });
+});
+
+describe('nilla-confirm dialog form', () => {
+    beforeEach(async () => {
+        setupDialogMocks();
+        document.body.innerHTML = `<nilla-confirm>
+            <button type="button" data-dialog-content="Sure?" data-dialog-ok="Yes" data-dialog-cancel="No">Delete</button>
+        </nilla-confirm>`;
+        await isRendered(() => document.querySelector('nilla-confirm'));
+        document.querySelector('nilla-confirm button').click();
+        await tick();
+    });
+
+    afterEach(() => {
+        document.querySelectorAll('dialog').forEach(x => x.remove());
+        restoreDialogMocks();
+    });
+
+    it('should leave closing the dialog to a native dialog form', () => {
+        const form = document.querySelector('dialog form');
+
+        assert.equal(form?.getAttribute('method'), 'dialog');
+        assert.deepEqual([...form.querySelectorAll('button')].map(x => `${x.type}:${x.value}`), ['submit:cancel', 'submit:ok']);
     });
 });

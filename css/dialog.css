@@ -32,6 +32,10 @@ dialog[data-nilla-dialog] {
         }
     }
 
+    & form {
+        margin: 0;
+    }
+
     & footer {
         display: flex;
         flex-wrap: wrap;
