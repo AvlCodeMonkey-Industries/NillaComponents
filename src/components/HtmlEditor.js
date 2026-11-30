@@ -127,30 +127,39 @@ class HtmlEditor extends BaseComponent {
     /** @type {HTMLElement|null|undefined} */
     #pasteConfirmation;
 
-    /** @type {(() => void)|undefined} */
-    #submitListener;
-
-    /** @type {(() => Promise<void>)|undefined} */
-    #pasteListener;
+    /**
+     * Sanitize before the form submits, so the latest changes are sent even if a debounce is pending.
+     */
+    #submitListener = () => {
+        clearTimeout(this.#debounceTimer);
+        this.#sanitize();
+    };
 
     /**
-     * Initialize the editor.
+     * Replace the content once pasting is confirmed.
+     */
+    #pasteListener = () => {
+        this.#paste();
+    };
+
+    /**
+     * Initialize the component.
      */
     constructor() {
         super('html');
+    }
 
-        this.#textarea = this.getElement(Elements.Input);
+    /**
+     * Build the editor. It's built each time the element is added to the page, including when it's moved.
+     */
+    connectedCallback() {
+        this.#textarea = /** @type {HTMLTextAreaElement|null} */ (this.getElement(Elements.Input));
         if (!this.#textarea) {
             return;
         }
         this.#sanitize();
 
-        // if the form is submitted while a debounce is pending, update the value immediately so the latest changes are captured
         this.#form = this.closest('form');
-        this.#submitListener = () => {
-            clearTimeout(this.#debounceTimer);
-            this.#sanitize();
-        };
         this.#form?.addEventListener('submit', this.#submitListener);
 
         window.Wysi({
@@ -172,26 +181,20 @@ class HtmlEditor extends BaseComponent {
         this.#addDeleteTableText();
 
         this.#pasteConfirmation = this.getElement(Elements.Paste)?.closest('nilla-confirm');
-        this.#pasteListener = () => this.#paste();
         this.#pasteConfirmation?.addEventListener('click', this.#pasteListener);
     }
 
     /**
-     * Clean up when removing component.
+     * Remove the editor and listeners, keeping the content in the textarea.
      */
     disconnectedCallback() {
         clearTimeout(this.#debounceTimer);
-        if (this.#submitListener) {
-            this.#form?.removeEventListener('submit', this.#submitListener);
-            this.#submitListener = undefined;
-        }
-        if (this.#pasteListener) {
-            this.#pasteConfirmation?.removeEventListener('click', this.#pasteListener);
-            this.#pasteListener = undefined;
-        }
+        this.#form?.removeEventListener('submit', this.#submitListener);
+        this.#pasteConfirmation?.removeEventListener('click', this.#pasteListener);
         if (this.#textarea) {
+            // don't lose changes still waiting for the debounce
+            this.#sanitize();
             window.Wysi.destroy(this.#textarea);
-            this.#textarea = null;
         }
 
         super.disconnectedCallback();
@@ -240,7 +243,7 @@ class HtmlEditor extends BaseComponent {
      */
     async #paste() {
         const content = await readClipboardHtml();
-        if (content && this.#textarea) {
+        if (content && this.#textarea && this.isConnected) {
             window.Wysi.setContent(this.#textarea, content);
             this.#sanitize();
             // setting the content doesn't raise an event, so tell the form it changed

@@ -21,12 +21,35 @@ import defineElement from '../utils/defineElement.js';
  * Web component for an input autocomplete.
  */
 class Autocomplete extends HTMLElement {
-    /** @type {AutocompleteResult} */
+    /** @type {AutocompleteResult|undefined} */
     autocompleter;
 
+    /**
+     * Clear the selected value when the search text changes.
+     */
     constructor() {
         super();
 
+        const displayInput = /** @type {HTMLInputElement|null} */ (this.querySelector('[data-autocomplete-display]'));
+        const valueInput = /** @type {HTMLInputElement|null} */ (this.querySelector('[data-autocomplete-value]'));
+        if (!(this.dataset.srcUrl && displayInput && valueInput)) {
+            return;
+        }
+
+        // clear out the value in the hidden input when changing the search value. it'll get re-set in onSelect
+        displayInput.addEventListener('change', () => {
+            if (displayInput.value !== displayInput.dataset.label) {
+                displayInput.value = '';
+                valueInput.value = '';
+            }
+        });
+    }
+
+    /**
+     * Start suggesting. The autocompleter listens on the window and document, so it's created each time the element is
+     * added to the page, including when it's moved.
+     */
+    connectedCallback() {
         /**
          * Input shown to the user to interact with.
          * @type {HTMLInputElement}
@@ -93,19 +116,14 @@ class Autocomplete extends HTMLElement {
                 displayInput.dataset.label = item.label;
             },
         });
-
-        // clear out the value in the hidden input when changing the search value. it'll get re-set in onSelect
-        displayInput.addEventListener('change', () => {
-            if (displayInput.value !== displayInput.dataset.label) {
-                displayInput.value = '';
-                valueInput.value = '';
-            }
-        });
     }
 
+    /**
+     * Remove the autocompleter and its listeners.
+     */
     disconnectedCallback() {
-        // this could cause trouble if we later start detaching/reattaching autocompletes from the DOM
         this.autocompleter?.destroy();
+        this.autocompleter = undefined;
     }
 }
 

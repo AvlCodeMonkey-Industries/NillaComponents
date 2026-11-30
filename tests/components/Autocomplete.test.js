@@ -115,6 +115,29 @@ describe('autocomplete requests', () => {
     });
 });
 
+describe('autocomplete moved in the page', () => {
+    it('should keep suggesting when moved to another place in the page', async () => {
+        const originalFetch = globalThis.fetch;
+        let requests = 0;
+        globalThis.fetch = async () => {
+            requests++;
+            return { ok: true, json: async () => [{ label: 'Apple', value: 'apple' }] };
+        };
+        document.body.innerHTML = `${autocompleteHtml}<div id="elsewhere"></div>`;
+        await isRendered(getAutocomplete);
+        document.getElementById('elsewhere').append(getAutocomplete());
+
+        const input = getDisplayInput();
+        input.focus();
+        input.value = 'app';
+        input.dispatchEvent(new window.Event('input', { bubbles: true }));
+
+        await isRendered(() => requests > 0 && document.querySelector('.autocomplete'));
+        assert.equal(requests, 1, 'only the current autocompleter should be listening');
+        globalThis.fetch = originalFetch;
+    });
+});
+
 describe('autocomplete with valid markup', () => {
     beforeEach(async () => {
         document.body.innerHTML = autocompleteHtml;

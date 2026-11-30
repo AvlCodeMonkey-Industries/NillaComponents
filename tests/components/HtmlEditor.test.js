@@ -296,6 +296,60 @@ describe('HtmlEditor form submission', () => {
     });
 });
 
+describe('HtmlEditor moved in the page', () => {
+    beforeEach(async () => {
+        document.body.innerHTML = `${htmlWithForm}<form id="elsewhere"></form>`;
+        await isRendered(getComponent);
+    });
+
+    /**
+     * Moves the editor into the second form.
+     * @returns {HTMLElement} Moved component.
+     */
+    function move() {
+        const component = getComponent();
+        document.getElementById('elsewhere').append(component);
+        return component;
+    }
+
+    /**
+     * Types into the editor.
+     * @param {string} content HTML for the editor.
+     */
+    function typeInEditor(content) {
+        const editor = getEditor();
+        editor.innerHTML = content;
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+    }
+
+    it('should have one working editor when moved', async () => {
+        move();
+
+        assert.equal(getComponent().querySelectorAll('.wysi-wrapper').length, 1);
+        typeInEditor('<p>After the move</p>');
+        await waitForDebounce();
+        assert.equal(getTextarea().value, '<p>After the move</p>');
+    });
+
+    it('should keep pending changes when moved before the debounce ends', () => {
+        typeInEditor('<p>Pending</p><img src="x" onerror="alert(1)">');
+        move();
+
+        assert.ok(getTextarea().value.includes('<p>Pending</p>'));
+        assert.ok(!getTextarea().value.includes('onerror'));
+        assert.ok(getEditor().innerHTML.includes('<p>Pending</p>'));
+    });
+
+    it('should sanitize when its new form is submitted', () => {
+        move();
+        getTextarea().value = '<p>Safe</p><script>alert(1)</script>';
+
+        document.getElementById('elsewhere').dispatchEvent(new window.Event('submit'));
+
+        assert.equal(getTextarea().value, '<p>Safe</p>');
+    });
+});
+
 describe('HtmlEditor missing elements', () => {
     beforeEach(async () => {
         document.body.innerHTML = htmlMissing;
