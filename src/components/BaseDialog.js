@@ -16,6 +16,11 @@ class BaseDialog extends BaseComponent {
     #tabTrapCleanup;
 
     /**
+     * Whether a confirmed element is being clicked again, so its click goes through untouched.
+     */
+    #clickingThrough = false;
+
+    /**
      * Clean up when the component is removed from the document.
      */
     disconnectedCallback() {
@@ -28,13 +33,14 @@ class BaseDialog extends BaseComponent {
 
     /**
      * Handles clicks on the links and buttons inside the component. A click on one with the required dialog attributes is
-     * stopped and passed on. A click that was already confirmed goes through untouched.
+     * stopped and passed on, except a click made by `clickThrough`.
      * @param {string[]} required Dataset keys, such as `dialogContent`, that the clicked element needs.
-     * @param {(event: Event, data: DOMStringMap) => void} onClick Function to run with the click and the element's dataset.
+     * @param {(element: HTMLElement, data: DOMStringMap) => void} onClick Function to run with the link or button that was
+     *   clicked, and the dataset holding the dialog text.
      */
     interceptClicks(required, onClick) {
-        const listener = (/** @type {Event & { isConfirmed?: boolean }} */ event) => {
-            if (event.isConfirmed) {
+        const listener = (/** @type {Event} */ event) => {
+            if (this.#clickingThrough) {
                 return;
             }
 
@@ -45,10 +51,24 @@ class BaseDialog extends BaseComponent {
 
             event.preventDefault();
             event.stopImmediatePropagation();
-            onClick(event, target.dataset);
+            onClick(/** @type {HTMLElement} */ (event.currentTarget), target.dataset);
         };
 
         this.querySelectorAll('a, button').forEach(x => x.addEventListener('click', listener));
+    }
+
+    /**
+     * Clicks a link or button for the user, without asking again. A canceled event stays canceled, so it takes a new click
+     * for the link to be followed or the form submitted.
+     * @param {HTMLElement} element Element to click.
+     */
+    clickThrough(element) {
+        this.#clickingThrough = true;
+        try {
+            element.click();
+        } finally {
+            this.#clickingThrough = false;
+        }
     }
 
     /**

@@ -287,7 +287,7 @@ nilla-table {
                     <h2>Confirm dialog</h2>
                     <p><code>&lt;nilla-confirm&gt;</code> asks before a link or button inside it does its normal thing.</p>
                 </hgroup>
-                <p>When the user picks OK, the original click is sent again, so links navigate and submit buttons submit as usual. Cancel gets focus, since it's the safe choice.</p>
+                <p>When the user picks OK, the link or button is clicked again, so links navigate and submit buttons submit as usual. That second click is a plain one, without any modifier keys held for the first. Cancel gets focus, since it's the safe choice.</p>
                 <figure data-demo>
                     <template>
                         <form data-demo-form>

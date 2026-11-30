@@ -292,3 +292,90 @@ describe('nilla-confirm dialog form', () => {
         assert.deepEqual([...form.querySelectorAll('button')].map(x => `${x.type}:${x.value}`), ['submit:cancel', 'submit:ok']);
     });
 });
+
+describe('nilla-confirm default actions', () => {
+    const attributes = 'data-dialog-content="Sure?" data-dialog-ok="Yes" data-dialog-cancel="No"';
+    let submits;
+
+    beforeEach(async () => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        HTMLDialogElement.prototype.close = function(returnValue) {
+            this.returnValue = returnValue;
+            this.dispatchEvent(new window.Event('close'));
+        };
+        window.history.replaceState(null, '', '/');
+        document.body.innerHTML = `<nilla-confirm>
+            <form id="form"><button id="submit" name="action" value="delete" ${attributes}><span>Delete</span></button></form>
+            <a id="link" href="#followed" ${attributes}>Follow</a>
+        </nilla-confirm>`;
+        await isRendered(() => document.querySelector('nilla-confirm'));
+        submits = [];
+        document.getElementById('form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            submits.push(event.submitter?.id);
+        });
+    });
+
+    afterEach(() => {
+        document.querySelectorAll('dialog').forEach(x => x.remove());
+        restoreDialogMocks();
+    });
+
+    /**
+     * Clicks an element, then answers the confirm dialog.
+     * @param {string} selector Element to click.
+     * @param {string} answer Value of the dialog button to press.
+     */
+    async function clickAndAnswer(selector, answer) {
+        document.querySelector(selector).click();
+        await tick();
+        document.querySelector(`dialog button[value="${answer}"]`).click();
+        await tick();
+    }
+
+    it('should submit the form with the button once confirmed', async () => {
+        await clickAndAnswer('#submit', 'ok');
+
+        assert.deepEqual(submits, ['submit']);
+    });
+
+    it('should submit when the click was on content inside the button', async () => {
+        await clickAndAnswer('#submit span', 'ok');
+
+        assert.deepEqual(submits, ['submit']);
+    });
+
+    it('should follow a link once confirmed', async () => {
+        await clickAndAnswer('#link', 'ok');
+
+        assert.equal(window.location.hash, '#followed');
+    });
+
+    it('should do neither when canceled', async () => {
+        await clickAndAnswer('#submit', 'cancel');
+        await clickAndAnswer('#link', 'cancel');
+
+        assert.deepEqual(submits, []);
+        assert.equal(window.location.hash, '');
+    });
+
+    it('should ask again on the next click', async () => {
+        await clickAndAnswer('#submit', 'ok');
+
+        document.getElementById('submit').click();
+        await tick();
+
+        assert.ok(document.querySelector('dialog'));
+        assert.deepEqual(submits, ['submit']);
+    });
+
+    it('should let other listeners see only a click that can still act', async () => {
+        const clicks = [];
+        document.querySelector('nilla-confirm').addEventListener('click', event => clicks.push(event.defaultPrevented));
+
+        await clickAndAnswer('#submit', 'ok');
+
+        assert.deepEqual(clicks.filter((_, index) => index === clicks.length - 1), [false]);
+    });
+});
