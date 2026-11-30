@@ -585,12 +585,11 @@ describe('nilla-table', () => {
         const search = getSearchInput();
         assert.ok(search, 'Search input should exist');
 
-        // type "Al" into search and wait for debounce (250ms)
+        // type "Al" into search
         search.value = 'Al';
         search.dispatchEvent(new window.Event('input', { bubbles: true }));
 
-        // wait slightly longer than debounce to ensure filter runs
-        await new Promise(resolve => setTimeout(resolve, 320));
+        await isRendered(() => getRows().length === 2);
 
         const rows = Array.from(getRows()).map(r => r.textContent.trim());
         // Should match Alpha and Alpine
@@ -612,7 +611,7 @@ describe('nilla-table', () => {
         assert.ok(search, 'Search input should exist');
         search.value = '1';
         search.dispatchEvent(new window.Event('input', { bubbles: true }));
-        await new Promise(resolve => setTimeout(resolve, 320));
+        await isRendered(() => getRows().length === 1);
 
         const rows = Array.from(getRows()).map(r => r.textContent.trim());
         assert.deepStrictEqual(rows, ['Beta 1'], 'Search should only match the values in the table columns');
@@ -744,8 +743,7 @@ describe('nilla-table', () => {
         // Now change the search and ensure it is saved after debounce
         search.value = 'NewQuery';
         search.dispatchEvent(new window.Event('input', { bubbles: true }));
-        // wait for debounce
-        await new Promise(resolve => setTimeout(resolve, 320));
+        await isRendered(() => sessionStorage.getItem('tbl_search') === 'NewQuery');
         assert.strictEqual(sessionStorage.getItem('tbl_search'), 'NewQuery', 'Search should be saved to sessionStorage after input debounce');
     });
 
