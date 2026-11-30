@@ -135,7 +135,7 @@ describe('formatDate quoted text', () => {
 
     it('should print quoted text as written, without the quotes', () => {
         assert.strictEqual(formatDate(date, 'D MMM "at" H:mm'), '4 Mar at 15:06');
-        assert.strictEqual(formatDate(date, ''Day' D'), 'Day 4');
+        assert.strictEqual(formatDate(date, '\'Day\' D'), 'Day 4');
     });
 
     it('should not read tokens inside quoted text', () => {
