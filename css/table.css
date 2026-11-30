@@ -18,17 +18,26 @@ nilla-table {
             }
         }
 
-        & [data-table-sort-asc],
-        & [data-table-sort-desc] {
-            margin-inline-start: .25em;
-            font-size: .75em;
+        /* the sort arrow is a clipped box, not a character, so screen readers don't read it. aria-sort says the direction */
+        &[aria-sort] > button::after,
+        &[aria-sort]:not(:has(> button))::after {
+            content: '';
+            display: inline-block;
+            width: .6em;
+            height: .45em;
+            margin-inline-start: .35em;
+            vertical-align: middle;
+            background-color: currentcolor;
         }
 
-        & svg {
-            width: 1em;
-            height: 1em;
-            vertical-align: middle;
-            fill: currentcolor;
+        &[aria-sort='ascending'] > button::after,
+        &[aria-sort='ascending']:not(:has(> button))::after {
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+
+        &[aria-sort='descending'] > button::after,
+        &[aria-sort='descending']:not(:has(> button))::after {
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
         }
 
         /* looks like the header's text. the type selector keeps a page's button styles out */
@@ -77,5 +86,14 @@ nilla-table {
 
     & [data-nilla-pager] {
         justify-content: space-between;
+    }
+}
+
+/* forced colors would paint the arrow's box like the page behind it */
+@media (forced-colors: active) {
+    nilla-table th[aria-sort] > button::after,
+    nilla-table th[aria-sort]:not(:has(> button))::after {
+        forced-color-adjust: none;
+        background-color: CanvasText;
     }
 }

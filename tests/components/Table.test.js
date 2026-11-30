@@ -30,8 +30,6 @@ const tableHtml = `
             </tbody>
         </table>
 
-        <template data-table-sort-asc-template><span data-table-sort-asc>▲</span></template>
-        <template data-table-sort-desc-template><span data-table-sort-desc>▼</span></template>
 
         <!-- controls used by tests -->
         <select data-table-per-page>
@@ -155,8 +153,6 @@ const tableHtmlMultiSort = `
             </tbody>
         </table>
 
-        <template data-table-sort-asc-template><span data-table-sort-asc>▲</span></template>
-        <template data-table-sort-desc-template><span data-table-sort-desc>▼</span></template>
 
         <span data-table-empty hidden>No items</span>
         <span data-table-loading hidden>Loading</span>
@@ -663,20 +659,16 @@ describe('nilla-table', () => {
         header?.click();
         await tick();
         assert.strictEqual(header.getAttribute('aria-sort'), 'ascending', 'Header should have aria-sort ascending');
-        assert.ok(header.querySelector('[data-table-sort-asc]'), 'Ascending sort icon should be present');
 
         // second click -> descending
         header?.click();
         await tick();
         assert.strictEqual(header.getAttribute('aria-sort'), 'descending', 'Header should have aria-sort descending');
-        assert.ok(header.querySelector('[data-table-sort-desc]'), 'Descending sort icon should be present');
 
         // third click -> remove sort
         header?.click();
         await tick();
         assert.strictEqual(header.hasAttribute('aria-sort'), false, 'Header should not have aria-sort after removing sort');
-        assert.ok(!header.querySelector('[data-table-sort-asc]')
-          && !header.querySelector('[data-table-sort-desc]'), 'No sort icons should be present after removing sort');
     });
 
     it('honors data-max-results and limits displayed rows', async () => {
@@ -1134,7 +1126,7 @@ describe('nilla-table', () => {
 
         assert.deepStrictEqual(getRowNames(), ['C', 'B', 'A'], 'Rows should be sorted by age descending');
         assert.strictEqual(getHeader('age').getAttribute('aria-sort'), 'descending');
-        assert.ok(getHeader('age').querySelector('[data-table-sort-desc]'), 'Descending sort icon should be present');
+        assert.equal(getHeader('age').getAttribute('aria-sort'), 'descending');
         assert.strictEqual(getHeader('name').hasAttribute('aria-sort'), false);
         assert.strictEqual(sessionStorage.getItem('tbl_sort'), null, 'Default sort should not be saved');
     });
@@ -1255,15 +1247,12 @@ describe('nilla-table sort buttons', () => {
     /**
      * Builds a table with the given header cells.
      * @param {string} headers Header cells.
-     * @param {string} [templates] Sort icon templates.
      */
-    async function render(headers, templates = `<template data-table-sort-asc-template><span data-table-sort-asc>▲</span></template>
-        <template data-table-sort-desc-template><span data-table-sort-desc>▼</span></template>`) {
+    async function render(headers) {
         sessionStorage.clear();
         global.fetch = async () => ({ ok: true, json: async () => [{ name: 'Fig' }] });
         document.body.innerHTML = `<nilla-table data-src-url="/api/test">
             <table><thead><tr>${headers}</tr></thead><tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
-            ${templates}
         </nilla-table>`;
         await isRendered(() => document.querySelector('nilla-table tbody td'));
     }
@@ -1282,19 +1271,19 @@ describe('nilla-table sort buttons', () => {
         assert.equal(document.querySelectorAll('th button').length, 1, 'only sortable headers get one');
     });
 
-    it('should sort once per button click, with the icon inside the button', async () => {
+    it('should sort once per button click, marking the header without adding to it', async () => {
         await render('<th data-property="name">Name</th>');
+        const button = header().querySelector('button');
 
-        header().querySelector('button').click();
+        button.click();
 
         assert.equal(header().getAttribute('aria-sort'), 'ascending');
-        assert.ok(header().querySelector('button > [data-table-sort-asc]'));
+        assert.equal(button.innerHTML, 'Name');
 
-        header().querySelector('button').click();
+        button.click();
 
         assert.equal(header().getAttribute('aria-sort'), 'descending');
-        assert.equal(header().querySelectorAll('[data-table-sort-asc], [data-table-sort-desc]').length, 1);
-        assert.ok(header().querySelector('button > [data-table-sort-desc]'));
+        assert.equal(header().querySelectorAll('*').length, 1);
     });
 
     it('should use a button the header already has', async () => {
@@ -1304,7 +1293,7 @@ describe('nilla-table sort buttons', () => {
 
         assert.equal(document.querySelectorAll('th button').length, 1);
         assert.ok(!document.getElementById('own').hasAttribute('data-table-sort-button'));
-        assert.ok(document.querySelector('#own > [data-table-sort-asc]'));
+        assert.equal(header().getAttribute('aria-sort'), 'ascending');
     });
 
     it('should leave a header with another control as it is', async () => {
@@ -1312,14 +1301,6 @@ describe('nilla-table sort buttons', () => {
 
         assert.equal(header().querySelector('button'), null);
         header().click();
-        assert.equal(header().getAttribute('aria-sort'), 'ascending');
-    });
-
-    it('should set aria-sort when there are no icon templates', async () => {
-        await render('<th data-property="name">Name</th>', '');
-
-        header().querySelector('button').click();
-
         assert.equal(header().getAttribute('aria-sort'), 'ascending');
     });
 });

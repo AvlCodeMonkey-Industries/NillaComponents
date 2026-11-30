@@ -467,35 +467,17 @@ class Table extends BaseComponent {
     }
 
     /**
-     * Updates table headers to show correct sorting icons.
+     * Marks each sorted header with `aria-sort`, which says the direction to screen readers and draws the arrow in CSS.
      */
     #updateSortHeaders() {
-        const sortAscTemplate = this.getElement(TableElements.SortAscTemplate);
-        const sortDescTemplate = this.getElement(TableElements.SortDescTemplate);
         const headers = /** @type {HTMLElement[]} */ ([...this.querySelectorAll('th[data-property]')]);
         for (const th of headers) {
-            const { property } = th.dataset;
-            const sortOrder = this.#sortOrder(property);
-            const sortAsc = th.querySelector(`[data-table-${TableElements.SortAsc}]`);
-            const sortDesc = th.querySelector(`[data-table-${TableElements.SortDesc}]`);
-
-            // make sure the TH has the correct sort icon, inside its button when it has one
-            const holder = th.querySelector('button') ?? th;
+            const sortOrder = this.#sortOrder(th.dataset.property);
             if (sortOrder === SortDirection.Asc) {
-                sortDesc?.remove();
-                if (!sortAsc && sortAscTemplate) {
-                    holder.insertAdjacentHTML('beforeend', sortAscTemplate.innerHTML);
-                }
                 th.setAttribute('aria-sort', 'ascending');
             } else if (sortOrder === SortDirection.Desc) {
-                sortAsc?.remove();
-                if (!sortDesc && sortDescTemplate) {
-                    holder.insertAdjacentHTML('beforeend', sortDescTemplate.innerHTML);
-                }
                 th.setAttribute('aria-sort', 'descending');
             } else {
-                sortAsc?.remove();
-                sortDesc?.remove();
                 th.removeAttribute('aria-sort');
             }
         }

@@ -352,8 +352,6 @@ nilla-table {
                                     </tbody>
                                 </table>
                             </div>
-                            <template data-table-sort-asc-template><span data-table-sort-asc aria-hidden="true">▲</span></template>
-                            <template data-table-sort-desc-template><span data-table-sort-desc aria-hidden="true">▼</span></template>
                             <div data-nilla-pager>
                                 <small><span data-table-start-row></span>–<span data-table-end-row></span> of <span data-table-filtered-rows></span></small>
                                 <div role="group">
@@ -376,9 +374,8 @@ nilla-table {
                         <tr><td><code>data-sort-direction</code></td><td><code>desc</code> for descending. Anything else, or leaving it out, sorts ascending.</td></tr>
                         <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>
                         <tr><td><code>data-max-results</code></td><td>Shows <code>[data-table-max-results]</code> when the server returns more rows than this.</td></tr>
-                        <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click.</td></tr>
+                        <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click. A sorted heading gets <code>aria-sort</code>, and the CSS draws an arrow from it; restyle it with <code>th[aria-sort] &gt; button::after</code>.</td></tr>
                         <tr><td><code>data-table-search</code>, <code>-per-page</code>, <code>-first-page</code>, <code>-previous-page</code>, <code>-next-page</code>, <code>-last-page</code>, <code>-retry</code></td><td>Controls.</td></tr>
-                        <tr><td><code>data-table-sort-asc-template</code>, <code>-sort-desc-template</code></td><td>Optional icons added to a sorted heading. Give each its <code>data-table-sort-asc</code> or <code>-desc</code> attribute, and <code>aria-hidden="true"</code>, since the heading's <code>aria-sort</code> already says the direction.</td></tr>
                         <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts.</td></tr>
                         <tr><td><code>data-table-loading</code>, <code>-empty</code>, <code>-error</code>, <code>-status</code></td><td>Shown and hidden with the <code>hidden</code> attribute as the state changes.</td></tr>
                     </tbody>
