@@ -308,3 +308,24 @@ describe('nilla-list', () => {
         });
     });
 });
+
+describe('nilla-list on a plain HTTP page', () => {
+    it('should still add items with unique IDs when crypto.randomUUID is unavailable', async () => {
+        Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+        try {
+            document.body.innerHTML = listHtmlWithPlaceholder;
+            await isRendered(getList);
+
+            getAddButton().click();
+            getAddButton().click();
+            await tick();
+
+            const indexes = [...getItems()].map(x => x.dataset.index);
+            assert.strictEqual(indexes.length, 2);
+            assert.notStrictEqual(indexes[0], indexes[1]);
+            assert.ok(!indexes.includes('{{index}}'));
+        } finally {
+            delete crypto.randomUUID;
+        }
+    });
+});

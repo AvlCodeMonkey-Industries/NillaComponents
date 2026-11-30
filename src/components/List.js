@@ -2,6 +2,7 @@ import ListReorderEvent from '../events/ListReorderEvent.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 import notifyChange from '../utils/notifyChange.js';
+import randomId from '../utils/randomId.js';
 
 /**
  * Enum for identifiers to query DOM elements.
@@ -153,7 +154,8 @@ class List extends BaseComponent {
             let html = template.innerHTML;
             if (this.#indexPlaceholder) {
                 // create a guid to use as a unique index for the copy
-                html = html.replaceAll(this.#indexPlaceholder, crypto.randomUUID());
+                const index = randomId();
+                html = html.replaceAll(this.#indexPlaceholder, index);
             }
             container.insertAdjacentHTML('beforeend', html);
             this.#renderEmptyMessage();
