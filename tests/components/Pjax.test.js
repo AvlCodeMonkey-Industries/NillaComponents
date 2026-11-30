@@ -1417,6 +1417,11 @@ describe('nilla-pjax form submitters', () => {
             <form id="dialog" method="dialog"><button id="close">Close</button></form>
             <div data-pjax-target></div>
         </nilla-pjax>`;
+        // in browsers a field hides the form's property of the same name, which jsdom doesn't do
+        const form = document.getElementById('f');
+        for (const name of ['action', 'method']) {
+            Object.defineProperty(form, name, { value: form.querySelector(`[name="${name}"]`) });
+        }
         await tick();
     });
 
