@@ -1,4 +1,3 @@
-import { findClosestComponent } from '../utils/findClosestComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
@@ -8,10 +7,9 @@ class Alert extends HTMLElement {
     constructor() {
         super();
 
-        const componentName = this.nodeName;
         this.querySelectorAll('[data-dismiss]').forEach((btn) => {
-            const el = findClosestComponent(btn, componentName);
-            if (el && el === this) {
+            // skip buttons that belong to a nested alert
+            if (btn.closest(this.localName) === this) {
                 btn.addEventListener('click', this);
             }
         });

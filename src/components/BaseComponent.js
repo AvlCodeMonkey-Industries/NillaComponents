@@ -1,4 +1,3 @@
-import { findClosestComponent } from '../utils/findClosestComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
@@ -46,12 +45,9 @@ class BaseComponent extends HTMLElement {
         const key = this.#elementPrefix ? `${this.#elementPrefix}-${elementKey}` : elementKey;
 
         if (!this.#elementCache[key]) {
-            const componentName = this.nodeName;
             this.querySelectorAll(`[data-${key}]`).forEach((x) => {
-                // handle nested components by searching for matching parent node
-                // use a while loop instead of closest() since jsdom closest() doesn't seem to work right
-                const el = findClosestComponent(x, componentName);
-                if (el && el === this) {
+                // skip elements that belong to a nested component of the same kind
+                if (x.closest(this.localName) === this) {
                     this.#elementCache[key] = x;
                 }
             });

@@ -1,4 +1,3 @@
-import { findClosestComponent } from '../utils/findClosestComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
@@ -8,11 +7,9 @@ class DisplayToggle extends HTMLElement {
     constructor() {
         super();
 
-        const componentName = this.nodeName;
         this.querySelectorAll('[data-display-toggle-trigger]').forEach((toggle) => {
-            // handle nested components by comparing closest to this
-            const node = findClosestComponent(toggle, componentName);
-            if (node && node === this) {
+            // skip triggers that belong to a nested toggle
+            if (toggle.closest(this.localName) === this) {
                 toggle.addEventListener('change', this);
                 this.#toggleContent(toggle);
             }
@@ -40,15 +37,11 @@ class DisplayToggle extends HTMLElement {
      */
     #toggleContent(selectEl) {
         /** @type {string} */
-        const componentName = this.nodeName;
-
-        /** @type {string} */
         const target = selectEl.options[selectEl.selectedIndex]?.dataset.displayToggleTarget;
 
         this.querySelectorAll('[data-display-toggle]').forEach((/** @type {HTMLElement} */ el) => {
-            // handle nested components by searching for matching parent node
-            const node = findClosestComponent(el, componentName);
-            if (node && node === this) {
+            // skip content that belongs to a nested toggle
+            if (el.closest(this.localName) === this) {
                 const toggles = (el.dataset.displayToggle || '').split(',').map(x => x.trim());
                 if (target && toggles.includes(target)) {
                     el.hidden = false;
