@@ -862,7 +862,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <tbody>
                         <tr><td><code>nilla:pjax-navigating</code><br><code>PJaxNavigatingEvent</code></td><td>On <code>document</code>, before PJax follows a link, sends a GET form, or goes back or forward. Not for other form methods.</td><td>Cancelable. <code>url</code> is where it's going. After calling <code>preventDefault()</code>, call <code>proceed()</code> to go anyway or <code>cancel()</code> to stay.</td></tr>
                         <tr><td><code>nilla:list-reorder</code><br><code>ListReorderEvent</code></td><td>On <code>nilla-list</code>, after an item is dragged. Bubbles.</td><td>No extra data. Read the new order from the page.</td></tr>
-                        <tr><td><code>input</code>, <code>change</code></td><td>When a component changes form content: choosing a suggestion, loading a file, and adding, removing, or reordering list items. The editor's paste button fires only <code>input</code>.</td><td>The browser's own events, so form listeners need nothing special.</td></tr>
+                        <tr><td><code>input</code>, <code>change</code></td><td>When a component changes form content: choosing a suggestion, loading a file, adding, removing, or reordering list items, and pasting with the editor's paste button.</td><td>The browser's own events, so form listeners need nothing special.</td></tr>
                     </tbody>
                 </table>
                 <pre><code>import PJaxNavigatingEvent from '@avlcodemonkey/nilla-components/events/PJaxNavigatingEvent.js';

@@ -416,3 +416,26 @@ describe('HtmlEditor delete table text', () => {
         assert.deepStrictEqual(text(), ['Supprimer ?', 'Delete', 'Non']);
     });
 });
+
+describe('HtmlEditor paste events', () => {
+    it('should fire change as well as input after pasting', async () => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        HTMLDialogElement.prototype.close = function(returnValue) {
+            this.returnValue = returnValue;
+            this.dispatchEvent(new window.Event('close'));
+        };
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => 'Pasted' } });
+        document.body.innerHTML = htmlWithPaste;
+        await isRendered(getComponent);
+        const events = [];
+        getComponent().addEventListener('change', event => event.target === getTextarea() && events.push(getTextarea().value));
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+
+        assert.deepStrictEqual(events, ['<p>Pasted</p>']);
+    });
+});

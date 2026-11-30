@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify';
 import renderTemplate from '../utils/renderTemplate.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import notifyChange from '../utils/notifyChange.js';
 import numberSetting from '../utils/numberSetting.js';
 
 /**
@@ -284,8 +285,8 @@ class HtmlEditor extends BaseComponent {
         if (content && this.#textarea && this.isConnected) {
             window.Wysi.setContent(this.#textarea, content);
             this.#sanitize();
-            // setting the content doesn't raise an event, so tell the form it changed
-            this.#textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            // tell the form, after sanitizing, so listeners see the final content
+            notifyChange(this.#textarea);
         }
     }
 }
