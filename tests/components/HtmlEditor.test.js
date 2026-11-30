@@ -394,3 +394,25 @@ describe('HtmlEditor missing elements', () => {
         assert.doesNotThrow(() => getComponent());
     });
 });
+
+describe('HtmlEditor delete table text', () => {
+    const text = () => {
+        const { dialogContent, dialogOk, dialogCancel } = getComponent().querySelector('[data-html-delete-table]').dataset;
+        return [dialogContent, dialogOk, dialogCancel];
+    };
+
+    it('should confirm deleting a table with default text', async () => {
+        document.body.innerHTML = '<nilla-html-editor><textarea data-html-input></textarea></nilla-html-editor>';
+        await isRendered(getComponent);
+
+        assert.deepStrictEqual(text(), ['Delete this table?', 'Delete', 'Cancel']);
+    });
+
+    it('should use the component\'s text, and defaults for what is empty', async () => {
+        document.body.innerHTML = `<nilla-html-editor data-delete-table-content="Supprimer ?" data-delete-table-ok="" data-delete-table-cancel="Non">
+            <textarea data-html-input></textarea></nilla-html-editor>`;
+        await isRendered(getComponent);
+
+        assert.deepStrictEqual(text(), ['Supprimer ?', 'Delete', 'Non']);
+    });
+});

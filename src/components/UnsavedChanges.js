@@ -166,7 +166,7 @@ class UnsavedChanges extends BaseDialog {
         this.#pendingNavigation = event;
 
         const { message, ok, cancel } = this.dataset;
-        this.showDialog(message, ok, cancel, (returnValue) => {
+        this.showDialog(message || 'You have unsaved changes. Leave anyway?', ok || 'Leave', cancel || 'Stay', (returnValue) => {
             if (returnValue === 'ok') {
                 this.#pendingNavigation.proceed();
             } else {

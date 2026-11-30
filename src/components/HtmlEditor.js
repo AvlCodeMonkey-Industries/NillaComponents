@@ -267,7 +267,12 @@ class HtmlEditor extends BaseComponent {
         const button = this.getElement(Elements.DeleteTable);
         if (button) {
             const { deleteTableContent, deleteTableOk, deleteTableCancel } = this.dataset;
-            Object.assign(button.dataset, { dialogContent: deleteTableContent, dialogOk: deleteTableOk, dialogCancel: deleteTableCancel });
+            // the confirm dialog needs all three, or the table would be deleted without asking
+            Object.assign(button.dataset, {
+                dialogContent: deleteTableContent || 'Delete this table?',
+                dialogOk: deleteTableOk || 'Delete',
+                dialogCancel: deleteTableCancel || 'Cancel',
+            });
         }
     }
 

@@ -255,3 +255,20 @@ describe('UnsavedChanges missing form', () => {
         assert.equal(unload(), false);
     });
 });
+
+describe('UnsavedChanges without dialog text', () => {
+    it('should ask with default text', async () => {
+        HTMLDialogElement.prototype.showModal = function showModal() {
+        };
+        document.body.innerHTML = '<nilla-unsaved-changes data-unsaved="true"><form><input name="a"></form></nilla-unsaved-changes>';
+        await tick();
+
+        navigate();
+
+        const dialog = document.querySelector('dialog');
+        assert.equal(dialog.querySelector('p').textContent, 'You have unsaved changes. Leave anyway?');
+        assert.deepEqual([...dialog.querySelectorAll('button')].map(x => x.textContent), ['Stay', 'Leave']);
+        document.body.innerHTML = '';
+        HTMLDialogElement.prototype.showModal = originalShowModal;
+    });
+});

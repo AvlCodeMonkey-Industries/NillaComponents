@@ -692,7 +692,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>data-warning</code> at 90% of <code>maxlength</code> and <code>data-over</code> past it. Past it, the textarea and editor also get <code>aria-invalid="true"</code>, with or without a counter.</td></tr>
                         <tr><td><code>data-height</code></td><td>Height of the editing area in pixels, which grows with its content. The default is 400.</td></tr>
                         <tr><td><code>data-labels</code></td><td>JSON of toolbar label translations.</td></tr>
-                        <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the dialog that confirms deleting a table with the editor's table menu. Set all three.</td></tr>
+                        <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the dialog that confirms deleting a table with the editor's table menu. The defaults are "Delete this table?", "Delete", and "Cancel".</td></tr>
                         <tr><td><code>data-over-text</code></td><td>On the counter: text shown past the limit, with <code>{{count}}</code> for the number of characters over.</td></tr>
                         <tr><td><code>data-html-paste</code></td><td>Optional button that replaces the content with the clipboard's. See below.</td></tr>
                     </tbody>
@@ -731,7 +731,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-message</code>, <code>data-ok</code>, <code>data-cancel</code></td><td>Text for the dialog shown before PJax navigates away. Set all three. Reloading or leaving the site shows the browser's own prompt, with its own text.</td></tr>
+                        <tr><td><code>data-message</code>, <code>data-ok</code>, <code>data-cancel</code></td><td>Text for the dialog shown before PJax navigates away. The defaults are "You have unsaved changes. Leave anyway?", "Leave", and "Stay". Reloading or leaving the site shows the browser's own prompt, with its own text.</td></tr>
                         <tr><td><code>data-unsaved</code></td><td><code>true</code> treats the values the page loaded with as unsaved.</td></tr>
                         <tr><td><code>form</code></td><td>The form to watch. Changes are found by comparing its values with what they were when the page loaded; files are compared by name and size.</td></tr>
                         <tr><td><code>data-unsaved-indicator</code></td><td>Optional element shown while there are changes.</td></tr>
