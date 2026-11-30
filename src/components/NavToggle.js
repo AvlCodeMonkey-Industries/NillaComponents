@@ -33,6 +33,11 @@ class NavToggle extends BaseComponent {
     #mobileBreakpointWidth = 1024;
 
     /**
+     * Updates the buttons when the window is resized, since narrow and wide screens show the nav differently.
+     */
+    #resizeListener = () => this.#updateExpanded();
+
+    /**
      * Set up the toggle buttons and restore the collapsed state.
      */
     constructor() {
@@ -48,6 +53,22 @@ class NavToggle extends BaseComponent {
             }
         }
         this.#updateExpanded();
+    }
+
+    /**
+     * Watch the window's size while the element is in the page.
+     */
+    connectedCallback() {
+        window.addEventListener('resize', this.#resizeListener);
+        this.#updateExpanded();
+    }
+
+    /**
+     * Stop watching the window's size.
+     */
+    disconnectedCallback() {
+        window.removeEventListener('resize', this.#resizeListener);
+        super.disconnectedCallback();
     }
 
     /**

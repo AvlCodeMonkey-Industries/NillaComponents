@@ -299,3 +299,44 @@ describe('NavToggle with storage blocked', () => {
         }
     });
 });
+
+describe('NavToggle when the screen size changes', () => {
+    /**
+     * Resizes the window.
+     * @param {number} width New width.
+     */
+    function resize(width) {
+        window.innerWidth = width;
+        window.dispatchEvent(new window.Event('resize'));
+    }
+
+    beforeEach(async () => {
+        localStorage.clear();
+        window.innerWidth = 1200;
+        document.body.innerHTML = '<nilla-nav-toggle><button data-nav-toggle-target="r">Toggle</button><nav id="r"></nav></nilla-nav-toggle>';
+        await isRendered(getNavToggle);
+    });
+
+    it('should update aria-expanded when the window crosses the breakpoint', () => {
+        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'true');
+
+        resize(500);
+        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'false', 'the drawer is closed');
+
+        resize(1200);
+        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'true');
+    });
+
+    it('should stop listening when removed, and listen again when moved', () => {
+        const component = getNavToggle();
+        const button = getToggleButton();
+        component.remove();
+        resize(500);
+        assert.equal(button.getAttribute('aria-expanded'), 'true', 'a removed component is left alone');
+
+        document.body.append(component);
+        assert.equal(button.getAttribute('aria-expanded'), 'false', 'it catches up when added back');
+        resize(1200);
+        assert.equal(button.getAttribute('aria-expanded'), 'true');
+    });
+});
