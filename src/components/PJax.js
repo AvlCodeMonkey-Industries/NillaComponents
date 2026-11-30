@@ -5,7 +5,8 @@ import FetchError from '../errors/FetchError.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
 import { formDataToUrl } from '../utils/formData.js';
-import { getResponseBody, isJson } from '../utils/response.js';
+import isSameOrigin from '../utils/isSameOrigin.js';
+import { getContentType, getResponseBody, isJson } from '../utils/response.js';
 import BaseComponent from './BaseComponent.js';
 import NillaInfo from './InfoDialog.js';
 import defineElement from '../utils/defineElement.js';
@@ -20,6 +21,12 @@ const Elements = Object.freeze({
     LoadingIndicator: 'loading-indicator',
     InfoDialog: 'info-dialog',
 });
+
+/**
+ * Matches the start of a whole HTML document, after any white space and comments.
+ * @type {RegExp}
+ */
+const FullDocumentRegex = /^(?:\s|<!--(?:(?!-->)[\s\S])*-->)*<(?:!doctype|html)\b/i;
 
 /**
  * How to scroll after new content loads.
@@ -407,8 +414,8 @@ class PJax extends BaseComponent {
                 body,
             });
 
-            // Handle 302 redirects - should only happen for auth errors
-            if (response.redirected || response.status === 302) {
+            // a redirect is followed by fetch, so show what it led to, unless that needs a full load, such as a sign-in page
+            if (response.status === 302 || (response.redirected && !(await PJax.#isFragment(response)))) {
                 window.location.assign(response.url);
                 return;
             }
@@ -417,13 +424,28 @@ class PJax extends BaseComponent {
                 throw new FetchError(`HTTP ${response.status}: ${response.statusText}`);
             }
 
-            await this.#processResponse(url, updateHistory, response);
+            await this.#processResponse(response.redirected ? new URL(response.url) : url, updateHistory, response);
         } catch (error) {
             await this.#handleResponseError(error);
         } finally {
             this.#pendingEntry = undefined;
             this.#hideLoadingIndicator();
         }
+    }
+
+    /**
+     * Checks whether a response can be shown inside the target: HTML from this site that isn't a whole document, and that
+     * the server hasn't asked to be loaded afresh.
+     * @param {Response} response Fetch response.
+     * @returns {Promise<boolean>} True for a successful HTML fragment.
+     */
+    static async #isFragment(response) {
+        const usable = response.ok && !response.headers.has(HttpHeaders.PJaxRefresh) && isSameOrigin(response.url);
+        if (!(usable && getContentType(response).includes('text/html'))) {
+            return false;
+        }
+        // read a copy, so the body can still be read to show it
+        return !FullDocumentRegex.test(await response.clone().text());
     }
 
     /**
@@ -436,7 +458,7 @@ class PJax extends BaseComponent {
 
     /**
      * Process a response from the server.
-     * @param {URL} requestUrl Requested url.
+     * @param {URL} requestUrl Requested url, or the one the request was redirected to.
      * @param {boolean} updateHistory Update browser history if true.
      * @param {Response} response Fetch response.
      */
@@ -538,12 +560,18 @@ class PJax extends BaseComponent {
 
     /**
      * Updates browser history for a successful response.
-     * @param {URL} requestUrl Requested url.
+     * @param {URL} requestUrl Requested url, or the one the request was redirected to.
      * @param {boolean} updateHistory Update browser history if true.
      * @param {Response} response Fetch response.
      */
     #updateHistory(requestUrl, updateHistory, response) {
         if (!updateHistory) {
+            // going back or forward to an address that now redirects: keep the entry, with the address that's showing
+            if (response.redirected) {
+                this.#currentUrlForHistory = this.#getUrlForHistory(requestUrl);
+                const state = { url: this.#currentUrlForHistory, title: document.title, key: this.#currentKey };
+                window.history.replaceState(state, '', this.#currentUrlForHistory);
+            }
             return;
         }
 

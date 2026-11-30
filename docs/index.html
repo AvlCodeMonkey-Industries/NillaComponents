@@ -222,7 +222,7 @@ nilla-table {
                             <tr><td><code>x-pjax-description</code></td><td>Sets the description and <code>og:description</code> meta tags</td></tr>
                             <tr><td><code>x-pjax-canonical</code></td><td>Sets the canonical link and <code>og:url</code>. Without it, those already on the page are updated to the new page's address, including the query string</td></tr>
                             <tr><td><code>x-pjax-og-type</code></td><td>Sets <code>og:type</code>. Without it, <code>og:type</code> is left alone</td></tr>
-                            <tr><td><code>x-pjax-push-url</code></td><td>URL to put in history instead of the request URL, such as after a redirect</td></tr>
+                            <tr><td><code>x-pjax-push-url</code></td><td>URL to put in history instead of the address that was loaded</td></tr>
                             <tr><td><code>x-pjax-refresh</code></td><td>Does a full page load of the request URL, such as when <code>x-pjax-version</code> is out of date</td></tr>
                         </tbody>
                     </table>
@@ -647,6 +647,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <p><code>&lt;nilla-pjax&gt;</code> loads same-origin links and forms with <code>fetch</code>, swaps the response into a target, and keeps history working.</p>
                 </hgroup>
                 <p>Usually it wraps the whole page body. Here it wraps one panel, with <code>data-pjax-scroll="target"</code> so loading a page doesn't jump to the top. Links that open new windows, downloads, other origins, and anything marked <code>data-pjax-no-follow</code> are left alone. Errors open the <code>[data-pjax-info-dialog]</code>.</p>
+                <p>Redirects work too, such as after saving a form: the page redirected to loads in place, and its address goes into history. PJax does a full page load instead when the redirect ends at a whole document (one starting with <code>&lt;!doctype&gt;</code> or <code>&lt;html&gt;</code>), an error, another site, something other than HTML, or a response with <code>x-pjax-refresh</code>. A sign-in page sent as a fragment looks like any other page, so have your server send it whole or with <code>x-pjax-refresh</code>, or mark links to it <code>data-pjax-no-follow</code>.</p>
                 <figure data-demo>
                     <template>
                         <nilla-pjax data-version="1.0.0" data-pjax-scroll="target">
