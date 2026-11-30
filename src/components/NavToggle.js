@@ -1,3 +1,4 @@
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
@@ -17,7 +18,7 @@ const State = Object.freeze({
  * Each `[data-nav-toggle-target]` button toggles the nav whose ID it names. The nav gets `data-minimized` (wide) or
  * `data-open` (narrow), and the button's `aria-expanded` says whether the nav is showing in full.
  */
-class NavToggle extends HTMLElement {
+class NavToggle extends BaseComponent {
     /**
      * Whether the nav is collapsed on wide screens. Saved, so it stays collapsed across pages.
      * @type {boolean}
@@ -40,7 +41,7 @@ class NavToggle extends HTMLElement {
      * Set up the toggle buttons and restore the collapsed state.
      */
     constructor() {
-        super();
+        super('nav-toggle');
 
         // use localStorage to store state of menu and restore on load
         this.#minimized = localStorage.getItem(this.#keyName) === 'true';
@@ -117,7 +118,7 @@ class NavToggle extends HTMLElement {
      * @returns {HTMLElement[]} Buttons.
      */
     #toggles() {
-        return /** @type {HTMLElement[]} */ ([...this.querySelectorAll('[data-nav-toggle-target]')]);
+        return this.getElements('target');
     }
 
     /**

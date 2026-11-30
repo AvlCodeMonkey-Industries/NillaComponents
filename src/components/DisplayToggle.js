@@ -1,18 +1,16 @@
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
  * Conditionally show/hide content.
  */
-class DisplayToggle extends HTMLElement {
+class DisplayToggle extends BaseComponent {
     constructor() {
-        super();
+        super('display');
 
-        this.querySelectorAll('[data-display-toggle-trigger]').forEach((toggle) => {
-            // skip triggers that belong to a nested toggle
-            if (toggle.closest(this.localName) === this) {
-                toggle.addEventListener('change', this);
-                this.#toggleContent(toggle);
-            }
+        this.getElements('toggle-trigger').forEach((toggle) => {
+            toggle.addEventListener('change', this);
+            this.#toggleContent(toggle);
         });
     }
 
@@ -39,15 +37,12 @@ class DisplayToggle extends HTMLElement {
         /** @type {string} */
         const target = selectEl.options[selectEl.selectedIndex]?.dataset.displayToggleTarget;
 
-        this.querySelectorAll('[data-display-toggle]').forEach((/** @type {HTMLElement} */ el) => {
-            // skip content that belongs to a nested toggle
-            if (el.closest(this.localName) === this) {
-                const toggles = (el.dataset.displayToggle || '').split(',').map(x => x.trim());
-                if (target && toggles.includes(target)) {
-                    el.hidden = false;
-                } else {
-                    el.hidden = true;
-                }
+        this.getElements('toggle').forEach((el) => {
+            const toggles = (el.dataset.displayToggle || '').split(',').map(x => x.trim());
+            if (target && toggles.includes(target)) {
+                el.hidden = false;
+            } else {
+                el.hidden = true;
             }
         });
     }

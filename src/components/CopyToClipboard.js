@@ -1,13 +1,14 @@
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
  * Copy to clipboard web component.
  */
-class CopyToClipboard extends HTMLElement {
+class CopyToClipboard extends BaseComponent {
     constructor() {
-        super();
+        super('copy');
 
-        const btn = this.querySelector('[data-copy-button]');
+        const btn = this.getElement('button');
         if (btn) {
             btn.addEventListener('click', this);
         }
@@ -17,7 +18,7 @@ class CopyToClipboard extends HTMLElement {
      * Copy the text to clipboard when the button is clicked.
      */
     async handleEvent() {
-        const contentInput = this.querySelector('[data-copy-content]');
+        const contentInput = this.getElement('content');
         if (contentInput) {
             const textToCopy = (contentInput.value || contentInput.textContent || '').trim();
             if (textToCopy) {

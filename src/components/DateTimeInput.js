@@ -1,15 +1,16 @@
 import { formatDate } from '../vendor/formatDate.js';
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
  * Web component that synchronizes a datetime-local input with a hidden UTC datetime input.
  */
-class DateTimeInput extends HTMLElement {
+class DateTimeInput extends BaseComponent {
     constructor() {
-        super();
+        super('datetime');
 
-        const localInput = this.querySelector('[data-datetime-local]');
-        const hiddenInput = this.querySelector('[data-datetime-hidden]');
+        const localInput = this.getElement('local');
+        const hiddenInput = this.getElement('hidden');
         if (localInput && hiddenInput) {
             if (hiddenInput.value && !localInput.value) {
                 // convert utc time to local value for date input to use

@@ -748,7 +748,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <h2>Base component</h2>
                     <p>Extend <code>BaseComponent</code> to build your own components the same way.</p>
                 </hgroup>
-                <p><code>getElement(key)</code> finds and caches the first <code>[data-{prefix}-{key}]</code> inside the component, skipping elements that belong to a nested component of the same type.</p>
+                <p><code>getElement(key)</code> finds and caches the first <code>[data-{prefix}-{key}]</code> inside the component, skipping elements that belong to a nested component of the same type. An element that has been removed is looked up again. <code>getElements(key)</code> returns all of them.</p>
                 <pre><code>import BaseComponent from '@avlcodemonkey/nilla-components/base-component';
 import { defineElement } from '@avlcodemonkey/nilla-components/utils';
 

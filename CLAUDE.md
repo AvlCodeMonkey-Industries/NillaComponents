@@ -18,6 +18,8 @@ come out LF. After editing with either, normalize the file to CRLF (read bytes, 
 
 ## Components
 
+- Extend `BaseComponent` and find your own `data-*` parts with `getElement`/`getElements`, which skip nested components of
+  the same kind. Plain `querySelector` is for tags, such as a wrapped link or textarea.
 - Read configuration and build one-time state in the constructor. Add `window`/`document` listeners and anything else
   that `disconnectedCallback` undoes in `connectedCallback`, because apps move elements (remove, then re-insert). Keep
   the bound listener functions in fields, and don't clear them on disconnect.

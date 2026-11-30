@@ -5,6 +5,7 @@ import notifyChange from '../utils/notifyChange.js';
 import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
 import autocomplete from '../vendor/autocomplete.js';
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
@@ -21,7 +22,7 @@ import defineElement from '../utils/defineElement.js';
 /**
  * Web component for an input autocomplete.
  */
-class Autocomplete extends HTMLElement {
+class Autocomplete extends BaseComponent {
     /** @type {AutocompleteResult|undefined} */
     autocompleter;
 
@@ -29,10 +30,10 @@ class Autocomplete extends HTMLElement {
      * Clear the selected value when the search text changes.
      */
     constructor() {
-        super();
+        super('autocomplete');
 
-        const displayInput = /** @type {HTMLInputElement|null} */ (this.querySelector('[data-autocomplete-display]'));
-        const valueInput = /** @type {HTMLInputElement|null} */ (this.querySelector('[data-autocomplete-value]'));
+        const displayInput = /** @type {HTMLInputElement|null|undefined} */ (this.getElement('display'));
+        const valueInput = /** @type {HTMLInputElement|null|undefined} */ (this.getElement('value'));
         if (!(this.dataset.srcUrl && displayInput && valueInput)) {
             return;
         }
@@ -58,13 +59,13 @@ class Autocomplete extends HTMLElement {
          * Input shown to the user to interact with.
          * @type {HTMLInputElement}
          */
-        const displayInput = this.querySelector('[data-autocomplete-display]');
+        const displayInput = this.getElement('display');
 
         /**
          * Hidden input that stores the selected value from the autocomplete
          * @type {HTMLInputElement}
          */
-        const valueInput = this.querySelector('[data-autocomplete-value]');
+        const valueInput = this.getElement('value');
 
         const { srcUrl, emptyMessage } = this.dataset;
         if (!(srcUrl && displayInput && valueInput)) {
@@ -133,6 +134,7 @@ class Autocomplete extends HTMLElement {
     disconnectedCallback() {
         this.autocompleter?.destroy();
         this.autocompleter = undefined;
+        super.disconnectedCallback();
     }
 }
 

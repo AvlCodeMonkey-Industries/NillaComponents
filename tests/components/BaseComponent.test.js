@@ -249,3 +249,31 @@ describe('BaseComponent with several matching elements', () => {
         assert.strictEqual(component.getElement('item').textContent, 'added');
     });
 });
+
+describe('BaseComponent finding parts', () => {
+    it('should return all of its own matches, skipping a nested component\'s', async () => {
+        document.body.innerHTML = `
+            <nilla-base id="all">
+                <p data-part>one</p>
+                <nilla-base><p data-part>nested</p></nilla-base>
+                <p data-part>two</p>
+            </nilla-base>
+        `;
+        await isRendered(() => document.getElementById('all'));
+
+        const parts = document.getElementById('all').getElements('part');
+
+        assert.deepStrictEqual(parts.map(x => x.textContent), ['one', 'two']);
+    });
+
+    it('should find the new element when a cached one has been replaced', async () => {
+        document.body.innerHTML = '<nilla-base id="swap"><p data-part>old</p></nilla-base>';
+        await isRendered(() => document.getElementById('swap'));
+        const component = document.getElementById('swap');
+        assert.strictEqual(component.getElement('part').textContent, 'old');
+
+        component.innerHTML = '<p data-part>new</p>';
+
+        assert.strictEqual(component.getElement('part').textContent, 'new');
+    });
+});

@@ -1,18 +1,14 @@
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
  * Dismissable alert web component.
  */
-class Alert extends HTMLElement {
+class Alert extends BaseComponent {
     constructor() {
         super();
 
-        this.querySelectorAll('[data-dismiss]').forEach((btn) => {
-            // skip buttons that belong to a nested alert
-            if (btn.closest(this.localName) === this) {
-                btn.addEventListener('click', this);
-            }
-        });
+        this.getElements('dismiss').forEach(btn => btn.addEventListener('click', this));
     }
 
     /**

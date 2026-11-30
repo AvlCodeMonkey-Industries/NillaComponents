@@ -51,7 +51,7 @@ class UnsavedChanges extends BaseDialog {
             return;
         }
 
-        this.#indicator = this.querySelector('[data-unsaved-indicator]');
+        this.#indicator = this.getElement('unsaved-indicator');
 
         this.#beforeUnloadListener = event => this.#onBeforeUnload(event);
         this.#navigatingListener = event => this.#onNavigating(event);

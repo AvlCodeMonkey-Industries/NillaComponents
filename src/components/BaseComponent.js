@@ -39,19 +39,30 @@ class BaseComponent extends HTMLElement {
      * Gets the specified DOM element from cache, or finds the first match and adds it to the cache.
      * Will match element with attribute `data-{elementPrefix}-{elementKey}`, or `data-{elementKey}` if prefix is empty.
      * @param {string} elementKey Key for the element to find.
-     * @returns {HTMLElement|null} Element to find, or null if not found.
+     * @returns {HTMLElement|null|undefined} Element to find, or nothing if not found.
      */
     getElement(elementKey) {
-        const key = this.#elementPrefix ? `${this.#elementPrefix}-${elementKey}` : elementKey;
-
-        if (!this.#elementCache[key]) {
-            // skip elements that belong to a nested component of the same kind
-            const match = [...this.querySelectorAll(`[data-${key}]`)].find(x => x.closest(this.localName) === this);
-            if (match) {
-                this.#elementCache[key] = match;
-            }
+        const cached = this.#elementCache[elementKey];
+        // an element that has been removed or replaced is looked up again
+        if (cached && this.contains(cached)) {
+            return cached;
         }
-        return this.#elementCache[key];
+
+        const [match] = this.getElements(elementKey);
+        this.#elementCache[elementKey] = match;
+        return match;
+    }
+
+    /**
+     * Finds every element in this component with attribute `data-{elementPrefix}-{elementKey}`, or `data-{elementKey}` if
+     * prefix is empty. Elements that belong to a nested component of the same kind are skipped.
+     * @param {string} elementKey Key for the elements to find.
+     * @returns {HTMLElement[]} Matching elements, in document order.
+     */
+    getElements(elementKey) {
+        const key = this.#elementPrefix ? `${this.#elementPrefix}-${elementKey}` : elementKey;
+        return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(`[data-${key}]`)])
+            .filter(x => x.closest(this.localName) === this);
     }
 
     /**

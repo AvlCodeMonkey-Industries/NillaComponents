@@ -1,3 +1,4 @@
+import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 import notifyChange from '../utils/notifyChange.js';
 
@@ -7,7 +8,7 @@ import notifyChange from '../utils/notifyChange.js';
  * - `data-max-bytes`: largest file accepted, in bytes.
  * - `data-too-large`: message shown in `[data-file-error]` when the file is larger than that.
  */
-class FileToTextarea extends HTMLElement {
+class FileToTextarea extends BaseComponent {
     /**
      * File chosen last. Only it may fill the textarea.
      * @type {File|undefined}
@@ -15,9 +16,9 @@ class FileToTextarea extends HTMLElement {
     #latestFile;
 
     constructor() {
-        super();
+        super('file');
 
-        const input = this.querySelector('[data-file-input]');
+        const input = this.getElement('input');
         if (input) {
             input.addEventListener('change', this);
         }
@@ -27,7 +28,7 @@ class FileToTextarea extends HTMLElement {
      * Load the selected file into the textarea.
      */
     async handleEvent() {
-        const input = this.querySelector('[data-file-input]');
+        const input = this.getElement('input');
         const textarea = this.querySelector('textarea');
         const file = input?.files?.[0];
 
@@ -64,7 +65,7 @@ class FileToTextarea extends HTMLElement {
      * @param {string} message - Message to show. Empty to hide.
      */
     #setError(message) {
-        const error = this.querySelector('[data-file-error]');
+        const error = this.getElement('error');
         if (error) {
             error.textContent = message;
             error.hidden = !message;
