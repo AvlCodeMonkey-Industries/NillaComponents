@@ -1,11 +1,5 @@
-/* global RequestInit */
-
-import DefaultTimeout from '../constants/Fetch.js';
-import ajaxHeaders from '../utils/ajaxHeaders.js';
-import isSameOrigin from '../utils/isSameOrigin.js';
 import TableSettings from '../constants/TableSettings.js';
 import SortDirection from '../constants/SortDirection.js';
-import FetchError from '../errors/FetchError.js';
 import { formDataToUrl, formToObject, objectToForm } from '../utils/formData.js';
 import HttpMethods from '../constants/HttpMethods.js';
 import renderTemplate from '../utils/renderTemplate.js';
@@ -16,6 +10,7 @@ import filterArray from '../utils/filterArray.js';
 import TableElements from '../constants/TableElements.js';
 import TableSort from '../models/TableSort.js';
 import defineElement from '../utils/defineElement.js';
+import fetchJsonArray from '../utils/fetchJsonArray.js';
 
 /**
  * @typedef IndexedRow
@@ -307,10 +302,8 @@ class Table extends BaseComponent {
         try {
             let url = this.#srcUrl;
 
-            const options = /** @type {RequestInit} */ ({
-                headers: ajaxHeaders(),
-                signal: AbortSignal.timeout(DefaultTimeout),
-            });
+            /** @type {{ method?: string, body?: FormData }} */
+            const options = {};
 
             if (this.#srcForm) {
                 const formElement = /** @type {HTMLFormElement} */ (document.getElementById(this.#srcForm));
@@ -330,20 +323,7 @@ class Table extends BaseComponent {
                 }
             }
 
-            if (!isSameOrigin(url)) {
-                throw new FetchError(`Request to '${url}' was not sent, since it isn't on this site.`);
-            }
-
-            const response = await fetch(url, options);
-            if (!response.ok) {
-                throw new FetchError(`HTTP ${response.status}: ${response.statusText}`);
-            }
-
-            /** @type {object[] } */
-            const json = await response.json();
-            if (!(json && Array.isArray(json))) {
-                throw new FetchError(`Request to '${this.#srcUrl}' returned invalid response.`);
-            }
+            const json = await fetchJsonArray(url, options);
 
             this.#rows = json.map((x, index) => ({ ...x, _index: index }));
         } catch (ex) {

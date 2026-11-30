@@ -1,12 +1,8 @@
-import DefaultTimeout from '../constants/Fetch.js';
-import ajaxHeaders from '../utils/ajaxHeaders.js';
-import isSameOrigin from '../utils/isSameOrigin.js';
 import notifyChange from '../utils/notifyChange.js';
-import HttpMethods from '../constants/HttpMethods.js';
-import FetchError from '../errors/FetchError.js';
 import autocomplete from '../vendor/autocomplete.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import fetchJsonArray from '../utils/fetchJsonArray.js';
 
 /**
  * @typedef AutocompleteItem
@@ -86,29 +82,9 @@ class Autocomplete extends BaseComponent {
 
                 let suggestions;
                 try {
-                    if (!isSameOrigin(srcUrl)) {
-                        throw new FetchError(`Request to '${srcUrl}' was not sent, since it isn't on this site.`);
-                    }
                     const url = new URL(srcUrl, window.location.href);
                     url.search = new URLSearchParams([['query', query]]).toString();
-
-                    const response = await fetch(url, {
-                        method: HttpMethods.GET,
-                        signal: AbortSignal.timeout(DefaultTimeout),
-                        headers: ajaxHeaders(),
-                    });
-
-                    if (!response.ok) {
-                        throw new FetchError(`HTTP ${response.status}: ${response.statusText}`);
-                    }
-
-                    /** @type {object[]} */
-                    const json = await response.json();
-                    if (!(json && Array.isArray(json))) {
-                        throw new FetchError(`Request to '${srcUrl}' returned invalid response.`);
-                    }
-
-                    suggestions = json ?? [];
+                    suggestions = await fetchJsonArray(url);
                 } catch (ex) {
                     console.error(ex);
                     suggestions = [];

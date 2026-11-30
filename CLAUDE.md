@@ -24,7 +24,8 @@ come out LF. After editing with either, normalize the file to CRLF (read bytes, 
   that `disconnectedCallback` undoes in `connectedCallback`, because apps move elements (remove, then re-insert). Keep
   the bound listener functions in fields, and don't clear them on disconnect.
 - Never move focus or scroll on load unless the page opts in with a data attribute (see `data-search-autofocus`).
-- Fetch only same-origin URLs: check with `utils/isSameOrigin.js` and send `utils/ajaxHeaders.js`.
+- Fetch only same-origin URLs. Load JSON lists with `utils/fetchJsonArray.js`; for anything else, check with
+  `utils/isSameOrigin.js` and send `utils/ajaxHeaders.js`.
 - Show and hide with the `hidden` attribute, and signal state with ARIA (`aria-busy`) rather than classes. Don't put
   utility classes from any CSS framework in generated markup.
 - Register with `utils/defineElement.js`. Event names use `nilla:<component>-<action>` and live in `src/events/` as
