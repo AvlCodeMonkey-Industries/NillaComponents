@@ -27,6 +27,31 @@ class BaseDialog extends BaseComponent {
     }
 
     /**
+     * Handles clicks on the links and buttons inside the component. A click on one with the required dialog attributes is
+     * stopped and passed on. A click that was already confirmed goes through untouched.
+     * @param {string[]} required Dataset keys, such as `dialogContent`, that the clicked element needs.
+     * @param {(event: Event, data: DOMStringMap) => void} onClick Function to run with the click and the element's dataset.
+     */
+    interceptClicks(required, onClick) {
+        const listener = (/** @type {Event & { isConfirmed?: boolean }} */ event) => {
+            if (event.isConfirmed) {
+                return;
+            }
+
+            const target = /** @type {HTMLElement|null} */ (/** @type {Element} */ (event.target).closest('[data-dialog-content]'));
+            if (!(target && required.every(x => target.dataset[x]))) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            onClick(event, target.dataset);
+        };
+
+        this.querySelectorAll('a, button').forEach(x => x.addEventListener('click', listener));
+    }
+
+    /**
      * Create a dialog and show it as a modal.
      * @param {string} content Text to display in the body of the dialog. It's shown as text, never parsed as HTML.
      *   Attribute values come here already entity-decoded, so parsing them would let encoded markup run.

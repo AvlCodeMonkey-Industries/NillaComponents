@@ -12,41 +12,16 @@ class ConfirmDialog extends BaseDialog {
     constructor() {
         super();
 
-        // add event listener for all links and buttons inside the component
-        const buttons = this.querySelectorAll('a, button');
-        for (const x of buttons) {
-            x.addEventListener('click', this);
-        }
+        const required = ['dialogContent', 'dialogOk', 'dialogCancel'];
+        this.interceptClicks(required, (event, data) => this.#confirm(/** @type {ConfirmClickEvent} */ (event), data));
     }
 
     /**
-     * Clean up when removing component.
+     * Ask before letting a click through.
+     * @param {ConfirmClickEvent} event Click that was stopped.
+     * @param {DOMStringMap} data Dialog text from the clicked element.
      */
-    disconnectedCallback() {
-        super.disconnectedCallback();
-    }
-
-    /**
-     * Open confirm dialog when user clicks on the element.
-     * @param {ConfirmClickEvent} event Click event that triggers the dialog.
-     */
-    handleEvent(event) {
-        if (event.isConfirmed) {
-            return;
-        }
-
-        const target = event.target.closest('[data-dialog-content]');
-        if (!target) {
-            return;
-        }
-        const { dialogContent, dialogOk, dialogCancel } = target.dataset;
-        if (!(dialogContent && dialogOk && dialogCancel)) {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopImmediatePropagation();
-
+    #confirm(event, { dialogContent, dialogOk, dialogCancel }) {
         this.showDialog(dialogContent, dialogOk, dialogCancel, (returnValue) => {
             if (returnValue === 'ok') {
                 event.isConfirmed = true;
