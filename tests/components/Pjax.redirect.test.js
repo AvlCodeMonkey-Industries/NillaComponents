@@ -141,3 +141,32 @@ describe('nilla-pjax redirects', () => {
         assert.equal(fullLoads, 0);
     });
 });
+
+describe('nilla-pjax refresh responses', () => {
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        document.body.innerHTML = pjaxHtml.replace('https://localhost/save', 'https://localhost/#posted');
+        await isRendered(getTarget);
+        fullLoads = 0;
+        global.fetch = async () => new Response('<p>New</p>', { headers: { 'Content-Type': 'text/html', 'x-pjax-refresh': 'true' } });
+    });
+
+    it('should reload the current page rather than visit a posted address', async () => {
+        await submit();
+
+        assert.equal(window.location.hash, '', 'the posted address must not be loaded');
+        assert.equal(fullLoads, 1);
+        assert.equal(getTarget().textContent, 'Initial Content');
+    });
+
+    it('should load the requested address, without the cache buster, after a GET', async () => {
+        window.dispatchEvent(new window.PopStateEvent('popstate', { state: { url: '/#requested', key: 'r' } }));
+        await tick();
+        await tick();
+
+        // an address differing only by its hash can be followed by jsdom, so it shows no cache buster was added
+        assert.equal(window.location.hash, '#requested');
+        assert.equal(window.location.search, '');
+        assert.equal(fullLoads, 0);
+    });
+});

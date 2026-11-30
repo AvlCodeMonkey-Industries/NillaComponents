@@ -203,7 +203,8 @@ class PJax extends BaseComponent {
      * @param {PopStateEvent} event PopState event
      */
     async #onPopState(event) {
-        if (event.state !== null) {
+        // entries without state, such as those from following a hash link, aren't PJax's to load
+        if (event.state) {
             // stop if url is missing from state
             if (!(event.state.url && URL.canParse(event.state.url, this.#origin))) {
                 return;
@@ -428,7 +429,8 @@ class PJax extends BaseComponent {
                 throw new FetchError(`HTTP ${response.status}: ${response.statusText}`);
             }
 
-            await this.#processResponse(response.redirected ? new URL(response.url) : url, updateHistory, response);
+            const pageUrl = response.redirected ? new URL(response.url) : url;
+            await this.#processResponse(pageUrl, updateHistory, response, method);
         } catch (error) {
             await this.#handleResponseError(error);
         } finally {
@@ -465,12 +467,13 @@ class PJax extends BaseComponent {
      * @param {URL} requestUrl Requested url, or the one the request was redirected to.
      * @param {boolean} updateHistory Update browser history if true.
      * @param {Response} response Fetch response.
+     * @param {string} method Http method the request used.
      */
-    async #processResponse(requestUrl, updateHistory, response) {
+    async #processResponse(requestUrl, updateHistory, response, method) {
         const body = await getResponseBody(response);
 
         if (response.headers.has(HttpHeaders.PJaxRefresh)) {
-            window.location.assign(requestUrl);
+            PJax.#loadAfresh(requestUrl, method);
             return;
         }
 
@@ -499,6 +502,22 @@ class PJax extends BaseComponent {
         }
 
         this.#focusNewContent(targetElement, !!savedPosition || this.#scrollMode === ScrollModes.None);
+    }
+
+    /**
+     * Does a full page load, as the server asked. Only a GET's address can be visited. After another method, such as a
+     * form post the server has already handled, the page that's showing is reloaded.
+     * @param {URL} requestUrl Requested url.
+     * @param {string} method Http method the request used.
+     */
+    static #loadAfresh(requestUrl, method) {
+        if (method !== HttpMethods.GET) {
+            window.location.reload();
+            return;
+        }
+        const url = new URL(requestUrl);
+        url.searchParams.delete('_t');
+        window.location.assign(url);
     }
 
     /**
