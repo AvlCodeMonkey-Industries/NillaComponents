@@ -97,6 +97,7 @@
                     <ul>
                         <li><a href="#copy-to-clipboard">Copy to clipboard</a></li>
                         <li><a href="#share">Share</a></li>
+                        <li><a href="#events">Events</a></li>
                         <li><a href="#base-component">Base component</a></li>
                         <li><a href="#utils">Util functions</a></li>
                     </ul>
@@ -195,6 +196,26 @@ nilla-table {
                         </tbody>
                     </table>
                 </figure>
+                <p>Some components have tokens of their own. Set them on the component, or on <code>:root</code>.</p>
+                <table>
+                    <thead><tr><th>Token</th><th>Used for</th><th>Default</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>--nilla-alert-accent</code></td><td>An alert's edge color. <code>data-variant</code> sets it for you</td><td><code>--nilla-primary</code></td></tr>
+                        <tr><td><code>--nilla-json-key</code>, <code>--nilla-json-string</code>, <code>--nilla-json-number</code>, <code>--nilla-json-boolean</code></td><td>JSON syntax colors</td><td>Built-in light and dark colors</td></tr>
+                        <tr><td><code>--nilla-nav-width</code></td><td>Width of the nav drawer on narrow screens</td><td><code>16rem</code></td></tr>
+                        <tr><td><code>--nilla-nav-minimized-width</code></td><td>Width of a collapsed nav on wide screens</td><td><code>4rem</code></td></tr>
+                    </tbody>
+                </table>
+                <p>These attributes and classes exist for styling:</p>
+                <table>
+                    <thead><tr><th>Hook</th><th>What the CSS does</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-table-toolbar</code>, <code>data-table-pager</code></td><td>Optional wrappers inside a table component that lay out the search box and the paging controls in a row</td></tr>
+                        <tr><td><code>data-html-actions</code></td><td>Optional wrapper inside the HTML editor that places buttons above the editor's top right corner</td></tr>
+                        <tr><td><code>.autocomplete</code></td><td>The suggestion menu, which is added to the end of <code>&lt;body&gt;</code></td></tr>
+                        <tr><td><code>dialog[data-nilla-dialog]</code></td><td>The dialogs opened by the info, confirm, and unsaved changes components</td></tr>
+                    </tbody>
+                </table>
             </section>
 
             <section id="server">
@@ -375,13 +396,22 @@ nilla-table {
                         <tr><td><code>data-page-size</code></td><td>Rows per page until the user picks another number. The default is 10. With a <code>[data-table-per-page]</code> select, use one of its values.</td></tr>
                         <tr><td><code>data-timeout</code></td><td>Request timeout in seconds. The default is 5.</td></tr>
                         <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>
-                        <tr><td><code>data-max-results</code></td><td>Shows <code>[data-table-max-results]</code> when the server returns more rows than this.</td></tr>
+                        <tr><td><code>data-max-results</code></td><td>Most rows to show. The limit applies after searching and before sorting, so it keeps the first matches in the order the server sent them. <code>[data-table-max-results]</code> is shown when the server returns more rows than this.</td></tr>
                         <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click. A sorted heading gets <code>aria-sort</code>, and the CSS draws an arrow from it; restyle it with <code>th[aria-sort] &gt; button::after</code>.</td></tr>
                         <tr><td><code>data-table-search</code>, <code>-per-page</code>, <code>-first-page</code>, <code>-previous-page</code>, <code>-next-page</code>, <code>-last-page</code>, <code>-retry</code></td><td>Controls.</td></tr>
                         <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts.</td></tr>
                         <tr><td><code>data-table-loading</code>, <code>-empty</code>, <code>-error</code>, <code>-status</code></td><td>Shown and hidden with the <code>hidden</code> attribute as the state changes.</td></tr>
                     </tbody>
                 </table>
+                <h3>Row templates</h3>
+                <p><code>{{property}}</code> shows a value. <code>{{#if property}}…{{/if}}</code> keeps its content when the value is truthy, and <code>{{#if !property}}…{{/if}}</code> when it isn't, so <code>false</code>, <code>0</code>, empty text, and <code>null</code> count as no. Blocks can't be nested, have no else, and take one property name without dots.</p>
+                <p>The browser parses the template as HTML first, so put a block inside a cell, or around a whole row. A block around single cells, or inside a tag such as <code>&lt;button {{#if locked}}disabled{{/if}}&gt;</code>, is rearranged and won't work.</p>
+                <pre><code>&lt;tr&gt;
+    &lt;td&gt;{{name}}&lt;/td&gt;
+    &lt;td&gt;{{#if active}}Active{{/if}}{{#if !active}}Paused{{/if}}&lt;/td&gt;
+&lt;/tr&gt;</code></pre>
+                <h3>Filter forms</h3>
+                <p>With <code>data-src-form</code>, the table loads using the form's fields, and submitting the form loads again without leaving the page. With a <code>data-key</code>, all the fields, including hidden ones, are saved when sent and put back the next time the table loads in the same tab. Don't put passwords or other secrets in a filter form.</p>
             </section>
 
             <section id="json-formatter">
@@ -467,6 +497,7 @@ nilla-table {
                         <tr><td><code>data-autocomplete-display</code> / <code>data-autocomplete-value</code></td><td>The text input the user types in, and the hidden input that's submitted.</td></tr>
                     </tbody>
                 </table>
+                <p>The value is only set by choosing a suggestion. If the search text is edited and left without choosing one, both inputs are cleared. Pressing Enter on a highlighted suggestion chooses it without submitting the form.</p>
             </section>
 
             <section id="datetime-input">
@@ -488,6 +519,13 @@ nilla-table {
                         </form>
                     </template>
                 </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-datetime-local</code></td><td>The <code>datetime-local</code> input the user edits. If it's empty when the page loads, it's filled from the hidden input, in the reader's time.</td></tr>
+                        <tr><td><code>data-datetime-hidden</code></td><td>The hidden input that's submitted. Changing the local input sets it to UTC, such as <code>2026-12-01T14:00:00.000Z</code>, and clearing the local input clears it. Give it a starting value that ends in <code>Z</code> or an offset; without one, the browser reads it as local time.</td></tr>
+                    </tbody>
+                </table>
             </section>
 
             <section id="slider-input">
@@ -504,6 +542,13 @@ nilla-table {
                         </nilla-slider-input>
                     </template>
                 </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-slider-range</code></td><td>The range input.</td></tr>
+                        <tr><td><code>data-slider-text</code></td><td>The number input kept in step with it. Give both the same <code>min</code>, <code>max</code>, and <code>step</code>, and give only one a <code>name</code>.</td></tr>
+                    </tbody>
+                </table>
             </section>
 
             <section id="time-offset-select">
@@ -614,6 +659,16 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         </nilla-file-to-textarea>
                     </template>
                 </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-max-bytes</code></td><td>Largest file accepted, in bytes. Without it, there's no limit.</td></tr>
+                        <tr><td><code>data-too-large</code></td><td>Message for a larger file. The default is "File is too large."</td></tr>
+                        <tr><td><code>data-file-input</code></td><td>The file input. A file that's too large is cleared from it.</td></tr>
+                        <tr><td><code>data-file-error</code></td><td>Optional element that shows the message.</td></tr>
+                        <tr><td><code>textarea</code></td><td>The textarea that's filled. A file that can't be read leaves it unchanged.</td></tr>
+                    </tbody>
+                </table>
             </section>
 
             <section id="html-editor">
@@ -637,9 +692,23 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>data-warning</code> at 90% of <code>maxlength</code> and <code>data-over</code> past it. Past it, the textarea and editor also get <code>aria-invalid="true"</code>, with or without a counter.</td></tr>
                         <tr><td><code>data-height</code></td><td>Height of the editing area in pixels, which grows with its content. The default is 400.</td></tr>
                         <tr><td><code>data-labels</code></td><td>JSON of toolbar label translations.</td></tr>
-                        <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the confirm dialog on a <code>[data-html-delete-table]</code> button inside a <code>nilla-confirm</code>.</td></tr>
+                        <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the dialog that confirms deleting a table with the editor's table menu. Set all three.</td></tr>
+                        <tr><td><code>data-over-text</code></td><td>On the counter: text shown past the limit, with <code>{{count}}</code> for the number of characters over.</td></tr>
+                        <tr><td><code>data-html-paste</code></td><td>Optional button that replaces the content with the clipboard's. See below.</td></tr>
                     </tbody>
                 </table>
+                <p>The toolbar's tools are fixed: formats, bold, italic, strikethrough, code, code blocks, quotes, rules, tables, lists, indenting, links, and images. There is no text alignment, which would need inline styles.</p>
+                <h3>Paste button</h3>
+                <p>A paste button replaces everything in the editor with what's on the clipboard, keeping formatting where the browser allows it, and otherwise making a paragraph for each line. It has to be inside its own <code>nilla-confirm</code>, so the user agrees first; keep other buttons out of that one. It needs HTTPS or <code>localhost</code>.</p>
+                <pre><code>&lt;nilla-html-editor&gt;
+    &lt;div data-html-actions&gt;
+        &lt;nilla-confirm&gt;
+            &lt;button type="button" data-html-paste data-dialog-content="Replace the content?"
+                data-dialog-ok="Paste" data-dialog-cancel="Cancel"&gt;Paste&lt;/button&gt;
+        &lt;/nilla-confirm&gt;
+    &lt;/div&gt;
+    &lt;textarea name="body" data-html-input&gt;&lt;/textarea&gt;
+&lt;/nilla-html-editor&gt;</code></pre>
             </section>
 
             <section id="unsaved-changes">
@@ -659,6 +728,15 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     </template>
                 </figure>
                 <p>Edit the field, then click a link in the <a href="#pjax">PJax</a> demo to see the prompt. Submitting the form turns the warning off, since that saves the changes, until a field changes again. Set <code>data-unsaved="true"</code> to treat the form as changed from the start, such as after a failed save.</p>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-message</code>, <code>data-ok</code>, <code>data-cancel</code></td><td>Text for the dialog shown before PJax navigates away. Set all three. Reloading or leaving the site shows the browser's own prompt, with its own text.</td></tr>
+                        <tr><td><code>data-unsaved</code></td><td><code>true</code> treats the values the page loaded with as unsaved.</td></tr>
+                        <tr><td><code>form</code></td><td>The form to watch. Changes are found by comparing its values with what they were when the page loaded; files are compared by name and size.</td></tr>
+                        <tr><td><code>data-unsaved-indicator</code></td><td>Optional element shown while there are changes.</td></tr>
+                    </tbody>
+                </table>
             </section>
 
             <!-- ============================== navigation ============================== -->
@@ -710,6 +788,12 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                 </table>
                 <p>Back and forward return to the scroll position each page had when you left it. After loading, focus moves to the first <code>[autofocus]</code> element in the new content, or else to the target, so keyboard and screen reader users start at the new content.</p>
                 <p>Before navigating, PJax dispatches a cancelable <code>nilla:pjax-navigating</code> event on <code>document</code>, which <a href="#unsaved-changes">unsaved changes</a> uses. GET forms put their fields in the query string, like a normal form submit.</p>
+                <h3>What the browser still handles</h3>
+                <p>PJax leaves these alone: clicks with a modifier key or other than the main button; links with a <code>target</code> or <code>download</code>; links and forms to another site; links to a spot on the current page; links inside editable content; and links to files ending in <code>pdf</code>, <code>doc</code>, <code>docx</code>, <code>zip</code>, <code>rar</code>, <code>7z</code>, <code>gif</code>, <code>jpeg</code>, <code>jpg</code>, <code>png</code>. A link to the exact address already showing does nothing.</p>
+                <h3>Requests and responses</h3>
+                <p>GET requests carry a <code>_t</code> parameter with the time, to get past caches. It's left out of the address in history, so ignore it on the server.</p>
+                <p>A form sends its fields. The name and value of the button used to submit it aren't included, so use a hidden input for anything the server needs.</p>
+                <p>The response is inserted as HTML. Components in it start up, but <code>&lt;script&gt;</code> elements don't run, so load scripts with the page. An error status, a JSON response, a timeout, or a failed request opens the info dialog and leaves the current page showing.</p>
             </section>
 
             <section id="nav-toggle">
@@ -732,6 +816,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         </nilla-nav-toggle>
                     </template>
                 </figure>
+                <p>In a collapsed nav, the CSS hides each <code>&lt;span&gt;</code> except icons, meaning those with <code>aria-hidden="true"</code> or the <code>icon</code> class.</p>
             </section>
 
             <!-- ============================== utilities ============================== -->
@@ -765,6 +850,29 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     </template>
                 </figure>
                 <p>The link's <code>title</code> (or its text) is shared with its <code>href</code>. Without the Web Share API, it's an ordinary link that goes to its <code>href</code>.</p>
+            </section>
+
+            <section id="events">
+                <hgroup>
+                    <h2>Events</h2>
+                    <p>Events the components dispatch. Their names are on the classes exported from <code>@avlcodemonkey/nilla-components/events/…</code>.</p>
+                </hgroup>
+                <table>
+                    <thead><tr><th>Event</th><th>Dispatched</th><th>Details</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>nilla:pjax-navigating</code><br><code>PJaxNavigatingEvent</code></td><td>On <code>document</code>, before PJax follows a link, sends a GET form, or goes back or forward. Not for other form methods.</td><td>Cancelable. <code>url</code> is where it's going. After calling <code>preventDefault()</code>, call <code>proceed()</code> to go anyway or <code>cancel()</code> to stay.</td></tr>
+                        <tr><td><code>nilla:list-reorder</code><br><code>ListReorderEvent</code></td><td>On <code>nilla-list</code>, after an item is dragged. Bubbles.</td><td>No extra data. Read the new order from the page.</td></tr>
+                        <tr><td><code>input</code>, <code>change</code></td><td>When a component changes form content: choosing a suggestion, loading a file, and adding, removing, or reordering list items. The editor's paste button fires only <code>input</code>.</td><td>The browser's own events, so form listeners need nothing special.</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>import PJaxNavigatingEvent from '@avlcodemonkey/nilla-components/events/PJaxNavigatingEvent.js';
+
+document.addEventListener(PJaxNavigatingEvent.Name, (event) =&gt; {
+    if (uploadInProgress) {
+        event.preventDefault();
+        askToLeave().then(leave =&gt; (leave ? event.proceed() : event.cancel()));
+    }
+});</code></pre>
             </section>
 
             <section id="base-component">
