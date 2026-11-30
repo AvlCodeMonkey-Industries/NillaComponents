@@ -249,6 +249,40 @@ class Table extends BaseComponent {
     }
 
     /**
+     * Values the filter form's hidden fields were rendered with, by name, as JSON. Unchanged ones aren't saved, so a
+     * value such as an antiforgery token always comes from the server.
+     * @type {Map<string, string>}
+     */
+    #renderedHiddenValues = new Map();
+
+    /**
+     * Gets the values of the names that only hidden inputs use. A checkbox's hidden companion isn't one.
+     * @param {HTMLFormElement} formElement Form to read.
+     * @returns {Array<[string, string]>} Names and their values as JSON.
+     */
+    static #hiddenValues(formElement) {
+        const fields = /** @type {HTMLInputElement[]} */ ([...formElement.elements]);
+        return Object.entries(formToObject(formElement))
+            .filter(([name]) => fields.every(x => x.name !== name || x.type === 'hidden'))
+            .map(([name, value]) => [name, JSON.stringify(value)]);
+    }
+
+    /**
+     * Gets the filter form's values worth saving.
+     * @param {HTMLFormElement} formElement Filter form.
+     * @returns {object} Values, without hidden fields that still hold what they were rendered with.
+     */
+    #formSettings(formElement) {
+        const data = formToObject(formElement);
+        for (const [name, rendered] of this.#renderedHiddenValues) {
+            if (JSON.stringify(data[name]) === rendered) {
+                delete data[name];
+            }
+        }
+        return data;
+    }
+
+    /**
      * Add event handlers for form submission.
      */
     #setupForm() {
@@ -260,6 +294,9 @@ class Table extends BaseComponent {
         if (!formElement) {
             return;
         }
+
+        // read before restoring, while the fields hold what the server sent
+        this.#renderedHiddenValues = new Map(Table.#hiddenValues(formElement));
 
         const json = this.#loadSetting(TableSettings.FormData);
         if (json) {
@@ -323,7 +360,7 @@ class Table extends BaseComponent {
                         options.method = method;
                     }
 
-                    this.#saveSetting(TableSettings.FormData, JSON.stringify(formToObject(formElement)));
+                    this.#saveSetting(TableSettings.FormData, JSON.stringify(this.#formSettings(formElement)));
                 }
             }
 

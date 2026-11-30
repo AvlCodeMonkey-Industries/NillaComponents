@@ -1331,3 +1331,47 @@ describe('nilla-table with storage blocked', () => {
         }
     });
 });
+
+describe('nilla-table filter form hidden fields', () => {
+    /**
+     * Renders a filter form as a server would, and its table.
+     * @param {string} token Token the server renders this time.
+     */
+    async function render(token) {
+        document.body.innerHTML = `
+            <form id="hiddenFilter" action="/api/form" method="post">
+                <input type="hidden" name="token" value="${token}">
+                <input type="hidden" name="userId" value="">
+                <input type="hidden" name="page" value="1">
+                <input name="q" value="">
+                <input type="checkbox" name="active" value="true"><input type="hidden" name="active" value="false">
+            </form>
+            <nilla-table data-key="hidden" data-src-form="hiddenFilter">
+                <table><thead><tr><th data-property="name">Name</th></tr></thead>
+                <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+            </nilla-table>`;
+        await isRendered(() => document.querySelector('tbody td'));
+    }
+
+    const field = name => document.querySelector(`#hiddenFilter [name="${name}"]`);
+
+    it('should keep freshly rendered hidden values, and restore the ones the user changed', async () => {
+        sessionStorage.clear();
+        global.fetch = async () => ({ ok: true, json: async () => [{ name: 'Fig' }] });
+        await render('first');
+        field('userId').value = '42';
+        field('q').value = 'fig';
+        field('active').checked = true;
+        document.getElementById('hiddenFilter').dispatchEvent(new window.Event('submit', { cancelable: true }));
+        await tick();
+
+        await render('second');
+
+        assert.strictEqual(field('token').value, 'second', 'a hidden value nobody changed comes from the server');
+        assert.strictEqual(field('userId').value, '42', 'a changed hidden value, such as an autocomplete choice, is restored');
+        assert.strictEqual(field('q').value, 'fig');
+        assert.strictEqual(field('active').checked, true);
+        const saved = JSON.parse(sessionStorage.getItem('hidden_formData'));
+        assert.ok(!('token' in saved) && !('page' in saved), 'unchanged hidden values are not saved');
+    });
+});

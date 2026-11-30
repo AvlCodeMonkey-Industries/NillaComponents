@@ -411,7 +411,7 @@ nilla-table {
     &lt;td&gt;{{#if active}}Active{{/if}}{{#if !active}}Paused{{/if}}&lt;/td&gt;
 &lt;/tr&gt;</code></pre>
                 <h3>Filter forms</h3>
-                <p>With <code>data-src-form</code>, the table loads using the form's fields, and submitting the form loads again without leaving the page. With a <code>data-key</code>, all the fields, including hidden ones, are saved when sent and put back the next time the table loads in the same tab. Don't put passwords or other secrets in a filter form.</p>
+                <p>With <code>data-src-form</code>, the table loads using the form's fields, and submitting the form loads again without leaving the page. With a <code>data-key</code>, the fields are saved when sent and put back the next time the table loads in the same tab. A hidden field is saved only if its value changed from what the page was rendered with, such as an autocomplete choice, so a fresh antiforgery token is never overwritten. Don't put passwords or other secrets in a filter form.</p>
             </section>
 
             <section id="json-formatter">
