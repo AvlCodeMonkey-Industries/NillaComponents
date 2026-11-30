@@ -220,8 +220,8 @@ nilla-table {
                         <tbody>
                             <tr><td><code>x-pjax-title</code></td><td>Sets <code>document.title</code> and <code>og:title</code></td></tr>
                             <tr><td><code>x-pjax-description</code></td><td>Sets the description and <code>og:description</code> meta tags</td></tr>
-                            <tr><td><code>x-pjax-canonical</code></td><td>Sets the canonical link and <code>og:url</code></td></tr>
-                            <tr><td><code>x-pjax-og-type</code></td><td>Sets <code>og:type</code></td></tr>
+                            <tr><td><code>x-pjax-canonical</code></td><td>Sets the canonical link and <code>og:url</code>. Without it, those already on the page are updated to the new page's address, including the query string</td></tr>
+                            <tr><td><code>x-pjax-og-type</code></td><td>Sets <code>og:type</code>. Without it, <code>og:type</code> is left alone</td></tr>
                             <tr><td><code>x-pjax-push-url</code></td><td>URL to put in history instead of the request URL, such as after a redirect</td></tr>
                             <tr><td><code>x-pjax-refresh</code></td><td>Does a full page load of the request URL, such as when <code>x-pjax-version</code> is out of date</td></tr>
                         </tbody>

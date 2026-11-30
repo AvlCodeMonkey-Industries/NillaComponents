@@ -1147,34 +1147,80 @@ describe('nilla-pjax', () => {
         global.fetch = originalFetch;
     });
 
-    it('should use the current history URL as canonical if x-pjax-canonical header is absent', async () => {
-        // Arrange: patch fetch to return a response without x-pjax-canonical
-        const originalFetch = global.fetch;
-        global.fetch = async () => {
-            return new Response('<span>Canonical Fallback Test</span>', {
-                status: 200,
-                headers: { 'Content-Type': 'text/html' },
-            });
-        };
-
-        // Act: simulate link click
+    /**
+     * Follows a link to a URL, answered with the given extra headers.
+     * @param {string} url URL to load.
+     * @param {object} [headers] Headers besides the content type.
+     */
+    async function follow(url, headers = {}) {
+        global.fetch = async () => new Response('<span>Head Test</span>', { status: 200, headers: { 'Content-Type': 'text/html', ...headers } });
         const link = document.getElementById('test-link');
-        link.href = 'https://localhost/trigger-canonical-fallback';
+        link.href = url;
         link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-
         await tick();
+    }
 
-        // Assert: canonical link should use the current history URL
-        const canonicalLink = document.querySelector('link[rel="canonical"]');
-        assert.ok(canonicalLink, 'Canonical link tag not found');
-        assert.strictEqual(
-            canonicalLink.getAttribute('href'),
-            'https://localhost/trigger-canonical-fallback',
-            'Canonical link should use the absolute current history URL',
-        );
+    /**
+     * Removes the head tags these tests look at.
+     */
+    function removeHeadTags() {
+        document.querySelectorAll('link[rel="canonical"], meta[property^="og:"]').forEach(x => x.remove());
+    }
 
-        // Cleanup
+    it('should add no head tags when the server sends no headers for them', async () => {
+        const originalFetch = global.fetch;
+        removeHeadTags();
+
+        await follow('https://localhost/no-head-headers');
+
+        assert.strictEqual(document.querySelector('link[rel="canonical"], meta[property^="og:"]'), null);
         global.fetch = originalFetch;
+    });
+
+    it('should point an existing canonical and og:url at the new page, with its query string, without headers', async () => {
+        const originalFetch = global.fetch;
+        removeHeadTags();
+        document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://public.example/start">
+            <meta property="og:url" content="https://share.example/start"><meta property="og:type" content="article">`);
+
+        await follow('https://localhost/list?page=2#top');
+
+        assert.strictEqual(document.querySelector('link[rel="canonical"]').href, 'https://public.example/list?page=2');
+        assert.strictEqual(document.querySelector('meta[property="og:url"]').content, 'https://share.example/list?page=2');
+        assert.strictEqual(document.querySelector('meta[property="og:type"]').content, 'article', 'og:type has no value to take without a header');
+        global.fetch = originalFetch;
+        removeHeadTags();
+    });
+
+    it('should update an existing og:description along with the description', async () => {
+        const originalFetch = global.fetch;
+        removeHeadTags();
+        document.head.insertAdjacentHTML('beforeend', '<meta property="og:description" content="Old">');
+
+        await follow('https://localhost/described', { 'x-pjax-description': 'Fresh' });
+
+        assert.strictEqual(document.querySelector('meta[property="og:description"]').content, 'Fresh');
+        assert.strictEqual(document.querySelector('meta[name="description"]').content, 'Fresh');
+        global.fetch = originalFetch;
+        removeHeadTags();
+    });
+
+    it('should create separate description tags when the page has none', async () => {
+        const originalFetch = global.fetch;
+        removeHeadTags();
+        const original = document.querySelector('meta[name="description"]');
+        original.remove();
+
+        await follow('https://localhost/newly-described', { 'x-pjax-description': 'Made' });
+
+        const description = document.querySelector('meta[name="description"]');
+        const ogDescription = document.querySelector('meta[property="og:description"]');
+        assert.notStrictEqual(description, ogDescription);
+        assert.strictEqual(description.content, 'Made');
+        assert.strictEqual(ogDescription.content, 'Made');
+        description.replaceWith(original);
+        global.fetch = originalFetch;
+        removeHeadTags();
     });
 
     it('should resolve canonical paths against the existing canonical origin', async () => {
@@ -1235,33 +1281,6 @@ describe('nilla-pjax', () => {
         const metaOgType = document.querySelector('meta[property="og:type"]');
         assert.ok(metaOgType, 'Open Graph type meta tag not found');
         assert.strictEqual(metaOgType.content, 'article', 'Open Graph type should be updated from x-pjax-og-type header');
-
-        // Cleanup
-        global.fetch = originalFetch;
-    });
-
-    it('should set the Open Graph type to website if x-pjax-og-type header is absent', async () => {
-        // Arrange: patch fetch to return a response without x-pjax-og-type
-        document.querySelector('meta[property="og:type"]')?.remove();
-        const originalFetch = global.fetch;
-        global.fetch = async () => {
-            return new Response('<span>Default Open Graph Type Test</span>', {
-                status: 200,
-                headers: { 'Content-Type': 'text/html' },
-            });
-        };
-
-        // Act: simulate link click
-        const link = document.getElementById('test-link');
-        link.href = 'https://localhost/trigger-default-og-type';
-        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-
-        await tick();
-
-        // Assert: Open Graph type should default to website
-        const metaOgType = document.querySelector('meta[property="og:type"]');
-        assert.ok(metaOgType, 'Open Graph type meta tag not found');
-        assert.strictEqual(metaOgType.content, 'website', 'Open Graph type should default to website');
 
         // Cleanup
         global.fetch = originalFetch;

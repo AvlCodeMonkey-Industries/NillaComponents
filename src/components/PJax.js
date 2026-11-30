@@ -592,69 +592,54 @@ class PJax extends BaseComponent {
         if (title) {
             document.title = title;
 
-            let metaOgTitle = document.querySelector('meta[property="og:title"]');
-            if (!metaOgTitle) {
-                metaOgTitle = document.createElement('meta');
-                metaOgTitle.setAttribute('property', 'og:title');
-                document.head.appendChild(metaOgTitle);
-            }
-            metaOgTitle.content = title;
+            PJax.#setMeta('property', 'og:title', title);
         }
     }
 
     /**
-     * Updates the document description from the response header.
+     * Updates the description and `og:description` from the response header.
      * @param {Response} response Fetch response.
      */
     #updateDescription(response) {
-        if (!response.headers.has(HttpHeaders.PJaxDescription)) {
-            return;
-        }
-
         const description = response.headers.get(HttpHeaders.PJaxDescription);
         if (description) {
-            let metaDescription = document.querySelector('meta[name="description"]');
-            if (!metaDescription) {
-                metaDescription = document.createElement('meta');
-                metaDescription.name = 'description';
-                metaDescription.setAttribute('property', 'og:description');
-                document.head.appendChild(metaDescription);
-            }
-            metaDescription.content = description;
+            PJax.#setMeta('name', 'description', description);
+            PJax.#setMeta('property', 'og:description', description);
         }
     }
 
     /**
-     * Updates the canonical URL from the response header or current page URL.
+     * Updates the canonical link and `og:url` from the response header. Without the header, those the page already has are
+     * pointed at the page now showing, so they don't go stale, and none are added.
      * @param {Response} response Fetch response.
      */
     #updateCanonical(response) {
-        let linkCanonical = document.querySelector('link[rel="canonical"]');
-        const canonicalOrigin = linkCanonical
-            ? new URL(linkCanonical.href).origin
-            : window.location.origin;
-        const canonical = response.headers.has(HttpHeaders.PJaxCanonical)
-            ? response.headers.get(HttpHeaders.PJaxCanonical)
-            : window.location.pathname;
+        let linkCanonical = /** @type {HTMLLinkElement|null} */ (document.querySelector('link[rel="canonical"]'));
+
+        if (!response.headers.has(HttpHeaders.PJaxCanonical)) {
+            const metaOgUrl = /** @type {HTMLMetaElement|null} */ (document.querySelector('meta[property="og:url"]'));
+            if (linkCanonical) {
+                linkCanonical.href = PJax.#currentUrlOn(linkCanonical.getAttribute('href'));
+            }
+            if (metaOgUrl) {
+                metaOgUrl.content = PJax.#currentUrlOn(metaOgUrl.content);
+            }
+            return;
+        }
+
+        const canonical = response.headers.get(HttpHeaders.PJaxCanonical);
         if (!canonical) {
             return;
         }
 
-        const canonicalUrl = new URL(canonical, canonicalOrigin);
+        const canonicalUrl = new URL(canonical, PJax.#originOf(linkCanonical?.getAttribute('href')));
         if (!linkCanonical) {
             linkCanonical = document.createElement('link');
             linkCanonical.rel = 'canonical';
             document.head.appendChild(linkCanonical);
         }
         linkCanonical.href = canonicalUrl.href;
-
-        let metaOgUrl = document.querySelector('meta[property="og:url"]');
-        if (!metaOgUrl) {
-            metaOgUrl = document.createElement('meta');
-            metaOgUrl.setAttribute('property', 'og:url');
-            document.head.appendChild(metaOgUrl);
-        }
-        metaOgUrl.content = canonicalUrl.href;
+        PJax.#setMeta('property', 'og:url', canonicalUrl.href);
     }
 
     /**
@@ -662,18 +647,47 @@ class PJax extends BaseComponent {
      * @param {Response} response Fetch response.
      */
     #updateOgType(response) {
-        const ogType = response.headers.has(HttpHeaders.PJaxOgType)
-            ? response.headers.get(HttpHeaders.PJaxOgType)
-            : 'website';
+        const ogType = response.headers.get(HttpHeaders.PJaxOgType);
         if (ogType) {
-            let metaOgType = document.querySelector('meta[property="og:type"]');
-            if (!metaOgType) {
-                metaOgType = document.createElement('meta');
-                metaOgType.setAttribute('property', 'og:type');
-                document.head.appendChild(metaOgType);
-            }
-            metaOgType.content = ogType;
+            PJax.#setMeta('property', 'og:type', ogType);
         }
+    }
+
+    /**
+     * Sets a meta tag's content, adding the tag if the page doesn't have it.
+     * @param {'name'|'property'} attribute Attribute that identifies the tag.
+     * @param {string} key Value of that attribute.
+     * @param {string} content New content.
+     */
+    static #setMeta(attribute, key, content) {
+        let meta = /** @type {HTMLMetaElement|null} */ (document.querySelector(`meta[${attribute}="${key}"]`));
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.setAttribute(attribute, key);
+            document.head.appendChild(meta);
+        }
+        meta.content = content;
+    }
+
+    /**
+     * Gets a URL's origin, so a site's public origin is kept even when it differs from the one being browsed.
+     * @param {string|null|undefined} url URL from an existing tag.
+     * @returns {string} Its origin, or the current page's if there's no usable URL.
+     */
+    static #originOf(url) {
+        return url && URL.canParse(url, window.location.href) ? new URL(url, window.location.href).origin : window.location.origin;
+    }
+
+    /**
+     * Gets the address of the page now showing, on the same origin as an existing tag's URL.
+     * @param {string|null} url URL the tag has now.
+     * @returns {string} Absolute URL with the current path and query string.
+     */
+    static #currentUrlOn(url) {
+        const current = new URL(PJax.#originOf(url));
+        current.pathname = window.location.pathname;
+        current.search = window.location.search;
+        return current.href;
     }
 
     /**
