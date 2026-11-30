@@ -18,6 +18,9 @@ come out LF. After editing with either, normalize the file to CRLF (read bytes, 
 
 ## Components
 
+- Name `data-*` attributes by where they go. Settings on a component's own element are unprefixed (`data-version`);
+  parts inside it are prefixed with the component (`data-table-pager`). Dialog text (`data-dialog-*`) is shared by the
+  dialog components and the links and buttons in them.
 - Extend `BaseComponent` and find your own `data-*` parts with `getElement`/`getElements`, which skip nested components of
   the same kind. Plain `querySelector` is for tags, such as a wrapped link or textarea.
 - Read configuration and build one-time state in the constructor. Add `window`/`document` listeners and anything else

@@ -20,7 +20,7 @@ const dismissableAlertHtml = `
     <nilla-alert>
         <div>
             <span>${textContent}</span>
-            <span><button data-dismiss>close</button></span>
+            <span><button data-alert-dismiss>close</button></span>
             <span><button data-do-nothing>do nothing</button></span>
         </div>
     </nilla-alert>
@@ -48,7 +48,7 @@ function getAlert() {
  * @returns {HTMLElement | null | undefined} Dismiss button
  */
 function getDismissButton() {
-    return getAlert()?.querySelector('[data-dismiss]');
+    return getAlert()?.querySelector('[data-alert-dismiss]');
 }
 
 /**

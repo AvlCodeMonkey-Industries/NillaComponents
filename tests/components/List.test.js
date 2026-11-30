@@ -22,7 +22,7 @@ const itemHtmlWithPlaceholder = `
 `;
 
 const listHtmlWithPlaceholder = `
-    <nilla-list data-list-index-placeholder="{{index}}">
+    <nilla-list data-index-placeholder="{{index}}">
         <template data-list-template>
             ${itemHtmlWithPlaceholder}
         </template>

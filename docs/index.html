@@ -233,20 +233,20 @@ nilla-table {
             <section id="alert">
                 <hgroup>
                     <h2>Alert</h2>
-                    <p><code>&lt;nilla-alert&gt;</code> hides itself when a <code>[data-dismiss]</code> button inside it is clicked.</p>
+                    <p><code>&lt;nilla-alert&gt;</code> hides itself when a <code>[data-alert-dismiss]</code> button inside it is clicked.</p>
                 </hgroup>
                 <figure data-demo>
                     <template>
                         <nilla-alert>
                             <div role="status">
                                 <p>Your changes were saved.</p>
-                                <button type="button" data-dismiss aria-label="Dismiss">×</button>
+                                <button type="button" data-alert-dismiss aria-label="Dismiss">×</button>
                             </div>
                         </nilla-alert>
                         <nilla-alert data-variant="error">
                             <div role="alert">
                                 <p>Something went wrong. Please try again.</p>
-                                <button type="button" data-dismiss aria-label="Dismiss">×</button>
+                                <button type="button" data-alert-dismiss aria-label="Dismiss">×</button>
                             </div>
                         </nilla-alert>
                     </template>
@@ -254,7 +254,7 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-dismiss</code></td><td>On a button inside: hides the alert (sets <code>hidden</code>) when clicked.</td></tr>
+                        <tr><td><code>data-alert-dismiss</code></td><td>On a button inside: hides the alert (sets <code>hidden</code>) when clicked.</td></tr>
                         <tr><td><code>data-variant</code></td><td>CSS only: <code>success</code>, <code>error</code>, or <code>warning</code> changes the accent color.</td></tr>
                     </tbody>
                 </table>
@@ -317,7 +317,7 @@ nilla-table {
                 <figure data-demo>
                     <template>
                         <nilla-table data-key="people" data-src-url="demo-api/people" data-sort-property="joined" data-sort-direction="desc">
-                            <div data-nilla-toolbar>
+                            <div data-table-toolbar>
                                 <input type="search" data-table-search placeholder="Search people" aria-label="Search people">
                                 <select data-table-per-page aria-label="Rows per page">
                                     <option value="5">5 rows</option>
@@ -352,7 +352,7 @@ nilla-table {
                                     </tbody>
                                 </table>
                             </div>
-                            <div data-nilla-pager>
+                            <div data-table-pager>
                                 <small><span data-table-start-row></span>–<span data-table-end-row></span> of <span data-table-filtered-rows></span></small>
                                 <div role="group">
                                     <button type="button" data-table-first-page aria-label="First page">«</button>
@@ -552,7 +552,7 @@ nilla-table {
                 </hgroup>
                 <figure data-demo>
                     <template>
-                        <nilla-list data-list-index-placeholder="{{index}}">
+                        <nilla-list data-index-placeholder="{{index}}">
                             <template data-list-template>
                                 <div data-list-item>
                                     <button type="button" data-list-drag-handle aria-label="Drag to reorder">⠿</button>
@@ -569,7 +569,7 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-list-index-placeholder</code></td><td>Text in the template replaced with a unique ID for each new item, for unique field names.</td></tr>
+                        <tr><td><code>data-index-placeholder</code></td><td>Text in the template replaced with a unique ID for each new item, for unique field names.</td></tr>
                         <tr><td><code>data-list-template</code>, <code>-container</code>, <code>-item</code>, <code>-add-button</code>, <code>-remove-button</code>, <code>-empty-message</code></td><td>Parts of the list.</td></tr>
                         <tr><td><code>data-list-drag-handle</code></td><td>Turns on reordering, when SortableJS is registered. A <code>nilla:list-reorder</code> event fires after each move.</td></tr>
                     </tbody>
@@ -644,11 +644,11 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <h2>PJax</h2>
                     <p><code>&lt;nilla-pjax&gt;</code> loads same-origin links and forms with <code>fetch</code>, swaps the response into a target, and keeps history working.</p>
                 </hgroup>
-                <p>Usually it wraps the whole page body. Here it wraps one panel, with <code>data-pjax-scroll="target"</code> so loading a page doesn't jump to the top. Links that open new windows, downloads, other origins, and anything marked <code>data-pjax-no-follow</code> are left alone. Errors open the <code>[data-pjax-info-dialog]</code>.</p>
+                <p>Usually it wraps the whole page body. Here it wraps one panel, with <code>data-scroll="target"</code> so loading a page doesn't jump to the top. Links that open new windows, downloads, other origins, and anything marked <code>data-pjax-no-follow</code> are left alone. Errors open the <code>[data-pjax-info-dialog]</code>.</p>
                 <p>Redirects work too, such as after saving a form: the page redirected to loads in place, and its address goes into history. PJax does a full page load instead when the redirect ends at a whole document (one starting with <code>&lt;!doctype&gt;</code> or <code>&lt;html&gt;</code>), an error, another site, something other than HTML, or a response with <code>x-pjax-refresh</code>. A sign-in page sent as a fragment looks like any other page, so have your server send it whole or with <code>x-pjax-refresh</code>, or mark links to it <code>data-pjax-no-follow</code>.</p>
                 <figure data-demo>
                     <template>
-                        <nilla-pjax data-version="1.0.0" data-pjax-scroll="target">
+                        <nilla-pjax data-version="1.0.0" data-scroll="target">
                             <nav>
                                 <ul>
                                     <li><a href="?pjax-demo=1">Page 1</a></li>
@@ -675,7 +675,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-version</code></td><td>Sent as <code>x-pjax-version</code>, so the server can force a full reload after a deploy.</td></tr>
-                        <tr><td><code>data-pjax-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>. With a sticky header, give the target a <code>scroll-margin-top</code> of the header's height.</td></tr>
+                        <tr><td><code>data-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>. With a sticky header, give the target a <code>scroll-margin-top</code> of the header's height.</td></tr>
                         <tr><td><code>data-pjax-target</code></td><td>Element whose content is replaced. It gets <code>aria-busy="true"</code> while loading.</td></tr>
                         <tr><td><code>data-pjax-loading-indicator</code></td><td>Gets <code>aria-busy="true"</code> while loading. The CSS shows a progress bar.</td></tr>
                         <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails.</td></tr>

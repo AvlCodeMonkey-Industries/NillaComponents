@@ -66,7 +66,7 @@ class List extends BaseComponent {
     constructor() {
         super('list');
 
-        this.#indexPlaceholder = this.dataset.listIndexPlaceholder;
+        this.#indexPlaceholder = this.dataset.indexPlaceholder;
 
         // register listener for the add button
         const btn = this.getElement(Elements.AddButton);

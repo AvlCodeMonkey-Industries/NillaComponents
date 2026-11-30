@@ -47,7 +47,7 @@ const ScrollModes = Object.freeze({
 
 /**
  * Web component for pushState + ajax support.
- * Set `data-pjax-scroll` to `top` (default), `target`, or `none` to choose how the page scrolls after new content loads.
+ * Set `data-scroll` to `top` (default), `target`, or `none` to choose how the page scrolls after new content loads.
  * Back and forward restore the scroll position the page had when it was left.
  */
 class PJax extends BaseComponent {
@@ -144,8 +144,8 @@ class PJax extends BaseComponent {
         if (this.dataset.version) {
             this.#version = this.dataset.version;
         }
-        if (Object.values(ScrollModes).includes(this.dataset.pjaxScroll)) {
-            this.#scrollMode = this.dataset.pjaxScroll;
+        if (Object.values(ScrollModes).includes(this.dataset.scroll)) {
+            this.#scrollMode = this.dataset.scroll;
         }
 
         this.#popStateListener = event => this.#onPopState(event);
@@ -498,7 +498,7 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Scrolls the page after new content loads, as `data-pjax-scroll` says.
+     * Scrolls the page after new content loads, as `data-scroll` says.
      * @param {HTMLElement|undefined} targetElement Element the content was loaded into.
      */
     #scrollAfterLoad(targetElement) {

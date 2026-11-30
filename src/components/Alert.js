@@ -6,7 +6,7 @@ import defineElement from '../utils/defineElement.js';
  */
 class Alert extends BaseComponent {
     constructor() {
-        super();
+        super('alert');
 
         this.getElements('dismiss').forEach(btn => btn.addEventListener('click', this));
     }

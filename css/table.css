@@ -65,8 +65,8 @@ nilla-table {
     }
 
     /* optional layout hooks for the search box and the paging controls */
-    & [data-nilla-toolbar],
-    & [data-nilla-pager] {
+    & [data-table-toolbar],
+    & [data-table-pager] {
         display: flex;
         flex-wrap: wrap;
         gap: calc(var(--nilla-spacing) / 2);
@@ -84,7 +84,7 @@ nilla-table {
         }
     }
 
-    & [data-nilla-pager] {
+    & [data-table-pager] {
         justify-content: space-between;
     }
 }

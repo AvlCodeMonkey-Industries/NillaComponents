@@ -1,5 +1,5 @@
 /*
- * nilla-alert: wraps any content, and hides itself when a [data-dismiss] button is clicked.
+ * nilla-alert: wraps any content, and hides itself when a [data-alert-dismiss] button is clicked.
  * Style the inner [role="alert"] or [role="status"] element; set data-variant on the component for success, error, or warning.
  */
 nilla-alert {
@@ -34,7 +34,7 @@ nilla-alert {
         --nilla-alert-accent: var(--nilla-warning);
     }
 
-    & [data-dismiss] {
+    & [data-alert-dismiss] {
         width: auto;
         margin: 0;
         padding: 0 .25em;

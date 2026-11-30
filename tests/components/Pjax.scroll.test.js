@@ -124,20 +124,20 @@ describe('nilla-pjax scrolling and focus', () => {
         assert.deepEqual(scrollCalls, [[0, 0]]);
     });
 
-    it('should not scroll when data-pjax-scroll is none', async () => {
-        await clickLink('data-pjax-scroll="none"');
+    it('should not scroll when data-scroll is none', async () => {
+        await clickLink('data-scroll="none"');
 
         assert.deepEqual(scrollCalls, []);
     });
 
-    it('should scroll to the top when data-pjax-scroll is unknown', async () => {
-        await clickLink('data-pjax-scroll="sideways"');
+    it('should scroll to the top when data-scroll is unknown', async () => {
+        await clickLink('data-scroll="sideways"');
 
         assert.deepEqual(scrollCalls, [[0, 0]]);
     });
 
     it('should scroll the target into view when it is above the viewport and the mode is target', async () => {
-        document.body.innerHTML = pjaxHtml('data-pjax-scroll="target"');
+        document.body.innerHTML = pjaxHtml('data-scroll="target"');
         await isRendered(getPjax);
         let scrolledIntoView = false;
         getTarget().getBoundingClientRect = () => ({ top: -200 });
@@ -153,7 +153,7 @@ describe('nilla-pjax scrolling and focus', () => {
     });
 
     it('should leave the page alone when the target is in view and the mode is target', async () => {
-        document.body.innerHTML = pjaxHtml('data-pjax-scroll="target"');
+        document.body.innerHTML = pjaxHtml('data-scroll="target"');
         await isRendered(getPjax);
         let scrolledIntoView = false;
         getTarget().getBoundingClientRect = () => ({ top: 120 });
@@ -169,7 +169,7 @@ describe('nilla-pjax scrolling and focus', () => {
     });
 
     it('should scroll the target into view when it is under a sticky header set by scroll-margin-top', async () => {
-        document.body.innerHTML = pjaxHtml('data-pjax-scroll="target"');
+        document.body.innerHTML = pjaxHtml('data-scroll="target"');
         await isRendered(getPjax);
         let scrolledIntoView = false;
         const target = getTarget();
