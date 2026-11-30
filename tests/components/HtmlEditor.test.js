@@ -81,14 +81,10 @@ function getEditor() {
 }
 
 /**
- * Waits for the debounce delay plus a small buffer.
- * @returns {Promise<void>} Promise that resolves after the debounce period
+ * Delay before the editor sanitizes what was typed, in milliseconds.
+ * @type {number}
  */
-function waitForDebounce() {
-    return new Promise((resolve) => {
-        setTimeout(resolve, 300);
-    });
-}
+const DebounceDelay = 250;
 
 describe('HtmlEditor initial value', () => {
     beforeEach(async () => {
@@ -224,14 +220,15 @@ describe('HtmlEditor counter', () => {
         assert.ok(!getCounter().hasAttribute('data-warning'));
     });
 
-    it('updates when the editor changes', async () => {
+    it('updates when the editor changes', async (t) => {
         document.body.innerHTML = htmlWithCounter('<p>Hi</p>');
         await isRendered(getComponent);
 
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         const editor = getEditor();
         editor.innerHTML = '<p>Hello there world</p>';
         editor.dispatchEvent(new window.Event('input', { bubbles: true }));
-        await waitForDebounce();
+        t.mock.timers.tick(DebounceDelay);
 
         assert.strictEqual(text('[data-html-over]'), '4 over');
     });
@@ -251,14 +248,15 @@ describe('HtmlEditor length limit', () => {
      */
     const invalid = () => [getTextarea(), getEditor()].map(x => x.getAttribute('aria-invalid'));
 
-    it('should mark the textarea and editor invalid only while over the limit', async () => {
+    it('should mark the textarea and editor invalid only while over the limit', async (t) => {
         document.body.innerHTML = htmlWithCounter('<p>Hello there world</p>');
         await isRendered(getComponent);
         assert.deepStrictEqual(invalid(), ['true', 'true']);
 
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         getEditor().innerHTML = '<p>Hi</p>';
         getEditor().dispatchEvent(new window.Event('input', { bubbles: true }));
-        await waitForDebounce();
+        t.mock.timers.tick(DebounceDelay);
 
         assert.deepStrictEqual(invalid(), [null, null]);
     });
@@ -284,19 +282,21 @@ describe('HtmlEditor input', () => {
         await isRendered(getComponent);
     });
 
-    it('updates and sanitizes the textarea from editor input', async () => {
+    it('updates and sanitizes the textarea from editor input', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         const textarea = getTextarea();
         const editor = getEditor();
         editor.innerHTML = '<p>Updated</p><script>alert(\'unsafe\')</script>';
         editor.dispatchEvent(new window.Event('input', { bubbles: true }));
 
-        await waitForDebounce();
+        t.mock.timers.tick(DebounceDelay);
 
         assert.ok(textarea.value.includes('<p>Updated</p>'));
         assert.ok(!textarea.value.includes('<script>'));
     });
 
-    it('sanitizes the latest value after repeated input events', async () => {
+    it('sanitizes the latest value after repeated input events', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         const textarea = getTextarea();
         const editor = getEditor();
         editor.innerHTML = '<p>First</p><script>alert(\'unsafe\')</script>';
@@ -304,7 +304,7 @@ describe('HtmlEditor input', () => {
         editor.innerHTML = '<p>Second</p><img src="x" onerror="alert(\'unsafe\')">';
         editor.dispatchEvent(new window.Event('input', { bubbles: true }));
 
-        await waitForDebounce();
+        t.mock.timers.tick(DebounceDelay);
 
         assert.ok(textarea.value.includes('<p>Second</p>'));
         assert.ok(!textarea.value.includes('onerror'));
@@ -356,12 +356,13 @@ describe('HtmlEditor moved in the page', () => {
         editor.dispatchEvent(new window.Event('input', { bubbles: true }));
     }
 
-    it('should have one working editor when moved', async () => {
+    it('should have one working editor when moved', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
         move();
 
         assert.equal(getComponent().querySelectorAll('.wysi-wrapper').length, 1);
         typeInEditor('<p>After the move</p>');
-        await waitForDebounce();
+        t.mock.timers.tick(DebounceDelay);
         assert.equal(getTextarea().value, '<p>After the move</p>');
     });
 

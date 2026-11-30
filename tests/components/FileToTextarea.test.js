@@ -39,9 +39,7 @@ function selectFile(file) {
  */
 async function waitForValue(expected) {
     const textarea = getElement().querySelector('textarea');
-    for (let i = 0; i < 50 && textarea.value !== expected; i++) {
-        await new Promise(resolve => setTimeout(resolve, 10));
-    }
+    await isRendered(() => textarea.value === expected);
 }
 
 describe('FileToTextarea', () => {

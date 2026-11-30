@@ -24,13 +24,6 @@ let timeouts;
 let requests;
 
 /**
- * Waits for a time.
- * @param {number} milliseconds How long.
- * @returns {Promise<void>}
- */
-const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
-
-/**
  * Builds a table of the given number of rows.
  * @param {string} attributes Attributes for the table component.
  * @param {number} count Rows the server returns.
@@ -112,14 +105,16 @@ describe('component settings', () => {
 
     it('should search from data-min-length characters, after data-delay milliseconds', async () => {
         typeInAutocomplete('data-min-length="1" data-delay="0"', 'a');
-        await wait(30);
+        await isRendered(() => requests.length);
 
         assert.equal(requests.length, 1);
     });
 
     it('should not search below data-min-length characters', async () => {
         typeInAutocomplete('data-min-length="4" data-delay="0"', 'abc');
-        await wait(30);
+        // with no delay, a search would have started by now
+        await tick();
+        await tick();
 
         assert.equal(requests.length, 0);
     });
@@ -141,11 +136,14 @@ describe('component settings', () => {
         </nilla-pjax>`;
         await tick();
 
+        const target = document.querySelector('[data-pjax-target]');
+        const loaded = () => target.textContent === 'Next' && !target.hasAttribute('aria-busy');
         document.querySelector('a').click();
-        await wait(20);
+        await isRendered(loaded);
         for (const form of document.querySelectorAll('form')) {
+            target.textContent = '';
             form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-            await wait(20);
+            await isRendered(loaded);
         }
 
         assert.deepStrictEqual(timeouts, [20000, 60000, 20000]);
