@@ -28,10 +28,6 @@ nilla-list {
         display: block;
         margin-block-end: calc(var(--nilla-spacing) / 2);
         color: var(--nilla-muted);
-
-        &[hidden] {
-            display: none;
-        }
     }
 
     & .is-dragging {
