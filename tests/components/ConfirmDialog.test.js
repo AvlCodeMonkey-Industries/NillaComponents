@@ -379,3 +379,62 @@ describe('nilla-confirm default actions', () => {
         assert.deepEqual(clicks.filter((_, index) => index === clicks.length - 1), [false]);
     });
 });
+
+describe('nilla-confirm nested components', () => {
+    const attributes = 'data-dialog-content="Sure?" data-dialog-ok="Yes" data-dialog-cancel="No"';
+    let actions;
+
+    beforeEach(() => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        HTMLDialogElement.prototype.close = function(returnValue) {
+            this.returnValue = returnValue;
+            this.dispatchEvent(new window.Event('close'));
+        };
+    });
+
+    afterEach(() => {
+        document.querySelectorAll('dialog').forEach(x => x.remove());
+        restoreDialogMocks();
+    });
+
+    /**
+     * Renders markup, clicks the target, and presses OK on the dialog.
+     * @param {string} html Markup with a `#target`.
+     */
+    async function confirm(html) {
+        await import('../../src/components/InfoDialog.js');
+        document.body.innerHTML = html;
+        await tick();
+        actions = 0;
+        const target = document.getElementById('target');
+        target.addEventListener('click', (event) => {
+            actions += event.defaultPrevented ? 0 : 1;
+        });
+        target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+        await tick();
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+    }
+
+    const button = `<button id="target" type="button" ${attributes}>Go</button>`;
+    const nestings = [
+        ['another confirm', `<nilla-confirm><nilla-confirm>${button}</nilla-confirm></nilla-confirm>`],
+        ['an info dialog', `<nilla-confirm><nilla-info>${button}</nilla-info></nilla-confirm>`],
+    ];
+
+    for (const [description, html] of nestings) {
+        it(`should act after one answer when a confirm surrounds ${description}`, async () => {
+            await confirm(html);
+
+            assert.equal(document.querySelector('dialog'), null, 'no second dialog');
+            assert.equal(actions, 1);
+        });
+    }
+
+    it('should let an SVG link through when confirmed', async () => {
+        await confirm(`<nilla-confirm><svg><a id="target" href="#svg" ${attributes}><text>Go</text></a></svg></nilla-confirm>`);
+
+        assert.equal(actions, 1);
+    });
+});

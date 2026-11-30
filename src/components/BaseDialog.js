@@ -16,9 +16,11 @@ class BaseDialog extends BaseComponent {
     #tabTrapCleanup;
 
     /**
-     * Whether a confirmed element is being clicked again, so its click goes through untouched.
+     * Confirmed element being clicked again, whose click goes through untouched. It's shared by every dialog component,
+     * since components can be nested around the same element.
+     * @type {Element|undefined}
      */
-    #clickingThrough = false;
+    static #confirmedElement;
 
     /**
      * Clean up when the component is removed from the document.
@@ -40,7 +42,7 @@ class BaseDialog extends BaseComponent {
      */
     interceptClicks(required, onClick) {
         const listener = (/** @type {Event} */ event) => {
-            if (this.#clickingThrough) {
+            if (BaseDialog.#confirmedElement && event.target === BaseDialog.#confirmedElement) {
                 return;
             }
 
@@ -60,14 +62,20 @@ class BaseDialog extends BaseComponent {
     /**
      * Clicks a link or button for the user, without asking again. A canceled event stays canceled, so it takes a new click
      * for the link to be followed or the form submitted.
-     * @param {HTMLElement} element Element to click.
+     * @param {HTMLElement|SVGElement} element Element to click.
      */
     clickThrough(element) {
-        this.#clickingThrough = true;
+        const previous = BaseDialog.#confirmedElement;
+        BaseDialog.#confirmedElement = element;
         try {
-            element.click();
+            // SVG links have no click method, so they're sent the event instead
+            if (typeof element.click === 'function') {
+                element.click();
+            } else {
+                element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+            }
         } finally {
-            this.#clickingThrough = false;
+            BaseDialog.#confirmedElement = previous;
         }
     }
 
