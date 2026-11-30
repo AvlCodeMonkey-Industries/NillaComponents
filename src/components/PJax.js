@@ -333,12 +333,24 @@ class PJax extends BaseComponent {
             return;
         }
 
-        if (!URL.canParse(target.action)) {
+        // the button that submitted can override the form, as it does without PJax
+        const { submitter } = /** @type {SubmitEvent} */ (event);
+        // read attributes, since a field named "action" or "method" hides the form's property of that name
+        const attribute = name => submitter?.getAttribute(`form${name}`) ?? target.getAttribute(name);
+
+        const browsingContext = attribute('target');
+        if ((browsingContext && browsingContext !== '_self') || attribute('method')?.toLowerCase() === 'dialog') {
+            return;
+        }
+
+        // without an action, a form submits to the page it's on
+        const action = attribute('action') || window.location.href;
+        if (!URL.canParse(action, document.baseURI)) {
             return;
         }
 
         // Ignore submit if the origin doesn't match
-        const url = new URL(target.action);
+        const url = new URL(action, document.baseURI);
         if (url.origin !== this.#origin) {
             return;
         }
@@ -346,17 +358,12 @@ class PJax extends BaseComponent {
         // Don't fire normal event
         event.preventDefault();
 
-        let method = target.dataset.pjaxMethod;
-        if (!(method && method.toUpperCase() in HttpMethods)) {
-            method = target.method;
-        }
-        if (!(method && method.toUpperCase() in HttpMethods)) {
-            method = HttpMethods.POST;
-        }
+        const methods = [submitter?.getAttribute('formmethod'), target.dataset.pjaxMethod, target.getAttribute('method')];
+        const method = methods.map(x => x?.toUpperCase()).find(x => x && x in HttpMethods) ?? HttpMethods.GET;
 
-        const formData = new FormData(target);
+        const formData = new FormData(target, submitter);
         const timeout = requestTimeout(target.dataset.pjaxTimeout, this.#timeout);
-        if (method.toUpperCase() === HttpMethods.GET) {
+        if (method === HttpMethods.GET) {
             // GET can't have a body, so the fields go in the query string; GET forms load a new page like a link,
             // so listeners such as unsaved changes can stop them
             const getUrl = formDataToUrl(url, formData);

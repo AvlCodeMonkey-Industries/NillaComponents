@@ -1392,3 +1392,85 @@ describe('nilla-pjax', () => {
         window.history.pushState = originalPushState;
     });
 });
+
+describe('nilla-pjax form submitters', () => {
+    const originalFetch = global.fetch;
+    let requests;
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        requests = [];
+        global.fetch = async (url, options) => {
+            requests.push({ url: new URL(url), method: options.method, body: options.body });
+            return new Response('<p>Done</p>', { headers: { 'Content-Type': 'text/html' } });
+        };
+        document.body.innerHTML = `<nilla-pjax>
+            <form id="f" action="https://localhost/save" method="post">
+                <input name="action" value="field">
+                <input name="method" value="field">
+                <button id="plain" name="choice" value="keep">Keep</button>
+                <button id="other" name="choice" value="drop" formaction="https://localhost/drop" formmethod="get">Drop</button>
+                <button id="blank" formtarget="_blank">New tab</button>
+                <button id="away" formaction="https://elsewhere.example/">Away</button>
+            </form>
+            <form id="targeted" action="https://localhost/save" method="post" target="_blank"><button id="intarget">Go</button></form>
+            <form id="dialog" method="dialog"><button id="close">Close</button></form>
+            <div data-pjax-target></div>
+        </nilla-pjax>`;
+        await tick();
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    /**
+     * Submits a button's form with it.
+     * @param {string} id Button ID.
+     * @returns {Promise<boolean>} Whether PJax took over the submit.
+     */
+    async function submitWith(id) {
+        const button = document.getElementById(id);
+        const event = new window.SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: button });
+        // look between PJax and the document, where the test setup closes dialog forms as a browser would
+        let handled;
+        document.body.addEventListener('submit', () => {
+            handled = event.defaultPrevented;
+            event.preventDefault();
+        }, { once: true });
+        button.form.dispatchEvent(event);
+        await tick();
+        await tick();
+        return handled;
+    }
+
+    it('should send the submit button\'s name and value, to the form\'s own address despite fields named action and method', async () => {
+        assert.ok(await submitWith('plain'));
+
+        assert.equal(requests[0].url.pathname, '/save');
+        assert.equal(requests[0].method, 'POST');
+        assert.equal(requests[0].body.get('choice'), 'keep');
+    });
+
+    it('should use the button\'s formaction and formmethod', async () => {
+        assert.ok(await submitWith('other'));
+
+        assert.equal(requests[0].url.pathname, '/drop');
+        assert.equal(requests[0].method, 'GET');
+        assert.equal(requests[0].url.searchParams.get('choice'), 'drop');
+    });
+
+    const leftToBrowser = [
+        ['blank', 'the button targets a new tab'],
+        ['intarget', 'the form targets a new tab'],
+        ['away', 'the button submits to another site'],
+        ['close', 'the form closes a dialog'],
+    ];
+
+    for (const [id, description] of leftToBrowser) {
+        it(`should leave the submit to the browser when ${description}`, async () => {
+            assert.equal(await submitWith(id), false);
+            assert.equal(requests.length, 0);
+        });
+    }
+});

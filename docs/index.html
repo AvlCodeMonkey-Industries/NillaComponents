@@ -792,7 +792,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                 <p>PJax leaves these alone: clicks with a modifier key or other than the main button; links with a <code>target</code> or <code>download</code>; links and forms to another site; links to a spot on the current page; links inside editable content; and links to files ending in <code>pdf</code>, <code>doc</code>, <code>docx</code>, <code>zip</code>, <code>rar</code>, <code>7z</code>, <code>gif</code>, <code>jpeg</code>, <code>jpg</code>, <code>png</code>. A link to the exact address already showing does nothing.</p>
                 <h3>Requests and responses</h3>
                 <p>GET requests carry a <code>_t</code> parameter with the time, to get past caches. It's left out of the address in history, so ignore it on the server.</p>
-                <p>A form sends its fields. The name and value of the button used to submit it aren't included, so use a hidden input for anything the server needs.</p>
+                <p>A form submits as it would without PJax: the button used sends its name and value, and its <code>formaction</code> and <code>formmethod</code> override the form's. Forms and buttons that target another window, and <code>method="dialog"</code> forms, are left to the browser.</p>
                 <p>The response is inserted as HTML. Components in it start up, but <code>&lt;script&gt;</code> elements don't run, so load scripts with the page. An error status, a JSON response, a timeout, or a failed request opens the info dialog and leaves the current page showing.</p>
             </section>
 
