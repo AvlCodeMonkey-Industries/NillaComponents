@@ -1,11 +1,6 @@
 import { formatDate } from '../vendor/formatDate.js';
 import defineElement from '../utils/defineElement.js';
-
-/**
- * Matches a date string that ends with a time zone: `Z`, or an offset like `+05:30`, `-05:00`, or `-0500`.
- * @type {RegExp}
- */
-const TimeZonePattern = /(?:z|[+-]\d{2}:?\d{2})$/i;
+import parseUtcDate from '../utils/parseUtcDate.js';
 
 /**
  * Web component for displaying dates in a friendly way.
@@ -35,11 +30,8 @@ class DateFormatter extends HTMLElement {
         if (dateString) {
             try {
                 // dates without a time zone are UTC; JS converts them to local time
-                if (!TimeZonePattern.test(dateString)) {
-                    dateString = `${dateString}Z`;
-                }
-                const date = new Date(dateString);
-                if (date && date.toString() !== 'Invalid Date') {
+                const date = parseUtcDate(dateString);
+                if (!Number.isNaN(date.getTime())) {
                     this.textContent = this.#dateFormat ? formatDate(date, this.#dateFormat) : date.toLocaleString();
                 }
             } catch {

@@ -523,7 +523,7 @@ nilla-table {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-datetime-local</code></td><td>The <code>datetime-local</code> input the user edits. If it's empty when the page loads, it's filled from the hidden input, in the reader's time.</td></tr>
-                        <tr><td><code>data-datetime-hidden</code></td><td>The hidden input that's submitted. Changing the local input sets it to UTC, such as <code>2026-12-01T14:00:00.000Z</code>, and clearing the local input clears it. Give it a starting value that ends in <code>Z</code> or an offset; without one, the browser reads it as local time.</td></tr>
+                        <tr><td><code>data-datetime-hidden</code></td><td>The hidden input that's submitted. Changing the local input sets it to UTC, such as <code>2026-12-01T14:00:00.000Z</code>, and clearing the local input clears it. A starting value without <code>Z</code> or an offset is read as UTC, as the date formatter does.</td></tr>
                     </tbody>
                 </table>
             </section>

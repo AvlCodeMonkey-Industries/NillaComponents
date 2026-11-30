@@ -96,3 +96,14 @@ describe('DateTimeInput', () => {
         assert.strictEqual(hiddenInput.value, '', 'Hidden input should be empty if local input is empty');
     });
 });
+
+describe('DateTimeInput with a hidden value that has no time zone', () => {
+    it('should read it as UTC, as nilla-date does', async () => {
+        document.body.innerHTML = html.replace('2024-06-01T12:34:56Z', '2024-06-01T12:34:56');
+        await isRendered(getComponent);
+        const local = getComponent().querySelector('[data-datetime-local]');
+        const expected = new Date('2024-06-01T12:34:56Z');
+
+        assert.equal(new Date(local.value).getTime(), expected.getTime());
+    });
+});

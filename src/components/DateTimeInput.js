@@ -1,5 +1,6 @@
 import { formatDate } from '../vendor/formatDate.js';
 import BaseComponent from './BaseComponent.js';
+import parseUtcDate from '../utils/parseUtcDate.js';
 import defineElement from '../utils/defineElement.js';
 
 /**
@@ -14,7 +15,7 @@ class DateTimeInput extends BaseComponent {
         if (localInput && hiddenInput) {
             if (hiddenInput.value && !localInput.value) {
                 // convert utc time to local value for date input to use
-                const date = new Date(hiddenInput.value);
+                const date = parseUtcDate(hiddenInput.value);
                 if (Number.isNaN(date.getTime())) {
                     localInput.value = '';
                 } else {
