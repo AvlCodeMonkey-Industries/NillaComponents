@@ -221,3 +221,31 @@ describe('BaseComponent parentNode logic', () => {
         assert.strictEqual(el.innerHTML, 'deep value', 'Deep element value should match');
     });
 });
+
+describe('BaseComponent with several matching elements', () => {
+    it('should return the first of its own matches, skipping a nested component\'s', async () => {
+        document.body.innerHTML = `
+            <nilla-base id="outer">
+                <nilla-base><p data-item>nested</p></nilla-base>
+                <p data-item>first</p>
+                <p data-item>second</p>
+            </nilla-base>
+        `;
+        await isRendered(() => document.getElementById('outer'));
+        const outer = document.getElementById('outer');
+
+        assert.strictEqual(outer.getElement('item').textContent, 'first');
+        assert.strictEqual(outer.getElement('item').textContent, 'first', 'the cached element is the same one');
+    });
+
+    it('should find an element added after an earlier lookup found nothing', async () => {
+        document.body.innerHTML = '<nilla-base id="late"></nilla-base>';
+        await isRendered(() => document.getElementById('late'));
+        const component = document.getElementById('late');
+        assert.ok(!component.getElement('item'));
+
+        component.innerHTML = '<p data-item>added</p>';
+
+        assert.strictEqual(component.getElement('item').textContent, 'added');
+    });
+});
