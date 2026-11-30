@@ -3,6 +3,7 @@ import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
+import formActionUrl from '../utils/formActionUrl.js';
 import { formDataToUrl } from '../utils/formData.js';
 import isSameOrigin from '../utils/isSameOrigin.js';
 import { getContentType, getResponseBody, isJson } from '../utils/response.js';
@@ -344,15 +345,9 @@ class PJax extends BaseComponent {
             return;
         }
 
-        // without an action, a form submits to the page it's on
-        const action = attribute('action') || window.location.href;
-        if (!URL.canParse(action, document.baseURI)) {
-            return;
-        }
-
         // Ignore submit if the origin doesn't match
-        const url = new URL(action, document.baseURI);
-        if (url.origin !== this.#origin) {
+        const url = formActionUrl(attribute('action'));
+        if (url?.origin !== this.#origin) {
             return;
         }
 

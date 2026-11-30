@@ -1,3 +1,4 @@
+import FetchError from '../errors/FetchError.js';
 import TableSettings from '../constants/TableSettings.js';
 import SortDirection from '../constants/SortDirection.js';
 import { formDataToUrl, formToObject, objectToForm } from '../utils/formData.js';
@@ -12,6 +13,7 @@ import TableSort from '../models/TableSort.js';
 import defineElement from '../utils/defineElement.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
 import fetchJsonArray from '../utils/fetchJsonArray.js';
+import formActionUrl from '../utils/formActionUrl.js';
 import numberSetting from '../utils/numberSetting.js';
 import requestTimeout from '../utils/requestTimeout.js';
 
@@ -350,14 +352,18 @@ class Table extends BaseComponent {
                 const formElement = /** @type {HTMLFormElement} */ (document.getElementById(this.#srcForm));
                 if (formElement) {
                     const formData = new FormData(formElement);
-                    const method = (formElement.method || HttpMethods.GET).toUpperCase();
-                    if (method === HttpMethods.GET) {
-                        // GET can't have a body, so the fields go in the query string like a normal form submit
-                        url = formDataToUrl(formElement.action, formData).href;
-                    } else {
-                        url = formElement.action;
+                    // read attributes, since a field named "action" or "method" hides the form's property of that name
+                    const action = formActionUrl(formElement.getAttribute('action'));
+                    if (!action) {
+                        throw new FetchError('The filter form\'s action is not a URL.');
+                    }
+                    if (formElement.getAttribute('method')?.toUpperCase() === HttpMethods.POST) {
+                        url = action.href;
                         options.body = formData;
-                        options.method = method;
+                        options.method = HttpMethods.POST;
+                    } else {
+                        // GET can't have a body, so the fields go in the query string like a normal form submit
+                        url = formDataToUrl(action, formData).href;
                     }
 
                     this.#saveSetting(TableSettings.FormData, JSON.stringify(this.#formSettings(formElement)));

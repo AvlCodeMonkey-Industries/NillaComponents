@@ -1375,3 +1375,43 @@ describe('nilla-table filter form hidden fields', () => {
         assert.ok(!('token' in saved) && !('page' in saved), 'unchanged hidden values are not saved');
     });
 });
+
+describe('nilla-table filter form with fields named action and method', () => {
+    /**
+     * Renders a table with a filter form, and gets the request it made.
+     * @param {string} attributes Attributes for the form.
+     * @returns {Promise<{ url: URL, method: string|undefined }>} Request.
+     */
+    async function request(attributes) {
+        sessionStorage.clear();
+        let made;
+        global.fetch = async (url, options) => {
+            made = { url: new URL(url, window.location.href), method: options.method };
+            return { ok: true, json: async () => [{ name: 'Fig' }] };
+        };
+        document.body.innerHTML = `
+            <form id="namedFilter" ${attributes}><input name="action" value="a"><input name="method" value="m"></form>
+            <nilla-table data-src-form="namedFilter">
+                <table><thead><tr><th data-property="name">Name</th></tr></thead>
+                <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+            </nilla-table>`;
+        await isRendered(() => document.querySelector('tbody td'));
+        return made;
+    }
+
+    it('should post to the form\'s action attribute', async () => {
+        const { url, method } = await request('action="/api/search" method="post"');
+
+        assert.strictEqual(url.pathname, '/api/search');
+        assert.strictEqual(method, 'POST');
+    });
+
+    it('should send the fields to the current page when a GET form has no action', async () => {
+        const { url, method } = await request('');
+
+        assert.strictEqual(url.pathname, window.location.pathname);
+        assert.strictEqual(url.searchParams.get('action'), 'a');
+        assert.strictEqual(url.searchParams.get('method'), 'm');
+        assert.strictEqual(method, undefined);
+    });
+});
