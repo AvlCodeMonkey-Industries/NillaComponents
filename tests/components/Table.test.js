@@ -1389,12 +1389,16 @@ describe('nilla-table filter form with fields named action and method', () => {
             made = { url: new URL(url, window.location.href), method: options.method };
             return { ok: true, json: async () => [{ name: 'Fig' }] };
         };
-        document.body.innerHTML = `
-            <form id="namedFilter" ${attributes}><input name="action" value="a"><input name="method" value="m"></form>
-            <nilla-table data-src-form="namedFilter">
-                <table><thead><tr><th data-property="name">Name</th></tr></thead>
-                <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
-            </nilla-table>`;
+        document.body.innerHTML = `<form id="namedFilter" ${attributes}><input name="action" value="a"><input name="method" value="m"></form>`;
+        // in browsers a field hides the form's property of the same name, which jsdom doesn't do
+        const form = document.getElementById('namedFilter');
+        for (const name of ['action', 'method']) {
+            Object.defineProperty(form, name, { value: form.querySelector(`[name="${name}"]`) });
+        }
+        document.body.insertAdjacentHTML('beforeend', `<nilla-table data-src-form="namedFilter">
+            <table><thead><tr><th data-property="name">Name</th></tr></thead>
+            <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+        </nilla-table>`);
         await isRendered(() => document.querySelector('tbody td'));
         return made;
     }
