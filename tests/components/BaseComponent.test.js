@@ -10,8 +10,10 @@ import setupDom from '../testUtils/setupDom.js';
 // Setup jsdom first
 await setupDom();
 
-// Import the custom element after jsdom is set up
-await import('../../src/components/BaseComponent.js');
+// Import the class after jsdom is set up, and give it a tag, since the package only has subclasses of it
+const { default: BaseComponent } = await import('../../src/components/BaseComponent.js');
+customElements.define('nilla-base', class extends BaseComponent {
+});
 
 const textElement = 'first element';
 const keyElement = 'first-element';

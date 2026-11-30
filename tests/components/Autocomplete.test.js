@@ -225,18 +225,13 @@ describe('autocomplete with valid markup', () => {
         assert.strictEqual(valueInput.value, '', 'Value input should be cleared');
     });
 
-    it('should destroy autocompleter on disconnectedCallback', async () => {
-        const autocomplete = getAutocomplete();
-        let destroyCalled = false;
-        // Patch destroy method
-        autocomplete.autocompleter.destroy = () => {
-            destroyCalled = true;
-        };
+    it('should remove the suggestion list and its input attributes when removed', () => {
+        const input = getDisplayInput();
+        assert.ok(input.hasAttribute('aria-haspopup'));
 
-        // Remove from DOM
-        autocomplete.remove();
-        // disconnectedCallback is called automatically by jsdom
-        assert.ok(destroyCalled, 'destroy should be called on disconnectedCallback');
+        getAutocomplete().remove();
+
+        assert.ok(!input.hasAttribute('aria-haspopup'), 'the autocompleter should be destroyed');
     });
 });
 

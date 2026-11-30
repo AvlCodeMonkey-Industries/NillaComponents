@@ -21,8 +21,11 @@ import requestTimeout from '../utils/requestTimeout.js';
  * Web component for an input autocomplete.
  */
 class Autocomplete extends BaseComponent {
-    /** @type {AutocompleteResult|undefined} */
-    autocompleter;
+    /**
+     * Suggestion list for the input, while the element is in the page.
+     * @type {AutocompleteResult|undefined}
+     */
+    #autocompleter;
 
     /**
      * Clear the selected value when the search text changes.
@@ -72,7 +75,7 @@ class Autocomplete extends BaseComponent {
 
         const timeout = requestTimeout(this.dataset.timeout);
 
-        this.autocompleter = autocomplete({
+        this.#autocompleter = autocomplete({
             minLength: numberSetting(this.dataset.minLength, 2, { integer: true }),
             preventSubmit: 2, // PreventSubmit.OnSelect
             emptyMsg: emptyMessage,
@@ -112,8 +115,8 @@ class Autocomplete extends BaseComponent {
      * Remove the autocompleter and its listeners.
      */
     disconnectedCallback() {
-        this.autocompleter?.destroy();
-        this.autocompleter = undefined;
+        this.#autocompleter?.destroy();
+        this.#autocompleter = undefined;
         super.disconnectedCallback();
     }
 }

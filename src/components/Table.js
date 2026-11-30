@@ -495,7 +495,9 @@ class Table extends BaseComponent {
             throw new DOMException('Table row template missing.');
         }
 
-        const html = this.#filteredRows.map(row => renderTemplate(template.innerHTML, row)).join('\n');
+        // reading innerHTML serializes the template, so do it once rather than for every row
+        const rowTemplate = template.innerHTML;
+        const html = this.#filteredRows.map(row => renderTemplate(rowTemplate, row)).join('\n');
         tbody.insertAdjacentHTML('beforeend', html);
     }
 

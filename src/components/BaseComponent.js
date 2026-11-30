@@ -1,5 +1,3 @@
-import defineElement from '../utils/defineElement.js';
-
 /**
  * Extend the HTMLElement class to provide common functionality for custom components.
  */
@@ -76,8 +74,5 @@ class BaseComponent extends HTMLElement {
         }
     }
 }
-
-// registered so BaseComponent can be tested directly; apps extend it rather than using the tag
-defineElement('nilla-base', BaseComponent);
 
 export default BaseComponent;
