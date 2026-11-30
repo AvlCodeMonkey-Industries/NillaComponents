@@ -35,7 +35,9 @@ class NavToggle extends BaseComponent {
     /**
      * Updates the buttons when the window is resized, since narrow and wide screens show the nav differently.
      */
-    #resizeListener = () => this.#updateExpanded();
+    #resizeListener = () => {
+        this.#updateExpanded();
+    };
 
     /**
      * Set up the toggle buttons and restore the collapsed state.
