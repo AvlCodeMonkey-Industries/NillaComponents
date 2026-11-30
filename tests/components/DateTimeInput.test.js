@@ -98,7 +98,7 @@ describe('DateTimeInput', () => {
 });
 
 describe('DateTimeInput with a hidden value that has no time zone', () => {
-    it('should read it as UTC, as nilla-date does', async () => {
+    it('should read the hidden value as UTC when it has no time zone', async () => {
         document.body.innerHTML = html.replace('2024-06-01T12:34:56Z', '2024-06-01T12:34:56');
         await isRendered(getComponent);
         const local = getComponent().querySelector('[data-datetime-local]');

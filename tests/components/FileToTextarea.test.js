@@ -62,7 +62,7 @@ describe('FileToTextarea', () => {
         assert.strictEqual(getElement().querySelector('[data-file-error]').hidden, true);
     });
 
-    it('should fire input and change on the textarea after loading a file', async () => {
+    it('should fire input and change on the textarea when a file has loaded', async () => {
         const textarea = getElement().querySelector('textarea');
         const events = [];
         for (const type of ['input', 'change']) {

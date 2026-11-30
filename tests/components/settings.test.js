@@ -75,7 +75,7 @@ describe('component settings', () => {
 
     const rows = () => document.querySelectorAll('tbody tr').length;
 
-    it('should show data-page-size rows per page', async () => {
+    it('should show data-page-size rows per page when it is set', async () => {
         await renderTable('data-page-size="3"');
 
         assert.equal(rows(), 3);
@@ -89,7 +89,7 @@ describe('component settings', () => {
         });
     }
 
-    it('should wait data-timeout seconds for the table and autocomplete', async () => {
+    it('should wait data-timeout seconds when the table and autocomplete set it', async () => {
         await renderTable('data-timeout="30"');
         typeInAutocomplete('data-timeout="1.5" data-delay="0"', 'ab');
         await isRendered(() => requests.length);
@@ -97,20 +97,20 @@ describe('component settings', () => {
         assert.deepStrictEqual(timeouts, [30000, 1500]);
     });
 
-    it('should wait 5 seconds by default', async () => {
+    it('should wait 5 seconds when no timeout is set', async () => {
         await renderTable('');
 
         assert.deepStrictEqual(timeouts, [5000]);
     });
 
-    it('should search from data-min-length characters, after data-delay milliseconds', async () => {
+    it('should search when data-min-length characters are typed', async () => {
         typeInAutocomplete('data-min-length="1" data-delay="0"', 'a');
         await isRendered(() => requests.length);
 
         assert.equal(requests.length, 1);
     });
 
-    it('should not search below data-min-length characters', async () => {
+    it('should not search when fewer than data-min-length characters are typed', async () => {
         typeInAutocomplete('data-min-length="4" data-delay="0"', 'abc');
         // with no delay, a search would have started by now
         await tick();
@@ -119,14 +119,14 @@ describe('component settings', () => {
         assert.equal(requests.length, 0);
     });
 
-    it('should make the editor data-height pixels tall', async () => {
+    it('should make the editor data-height pixels tall when it is set', async () => {
         document.body.innerHTML = '<nilla-html-editor data-height="150"><textarea data-html-input></textarea></nilla-html-editor>';
         await isRendered(() => document.querySelector('.wysi-editor'));
 
         assert.equal(document.querySelector('.wysi-editor').style.minHeight, '150px');
     });
 
-    it('should use data-timeout on nilla-pjax for links, and let a form override it', async () => {
+    it('should let a form override data-timeout when it has data-pjax-timeout', async () => {
         global.fetch = async () => new Response('<p>Next</p>', { headers: { 'Content-Type': 'text/html' } });
         document.body.innerHTML = `<nilla-pjax data-timeout="20">
             <a href="https://localhost/next">Next</a>

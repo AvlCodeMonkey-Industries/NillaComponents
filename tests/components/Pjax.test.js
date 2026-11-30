@@ -1177,7 +1177,7 @@ describe('nilla-pjax', () => {
         global.fetch = originalFetch;
     });
 
-    it('should point an existing canonical and og:url at the new page, with its query string, without headers', async () => {
+    it('should point existing canonical and og:url tags at the new address when there are no headers', async () => {
         const originalFetch = global.fetch;
         removeHeadTags();
         document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://public.example/start">
@@ -1192,7 +1192,7 @@ describe('nilla-pjax', () => {
         removeHeadTags();
     });
 
-    it('should update an existing og:description along with the description', async () => {
+    it('should update an existing og:description when a description header arrives', async () => {
         const originalFetch = global.fetch;
         removeHeadTags();
         document.head.insertAdjacentHTML('beforeend', '<meta property="og:description" content="Old">');
@@ -1449,7 +1449,7 @@ describe('nilla-pjax form submitters', () => {
         return handled;
     }
 
-    it('should send the submit button\'s name and value, to the form\'s own address despite fields named action and method', async () => {
+    it('should send the button\'s name and value to the form\'s address when fields are named action and method', async () => {
         assert.ok(await submitWith('plain'));
 
         assert.equal(requests[0].url.pathname, '/save');
@@ -1457,7 +1457,7 @@ describe('nilla-pjax form submitters', () => {
         assert.equal(requests[0].body.get('choice'), 'keep');
     });
 
-    it('should use the button\'s formaction and formmethod', async () => {
+    it('should use formaction and formmethod when the button has them', async () => {
         assert.ok(await submitWith('other'));
 
         assert.equal(requests[0].url.pathname, '/drop');

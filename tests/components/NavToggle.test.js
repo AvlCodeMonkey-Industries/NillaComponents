@@ -252,7 +252,7 @@ describe('NavToggle with several navs', () => {
         await isRendered(getNavToggle);
     });
 
-    it('should collapse and remember each nav on its own', async () => {
+    it('should collapse and remember each nav on its own when there are several', async () => {
         document.getElementById('left').click();
         assert.deepStrictEqual(minimized(), [true, false]);
         assert.strictEqual(localStorage.getItem('navToggle_minimized_left-nav'), 'true');
@@ -264,7 +264,7 @@ describe('NavToggle with several navs', () => {
         assert.deepStrictEqual(minimized(), [true, false]);
     });
 
-    it('should let any button for a nav undo another', () => {
+    it('should expand a nav when a second button for it is clicked', () => {
         document.getElementById('left').click();
         document.getElementById('left-too').click();
 
@@ -273,7 +273,7 @@ describe('NavToggle with several navs', () => {
 });
 
 describe('NavToggle with storage blocked', () => {
-    it('should still collapse and expand the nav', async () => {
+    it('should collapse and expand the nav when storage is blocked', async () => {
         // components could reach storage through the window or as a global, so block both
         const targets = [window, globalThis];
         const originals = targets.map(x => Object.getOwnPropertyDescriptor(x, 'localStorage'));

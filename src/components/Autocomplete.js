@@ -33,11 +33,11 @@ class Autocomplete extends BaseComponent {
     constructor() {
         super('autocomplete');
 
-        const displayInput = /** @type {HTMLInputElement|null|undefined} */ (this.getElement('display'));
-        const valueInput = /** @type {HTMLInputElement|null|undefined} */ (this.getElement('value'));
-        if (!(this.dataset.srcUrl && displayInput && valueInput)) {
+        const inputs = this.#getInputs();
+        if (!inputs) {
             return;
         }
+        const { displayInput, valueInput } = inputs;
 
         // clear out the value in the hidden input when changing the search value. it'll get re-set in onSelect
         displayInput.addEventListener('change', () => {
@@ -52,26 +52,27 @@ class Autocomplete extends BaseComponent {
     }
 
     /**
+     * Gets the inputs, when the component has everything it needs to suggest.
+     * @returns {{ displayInput: HTMLInputElement, valueInput: HTMLInputElement }|null} Input the user types in and the
+     *   hidden input that's submitted, or null if either, or `data-src-url`, is missing.
+     */
+    #getInputs() {
+        const displayInput = /** @type {HTMLInputElement|null|undefined} */ (this.getElement('display'));
+        const valueInput = /** @type {HTMLInputElement|null|undefined} */ (this.getElement('value'));
+        return this.dataset.srcUrl && displayInput && valueInput ? { displayInput, valueInput } : null;
+    }
+
+    /**
      * Start suggesting. The autocompleter listens on the window and document, so it's created each time the element is
      * added to the page, including when it's moved.
      */
     connectedCallback() {
-        /**
-         * Input shown to the user to interact with.
-         * @type {HTMLInputElement}
-         */
-        const displayInput = this.getElement('display');
-
-        /**
-         * Hidden input that stores the selected value from the autocomplete
-         * @type {HTMLInputElement}
-         */
-        const valueInput = this.getElement('value');
-
-        const { srcUrl, emptyMessage } = this.dataset;
-        if (!(srcUrl && displayInput && valueInput)) {
+        const inputs = this.#getInputs();
+        if (!inputs) {
             return;
         }
+        const { displayInput, valueInput } = inputs;
+        const { srcUrl, emptyMessage } = this.dataset;
 
         const timeout = requestTimeout(this.dataset.timeout);
 

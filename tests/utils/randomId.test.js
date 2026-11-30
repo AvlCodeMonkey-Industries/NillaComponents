@@ -15,7 +15,7 @@ describe('randomId', () => {
         delete crypto.randomUUID;
     });
 
-    it('should return a UUID', () => {
+    it('should return a UUID when crypto.randomUUID exists', () => {
         assert.match(randomId(), UuidPattern);
     });
 

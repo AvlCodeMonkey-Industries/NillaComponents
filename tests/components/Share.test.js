@@ -143,7 +143,7 @@ describe('Share', () => {
         assert.strictEqual(calledWith.text, '', 'Should use empty string for text when nothing is present');
     });
 
-    it('should leave the link to work as usual if navigator.share is unavailable', async () => {
+    it('should leave the link to work as usual when navigator.share is unavailable', async () => {
         const originalShare = global.navigator.share;
         global.navigator.share = undefined;
 

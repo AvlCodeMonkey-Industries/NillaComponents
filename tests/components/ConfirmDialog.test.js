@@ -285,7 +285,7 @@ describe('nilla-confirm dialog form', () => {
         restoreDialogMocks();
     });
 
-    it('should leave closing the dialog to a native dialog form', () => {
+    it('should use a native dialog form when the dialog opens', () => {
         const form = document.querySelector('dialog form');
 
         assert.equal(form?.getAttribute('method'), 'dialog');
@@ -334,7 +334,7 @@ describe('nilla-confirm default actions', () => {
         await tick();
     }
 
-    it('should submit the form with the button once confirmed', async () => {
+    it('should submit the form with the button when confirmed', async () => {
         await clickAndAnswer('#submit', 'ok');
 
         assert.deepEqual(submits, ['submit']);
@@ -346,7 +346,7 @@ describe('nilla-confirm default actions', () => {
         assert.deepEqual(submits, ['submit']);
     });
 
-    it('should follow a link once confirmed', async () => {
+    it('should follow a link when confirmed', async () => {
         await clickAndAnswer('#link', 'ok');
 
         assert.equal(window.location.hash, '#followed');
@@ -360,7 +360,7 @@ describe('nilla-confirm default actions', () => {
         assert.equal(window.location.hash, '');
     });
 
-    it('should ask again on the next click', async () => {
+    it('should ask again when clicked after a confirmation', async () => {
         await clickAndAnswer('#submit', 'ok');
 
         document.getElementById('submit').click();
@@ -370,7 +370,7 @@ describe('nilla-confirm default actions', () => {
         assert.deepEqual(submits, ['submit']);
     });
 
-    it('should let other listeners see only a click that can still act', async () => {
+    it('should give other listeners an uncanceled click when confirmed', async () => {
         const clicks = [];
         document.querySelector('nilla-confirm').addEventListener('click', event => clicks.push(event.defaultPrevented));
 

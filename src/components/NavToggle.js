@@ -15,23 +15,23 @@ const State = Object.freeze({
 });
 
 /**
+ * Start of the storage key for a nav's collapsed state, which is saved so it stays collapsed across pages.
+ * @type {string}
+ */
+const KeyPrefix = 'navToggle_minimized_';
+
+/**
+ * Widths at or below this are narrow screens, where the nav is a drawer. Matches the breakpoint in nav-toggle.css.
+ * @type {number}
+ */
+const MobileBreakpointWidth = 1024;
+
+/**
  * Collapses a side nav to icons on wide screens, and slides it in and out as a drawer on narrow screens.
  * Each `[data-nav-toggle-target]` button toggles the nav whose ID it names. The nav gets `data-minimized` (wide) or
  * `data-open` (narrow), and the button's `aria-expanded` says whether the nav is showing in full.
  */
 class NavToggle extends BaseComponent {
-    /**
-     * Start of the storage key for a nav's collapsed state, which is saved so it stays collapsed across pages.
-     * @type {string}
-     */
-    #keyPrefix = 'navToggle_minimized_';
-
-    /**
-     * Widths at or below this are narrow screens, where the nav is a drawer. Matches the breakpoint in nav-toggle.css.
-     * @type {number}
-     */
-    #mobileBreakpointWidth = 1024;
-
     /**
      * Updates the buttons when the window is resized, since narrow and wide screens show the nav differently.
      */
@@ -49,7 +49,7 @@ class NavToggle extends BaseComponent {
             toggle.addEventListener('click', this);
             const nav = this.#navFor(toggle);
             if (nav) {
-                const minimized = readStorage('localStorage', this.#keyPrefix + nav.id) === 'true';
+                const minimized = readStorage('localStorage', KeyPrefix + nav.id) === 'true';
                 nav.toggleAttribute(State.Minimized, minimized && !this.#isNarrow());
                 nav.addEventListener('click', event => this.#onNavClick(event, nav));
             }
@@ -86,12 +86,12 @@ class NavToggle extends BaseComponent {
 
         if (this.#isNarrow()) {
             // collapsing doesn't apply to the drawer, so forget it
-            writeStorage('localStorage', this.#keyPrefix + nav.id, null);
+            writeStorage('localStorage', KeyPrefix + nav.id, null);
             nav.removeAttribute(State.Minimized);
             nav.toggleAttribute(State.Open);
         } else {
             const minimized = !nav.hasAttribute(State.Minimized);
-            writeStorage('localStorage', this.#keyPrefix + nav.id, minimized ? 'true' : null);
+            writeStorage('localStorage', KeyPrefix + nav.id, minimized ? 'true' : null);
             nav.removeAttribute(State.Open);
             nav.toggleAttribute(State.Minimized, minimized);
         }
@@ -147,7 +147,7 @@ class NavToggle extends BaseComponent {
      * @returns {boolean} True on narrow screens.
      */
     #isNarrow() {
-        return window.innerWidth <= this.#mobileBreakpointWidth;
+        return window.innerWidth <= MobileBreakpointWidth;
     }
 }
 

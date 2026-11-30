@@ -1257,7 +1257,7 @@ describe('nilla-table sort buttons', () => {
 
     const header = () => document.querySelector('th');
 
-    it('should put the content of a sortable header in a button', async () => {
+    it('should put header content in a button when the header is sortable', async () => {
         await render('<th data-property="name"><em>Full</em> name</th><th>Actions</th>');
 
         const button = header().firstElementChild;
@@ -1269,7 +1269,7 @@ describe('nilla-table sort buttons', () => {
         assert.equal(document.querySelectorAll('th button').length, 1, 'only sortable headers get one');
     });
 
-    it('should sort once per button click, marking the header without adding to it', async () => {
+    it('should sort once and only mark the header when its button is clicked', async () => {
         await render('<th data-property="name">Name</th>');
         const button = header().querySelector('button');
 
@@ -1284,7 +1284,7 @@ describe('nilla-table sort buttons', () => {
         assert.equal(header().querySelectorAll('*').length, 1);
     });
 
-    it('should use a button the header already has', async () => {
+    it('should use the existing button when a header has one', async () => {
         await render('<th data-property="name"><button type="button" id="own">Name</button></th>');
 
         header().querySelector('button').click();
@@ -1294,7 +1294,7 @@ describe('nilla-table sort buttons', () => {
         assert.equal(header().getAttribute('aria-sort'), 'ascending');
     });
 
-    it('should leave a header with another control as it is', async () => {
+    it('should leave a header as it is when it has another control', async () => {
         await render('<th data-property="name">Name <a href="#help">help</a></th>');
 
         assert.equal(header().querySelector('button'), null);
@@ -1304,7 +1304,7 @@ describe('nilla-table sort buttons', () => {
 });
 
 describe('nilla-table with storage blocked', () => {
-    it('should load, sort, and search without saving settings', async () => {
+    it('should load and sort without saving settings when storage is blocked', async () => {
         // components could reach storage through the window or as a global, so block both
         const targets = [window, globalThis];
         const originals = targets.map(x => Object.getOwnPropertyDescriptor(x, 'sessionStorage'));
@@ -1353,7 +1353,7 @@ describe('nilla-table filter form hidden fields', () => {
 
     const field = name => document.querySelector(`#hiddenFilter [name="${name}"]`);
 
-    it('should keep freshly rendered hidden values, and restore the ones the user changed', async () => {
+    it('should restore only changed hidden values when the form is rendered again', async () => {
         sessionStorage.clear();
         global.fetch = async () => ({ ok: true, json: async () => [{ name: 'Fig' }] });
         await render('first');
@@ -1401,7 +1401,7 @@ describe('nilla-table filter form with fields named action and method', () => {
         return made;
     }
 
-    it('should post to the form\'s action attribute', async () => {
+    it('should post to the form\'s action attribute when fields are named action and method', async () => {
         const { url, method } = await request('action="/api/search" method="post"');
 
         assert.strictEqual(url.pathname, '/api/search');

@@ -1,5 +1,6 @@
 import '../vendor/wyzi.js';
 import DOMPurify from 'dompurify';
+import DialogText from '../constants/DialogText.js';
 import renderTemplate from '../utils/renderTemplate.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
@@ -270,9 +271,9 @@ class HtmlEditor extends BaseComponent {
             const { deleteTableContent, deleteTableOk, deleteTableCancel } = this.dataset;
             // the confirm dialog needs all three, or the table would be deleted without asking
             Object.assign(button.dataset, {
-                dialogContent: deleteTableContent || 'Delete this table?',
-                dialogOk: deleteTableOk || 'Delete',
-                dialogCancel: deleteTableCancel || 'Cancel',
+                dialogContent: deleteTableContent || DialogText.DeleteTable.content,
+                dialogOk: deleteTableOk || DialogText.DeleteTable.ok,
+                dialogCancel: deleteTableCancel || DialogText.DeleteTable.cancel,
             });
         }
     }

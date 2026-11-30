@@ -1,3 +1,4 @@
+import DialogText from '../constants/DialogText.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import BaseDialog from './BaseDialog.js';
 import defineElement from '../utils/defineElement.js';
@@ -166,7 +167,8 @@ class UnsavedChanges extends BaseDialog {
         this.#pendingNavigation = event;
 
         const { message, ok, cancel } = this.dataset;
-        this.showDialog(message || 'You have unsaved changes. Leave anyway?', ok || 'Leave', cancel || 'Stay', (returnValue) => {
+        const text = DialogText.UnsavedChanges;
+        this.showDialog(message || text.content, ok || text.ok, cancel || text.cancel, (returnValue) => {
             if (returnValue === 'ok') {
                 this.#pendingNavigation.proceed();
             } else {

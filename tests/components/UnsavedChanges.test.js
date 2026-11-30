@@ -257,7 +257,7 @@ describe('UnsavedChanges missing form', () => {
 });
 
 describe('UnsavedChanges without dialog text', () => {
-    it('should ask with default text', async () => {
+    it('should ask with default text when no dialog text is given', async () => {
         HTMLDialogElement.prototype.showModal = function showModal() {
         };
         document.body.innerHTML = '<nilla-unsaved-changes data-unsaved="true"><form><input name="a"></form></nilla-unsaved-changes>';

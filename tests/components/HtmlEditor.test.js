@@ -248,7 +248,7 @@ describe('HtmlEditor length limit', () => {
      */
     const invalid = () => [getTextarea(), getEditor()].map(x => x.getAttribute('aria-invalid'));
 
-    it('should mark the textarea and editor invalid only while over the limit', async (t) => {
+    it('should mark the textarea and editor invalid only when over the limit', async (t) => {
         document.body.innerHTML = htmlWithCounter('<p>Hello there world</p>');
         await isRendered(getComponent);
         assert.deepStrictEqual(invalid(), ['true', 'true']);
@@ -268,7 +268,7 @@ describe('HtmlEditor length limit', () => {
         assert.deepStrictEqual(invalid(), ['true', 'true']);
     });
 
-    it('should leave a server\'s aria-invalid alone while within the limit', async () => {
+    it('should leave a server\'s aria-invalid alone when within the limit', async () => {
         document.body.innerHTML = htmlWithCounter('<p>Hi</p>').replace('data-html-input', 'data-html-input aria-invalid="true"');
         await isRendered(getComponent);
 
@@ -282,7 +282,7 @@ describe('HtmlEditor input', () => {
         await isRendered(getComponent);
     });
 
-    it('updates and sanitizes the textarea from editor input', async (t) => {
+    it('should update and sanitize the textarea when the editor gets input', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const textarea = getTextarea();
         const editor = getEditor();
@@ -295,7 +295,7 @@ describe('HtmlEditor input', () => {
         assert.ok(!textarea.value.includes('<script>'));
     });
 
-    it('sanitizes the latest value after repeated input events', async (t) => {
+    it('should sanitize the latest value when input events repeat', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const textarea = getTextarea();
         const editor = getEditor();
@@ -402,14 +402,14 @@ describe('HtmlEditor delete table text', () => {
         return [dialogContent, dialogOk, dialogCancel];
     };
 
-    it('should confirm deleting a table with default text', async () => {
+    it('should use default delete table text when none is given', async () => {
         document.body.innerHTML = '<nilla-html-editor><textarea data-html-input></textarea></nilla-html-editor>';
         await isRendered(getComponent);
 
         assert.deepStrictEqual(text(), ['Delete this table?', 'Delete', 'Cancel']);
     });
 
-    it('should use the component\'s text, and defaults for what is empty', async () => {
+    it('should use the component\'s delete table text when it isn\'t empty', async () => {
         document.body.innerHTML = `<nilla-html-editor data-delete-table-content="Supprimer ?" data-delete-table-ok="" data-delete-table-cancel="Non">
             <textarea data-html-input></textarea></nilla-html-editor>`;
         await isRendered(getComponent);
@@ -419,7 +419,7 @@ describe('HtmlEditor delete table text', () => {
 });
 
 describe('HtmlEditor paste events', () => {
-    it('should fire change as well as input after pasting', async () => {
+    it('should fire change as well as input when content is pasted', async () => {
         HTMLDialogElement.prototype.showModal = () => {
         };
         HTMLDialogElement.prototype.close = function(returnValue) {

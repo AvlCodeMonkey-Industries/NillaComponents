@@ -225,7 +225,7 @@ describe('BaseComponent parentNode logic', () => {
 });
 
 describe('BaseComponent with several matching elements', () => {
-    it('should return the first of its own matches, skipping a nested component\'s', async () => {
+    it('should return its own first match when a nested component also has one', async () => {
         document.body.innerHTML = `
             <nilla-base id="outer">
                 <nilla-base><p data-item>nested</p></nilla-base>
@@ -240,7 +240,7 @@ describe('BaseComponent with several matching elements', () => {
         assert.strictEqual(outer.getElement('item').textContent, 'first', 'the cached element is the same one');
     });
 
-    it('should find an element added after an earlier lookup found nothing', async () => {
+    it('should find an element when it was added after a lookup found nothing', async () => {
         document.body.innerHTML = '<nilla-base id="late"></nilla-base>';
         await isRendered(() => document.getElementById('late'));
         const component = document.getElementById('late');
@@ -253,7 +253,7 @@ describe('BaseComponent with several matching elements', () => {
 });
 
 describe('BaseComponent finding parts', () => {
-    it('should return all of its own matches, skipping a nested component\'s', async () => {
+    it('should return only its own matches when a nested component also has some', async () => {
         document.body.innerHTML = `
             <nilla-base id="all">
                 <p data-part>one</p>

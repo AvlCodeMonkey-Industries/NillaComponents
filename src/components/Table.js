@@ -52,6 +52,13 @@ class Table extends BaseComponent {
     #maxResults = undefined;
 
     /**
+     * Values the filter form's hidden fields were rendered with, by name, as JSON. Unchanged ones aren't saved, so a
+     * value such as an antiforgery token always comes from the server.
+     * @type {Map<string, string>}
+     */
+    #renderedHiddenValues = new Map();
+
+    /**
      * Data fetched from the server.
      * @type {Array<IndexedRow>}
      */
@@ -249,13 +256,6 @@ class Table extends BaseComponent {
             th.addEventListener('click', () => this.#onSortClick(th));
         }
     }
-
-    /**
-     * Values the filter form's hidden fields were rendered with, by name, as JSON. Unchanged ones aren't saved, so a
-     * value such as an antiforgery token always comes from the server.
-     * @type {Map<string, string>}
-     */
-    #renderedHiddenValues = new Map();
 
     /**
      * Gets the values of the names that only hidden inputs use. A checkbox's hidden companion isn't one.

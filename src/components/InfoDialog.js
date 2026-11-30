@@ -11,7 +11,7 @@ class InfoDialog extends BaseDialog {
     constructor() {
         super();
 
-        this.interceptClicks(['dialogContent', 'dialogOk'], (element, { dialogContent, dialogOk }) => {
+        this.interceptClicks(['dialogContent', 'dialogOk'], (_element, { dialogContent, dialogOk }) => {
             this.showDialog(dialogContent, dialogOk);
         });
     }

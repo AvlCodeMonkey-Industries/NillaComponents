@@ -21,12 +21,12 @@ describe('parseUtcDate', () => {
     ];
 
     for (const [value, expected] of cases) {
-        it(`should read "${value}" as ${expected}`, () => {
+        it(`should read ${expected} when given "${value}"`, () => {
             assert.equal(parseUtcDate(value).toISOString(), expected);
         });
     }
 
-    it('should return an invalid date for other text', () => {
+    it('should return an invalid date when the text is not a date', () => {
         assert.ok(Number.isNaN(parseUtcDate('soon').getTime()));
     });
 });

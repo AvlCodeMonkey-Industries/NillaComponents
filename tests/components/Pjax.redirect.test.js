@@ -89,7 +89,7 @@ describe('nilla-pjax redirects', () => {
         assert.equal(fullLoads, 0);
     });
 
-    it('should prefer the push URL header over the redirected address', async () => {
+    it('should use the push URL header when a redirected response has one', async () => {
         redirectTo({ headers: { 'x-pjax-push-url': '/pushed' } });
 
         await submit();
@@ -132,7 +132,7 @@ describe('nilla-pjax redirects', () => {
         });
     }
 
-    it('should swap in a fragment that starts with comments', async () => {
+    it('should swap in a redirected fragment when it starts with comments', async () => {
         redirectTo({ body: `${'<!-- note --> '.repeat(40)}<div>Final</div>` });
 
         await submit();
@@ -151,7 +151,7 @@ describe('nilla-pjax refresh responses', () => {
         global.fetch = async () => new Response('<p>New</p>', { headers: { 'Content-Type': 'text/html', 'x-pjax-refresh': 'true' } });
     });
 
-    it('should reload the current page rather than visit a posted address', async () => {
+    it('should reload the current page when a posted form is told to refresh', async () => {
         await submit();
 
         assert.equal(window.location.hash, '', 'the posted address must not be loaded');
@@ -159,7 +159,7 @@ describe('nilla-pjax refresh responses', () => {
         assert.equal(getTarget().textContent, 'Initial Content');
     });
 
-    it('should load the requested address, without the cache buster, after a GET', async () => {
+    it('should load the requested address without the cache buster when a GET is told to refresh', async () => {
         window.dispatchEvent(new window.PopStateEvent('popstate', { state: { url: '/#requested', key: 'r' } }));
         await tick();
         await tick();

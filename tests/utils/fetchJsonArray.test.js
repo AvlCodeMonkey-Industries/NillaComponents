@@ -35,7 +35,7 @@ describe('fetchJsonArray', () => {
         global.fetch = originalFetch;
     });
 
-    it('should return the list, sending the ajax headers and a timeout', async () => {
+    it('should send the ajax headers and a timeout when requesting a list', async () => {
         const requests = respond('[{"a":1}]');
 
         assert.deepStrictEqual(await fetchJsonArray('/api/items'), [{ a: 1 }]);
@@ -43,7 +43,7 @@ describe('fetchJsonArray', () => {
         assert.ok(requests[0].options.signal instanceof AbortSignal);
     });
 
-    it('should pass on the method and body', async () => {
+    it('should pass on the method and body when given them', async () => {
         const requests = respond('[]');
         const body = new window.FormData();
 
@@ -53,7 +53,7 @@ describe('fetchJsonArray', () => {
         assert.equal(requests[0].options.body, body);
     });
 
-    it('should not send a request to another site', async () => {
+    it('should not send a request when the URL is on another site', async () => {
         const requests = respond('[]');
 
         await assert.rejects(fetchJsonArray('https://elsewhere.example/api'), FetchError);
