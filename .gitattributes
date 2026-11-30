@@ -20,6 +20,13 @@
 actions.lock   text eol=crlf
 LICENSE        text eol=crlf
 
+# Files Dependabot updates stay LF. It commits the bytes it checked out, bypassing git's normalization, so a CRLF
+# checkout puts CRLF into the repository. Keep these after the rules above, so they win.
+package.json             text eol=lf
+package-lock.json        text eol=lf
+.github/**/*.yml         text eol=lf
+.github/**/actions.lock  text eol=lf
+
 # binaries
 *.png          binary
 *.jpg          binary

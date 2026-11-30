@@ -2,7 +2,7 @@
 
 - Write plain JavaScript ES modules. No TypeScript, no framework, and no build step for consumers.
 - Use JSDoc on every function, class, and field, so `@ts-check` and editors can type check.
-- Follow `.editorconfig` and `eslint.config.mjs`: 4-space indent, CRLF line endings, semicolons, 160 character lines.
+- Follow `.editorconfig` and `eslint.config.mjs`: 4-space indent, CRLF line endings (LF in `package.json` and `.github` YAML), semicolons, 160 character lines.
 - Keep comments concise and relevant. Don't start with an article like "a", "an", or "the".
 - Favor simple, expressive, maintainable code. Prioritize readability over micro-optimizations.
 - Components extend `HTMLElement` or `BaseComponent`, find their parts with `data-*` attributes, and register with `defineElement`.

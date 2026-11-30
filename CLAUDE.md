@@ -11,7 +11,8 @@ and by anyone else. Plain ES modules with JSDoc types, no build step for consume
 
 ## Line endings
 
-Every text file is CRLF, and ESLint fails on LF. Git Bash `sed` strips the CR from lines it edits, and newly written files
+Text files are CRLF, and ESLint fails on LF. The exceptions are LF, because Dependabot updates them: `package.json`,
+`package-lock.json`, `.github/**/*.yml`, and `actions.lock`. Git Bash `sed` strips the CR from lines it edits, and newly written files
 come out LF. After editing with either, normalize the file to CRLF (read bytes, replace `\r\n` with `\n`, then `\n` with
 `\r\n`). Edit-in-place tools that keep existing line endings are fine.
 

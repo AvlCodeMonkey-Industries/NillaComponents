@@ -20,6 +20,10 @@ indent_size = 2
 [{package.json,package-lock.json}]
 indent_size = 4
 
+# LF for the files Dependabot updates. See .gitattributes
+[{package.json,package-lock.json,.github/**.yml,.github/**/actions.lock}]
+end_of_line = lf
+
 # Markdown uses trailing double spaces for line breaks
 [*.md]
 trim_trailing_whitespace = false

@@ -29,7 +29,7 @@ npm run docs   # http://localhost:8080/docs/
 - **Register with `defineElement`**, so loading a component twice doesn't throw.
 - **No new runtime dependencies.** If third-party code is needed, put it in `src/vendor` with its license file, and add it to
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The license must be compatible with MIT.
-- **Style.** `.editorconfig` and ESLint set it: 4-space indent, CRLF line endings, semicolons, 160 character lines. Run
+- **Style.** `.editorconfig` and ESLint set it: 4-space indent, CRLF line endings (LF for the files Dependabot updates), semicolons, 160 character lines. Run
   `npm run js:fix` and `npm run css:fix` before committing.
 
 ## Adding a component
