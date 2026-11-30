@@ -3,6 +3,8 @@ import autocomplete from '../vendor/autocomplete.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
 import fetchJsonArray from '../utils/fetchJsonArray.js';
+import numberSetting from '../utils/numberSetting.js';
+import requestTimeout from '../utils/requestTimeout.js';
 
 /**
  * @typedef AutocompleteItem
@@ -68,12 +70,14 @@ class Autocomplete extends BaseComponent {
             return;
         }
 
+        const timeout = requestTimeout(this.dataset.timeout);
+
         this.autocompleter = autocomplete({
-            minLength: 2,
+            minLength: numberSetting(this.dataset.minLength, 2, { integer: true }),
             preventSubmit: 2, // PreventSubmit.OnSelect
             emptyMsg: emptyMessage,
             input: displayInput,
-            debounceWaitMs: 250,
+            debounceWaitMs: numberSetting(this.dataset.delay, 250, { allowZero: true }),
             async fetch(query, update) {
                 if (!query) {
                     update([]);
@@ -84,7 +88,7 @@ class Autocomplete extends BaseComponent {
                 try {
                     const url = new URL(srcUrl, window.location.href);
                     url.search = new URLSearchParams([['query', query]]).toString();
-                    suggestions = await fetchJsonArray(url);
+                    suggestions = await fetchJsonArray(url, { timeout });
                 } catch (ex) {
                     console.error(ex);
                     suggestions = [];

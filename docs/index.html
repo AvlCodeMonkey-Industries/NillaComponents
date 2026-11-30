@@ -372,6 +372,8 @@ nilla-table {
                         <tr><td><code>data-key</code></td><td>Name to save the table's settings under, for the rest of the browser tab's session. Use a different one for each table. Without it, settings aren't saved.</td></tr>
                         <tr><td><code>data-sort-property</code></td><td>Column to sort by until the user picks a sort. It must match a <code>th[data-property]</code>, so the user can click that heading to change or remove the sort.</td></tr>
                         <tr><td><code>data-sort-direction</code></td><td><code>desc</code> for descending. Anything else, or leaving it out, sorts ascending.</td></tr>
+                        <tr><td><code>data-page-size</code></td><td>Rows per page until the user picks another number. The default is 10. With a <code>[data-table-per-page]</code> select, use one of its values.</td></tr>
+                        <tr><td><code>data-timeout</code></td><td>Request timeout in seconds. The default is 5.</td></tr>
                         <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>
                         <tr><td><code>data-max-results</code></td><td>Shows <code>[data-table-max-results]</code> when the server returns more rows than this.</td></tr>
                         <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click. A sorted heading gets <code>aria-sort</code>, and the CSS draws an arrow from it; restyle it with <code>th[aria-sort] &gt; button::after</code>.</td></tr>
@@ -440,7 +442,10 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-src-url</code></td><td>URL on the same site, called with <code>?query=</code> after two characters.</td></tr>
+                        <tr><td><code>data-src-url</code></td><td>URL on the same site, called with <code>?query=</code> once enough characters are typed.</td></tr>
+                        <tr><td><code>data-min-length</code></td><td>Characters needed before searching. The default is 2.</td></tr>
+                        <tr><td><code>data-delay</code></td><td>Milliseconds to wait after typing stops before searching. The default is 250.</td></tr>
+                        <tr><td><code>data-timeout</code></td><td>Request timeout in seconds. The default is 5.</td></tr>
                         <tr><td><code>data-empty-message</code></td><td>Shown when nothing matches.</td></tr>
                         <tr><td><code>data-autocomplete-display</code> / <code>data-autocomplete-value</code></td><td>The text input the user types in, and the hidden input that's submitted.</td></tr>
                     </tbody>
@@ -613,6 +618,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <tbody>
                         <tr><td><code>data-html-input</code></td><td>The textarea to enhance.</td></tr>
                         <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>data-warning</code> at 90% of <code>maxlength</code> and <code>data-over</code> past it. Past it, the textarea and editor also get <code>aria-invalid="true"</code>, with or without a counter.</td></tr>
+                        <tr><td><code>data-height</code></td><td>Height of the editing area in pixels, which grows with its content. The default is 400.</td></tr>
                         <tr><td><code>data-labels</code></td><td>JSON of toolbar label translations.</td></tr>
                         <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the confirm dialog on a <code>[data-html-delete-table]</code> button inside a <code>nilla-confirm</code>.</td></tr>
                     </tbody>
@@ -675,13 +681,14 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-version</code></td><td>Sent as <code>x-pjax-version</code>, so the server can force a full reload after a deploy.</td></tr>
+                        <tr><td><code>data-timeout</code></td><td>Request timeout in seconds for links and forms. The default is 5.</td></tr>
                         <tr><td><code>data-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>. With a sticky header, give the target a <code>scroll-margin-top</code> of the header's height.</td></tr>
                         <tr><td><code>data-pjax-target</code></td><td>Element whose content is replaced. It gets <code>aria-busy="true"</code> while loading.</td></tr>
                         <tr><td><code>data-pjax-loading-indicator</code></td><td>Gets <code>aria-busy="true"</code> while loading. The CSS shows a progress bar.</td></tr>
                         <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails.</td></tr>
                         <tr><td><code>data-pjax-no-follow</code></td><td>On a link or form: let the browser handle it.</td></tr>
                         <tr><td><code>data-pjax-method</code></td><td>On a form: HTTP method to use instead of the form's own, such as <code>DELETE</code> or <code>PUT</code>. Links always load with GET; make state changes with a form, so the request carries the form's antiforgery token and back never repeats it.</td></tr>
-                        <tr><td><code>data-pjax-timeout</code></td><td>On a form: request timeout in seconds. The default is 5.</td></tr>
+                        <tr><td><code>data-pjax-timeout</code></td><td>On a form: request timeout in seconds, instead of the element's <code>data-timeout</code>.</td></tr>
                     </tbody>
                 </table>
                 <p>Back and forward return to the scroll position each page had when you left it. After loading, focus moves to the first <code>[autofocus]</code> element in the new content, or else to the target, so keyboard and screen reader users start at the new content.</p>

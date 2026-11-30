@@ -12,6 +12,8 @@ import TableSort from '../models/TableSort.js';
 import defineElement from '../utils/defineElement.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
 import fetchJsonArray from '../utils/fetchJsonArray.js';
+import numberSetting from '../utils/numberSetting.js';
+import requestTimeout from '../utils/requestTimeout.js';
 
 /**
  * @typedef IndexedRow
@@ -129,7 +131,8 @@ class Table extends BaseComponent {
         }
 
         // check sessionStorage for saved settings
-        this.#perPage = Number(this.#loadSetting(TableSettings.PerPage) ?? '10');
+        const pageSize = numberSetting(this.dataset.pageSize, 10, { integer: true });
+        this.#perPage = Number(this.#loadSetting(TableSettings.PerPage) ?? pageSize);
         this.#currentPage = Number(this.#loadSetting(TableSettings.CurrentPage) ?? '0');
         this.#search = this.#loadSetting(TableSettings.Search) ?? '';
         // saved sort wins over the default, even if it's empty because the user removed all sorting
@@ -303,8 +306,8 @@ class Table extends BaseComponent {
         try {
             let url = this.#srcUrl;
 
-            /** @type {{ method?: string, body?: FormData }} */
-            const options = {};
+            /** @type {{ method?: string, body?: FormData, timeout: number }} */
+            const options = { timeout: requestTimeout(this.dataset.timeout) };
 
             if (this.#srcForm) {
                 const formElement = /** @type {HTMLFormElement} */ (document.getElementById(this.#srcForm));

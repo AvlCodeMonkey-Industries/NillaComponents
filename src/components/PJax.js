@@ -1,4 +1,3 @@
-import DefaultTimeout from '../constants/Fetch.js';
 import HttpHeaders from '../constants/HttpHeaders.js';
 import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
@@ -10,6 +9,7 @@ import { getContentType, getResponseBody, isJson } from '../utils/response.js';
 import BaseComponent from './BaseComponent.js';
 import NillaInfo from './InfoDialog.js';
 import defineElement from '../utils/defineElement.js';
+import requestTimeout from '../utils/requestTimeout.js';
 
 /**
  * Enum for identifiers to query DOM elements.
@@ -62,6 +62,12 @@ class PJax extends BaseComponent {
      * @type {string[]}
      */
     #ignoreFileTypes = ['pdf', 'doc', 'docx', 'zip', 'rar', '7z', 'gif', 'jpeg', 'jpg', 'png'];
+
+    /**
+     * Request timeout in milliseconds, from `data-timeout`.
+     * @type {number}
+     */
+    #timeout;
 
     /**
      * Name of attribute that indicates an element should be ignored.
@@ -141,6 +147,7 @@ class PJax extends BaseComponent {
     constructor() {
         super('pjax');
 
+        this.#timeout = requestTimeout(this.dataset.timeout);
         if (this.dataset.version) {
             this.#version = this.dataset.version;
         }
@@ -348,7 +355,7 @@ class PJax extends BaseComponent {
         }
 
         const formData = new FormData(target);
-        const timeout = this.#getTimeout(target.dataset.pjaxTimeout);
+        const timeout = requestTimeout(target.dataset.pjaxTimeout, this.#timeout);
         if (method.toUpperCase() === HttpMethods.GET) {
             // GET can't have a body, so the fields go in the query string; GET forms load a new page like a link,
             // so listeners such as unsaved changes can stop them
@@ -361,23 +368,13 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Gets a request timeout in milliseconds, falling back to the default timeout.
-     * @param {string|undefined} timeoutSeconds Timeout in seconds, such as from a form's `data-pjax-timeout`.
-     * @returns {number} Timeout in milliseconds.
-     */
-    #getTimeout(timeoutSeconds) {
-        const seconds = Number.parseFloat(timeoutSeconds);
-        return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : DefaultTimeout;
-    }
-
-    /**
      * Performs request to load content from server and handles the result.
      * @param {URL} url Url to request.
      * @param {string} method Http method to use for request.
      * @param {boolean} updateHistory Update browser history if true.
      * @param {number} [timeout] Request timeout in milliseconds.
      */
-    async #requestPage(url, method, updateHistory, timeout = DefaultTimeout) {
+    async #requestPage(url, method, updateHistory, timeout = this.#timeout) {
         // keep browser from caching requests by tacking milliseconds to end of url
         url.searchParams.set('_t', `${Date.now()}`);
 
@@ -391,7 +388,7 @@ class PJax extends BaseComponent {
      * @param {FormData} formData Form element to submit.
      * @param {number} [timeout] Request timeout in milliseconds.
      */
-    async #submitForm(url, method, formData, timeout = DefaultTimeout) {
+    async #submitForm(url, method, formData, timeout = this.#timeout) {
         await this.#send(url, method, true, formData, timeout);
     }
 
@@ -403,7 +400,7 @@ class PJax extends BaseComponent {
      * @param {FormData} [body] Form data to send, if any.
      * @param {number} [timeout] Request timeout in milliseconds.
      */
-    async #send(url, method, updateHistory, body = undefined, timeout = DefaultTimeout) {
+    async #send(url, method, updateHistory, body = undefined, timeout = this.#timeout) {
         this.#showLoadingIndicator();
 
         try {

@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify';
 import renderTemplate from '../utils/renderTemplate.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import numberSetting from '../utils/numberSetting.js';
 
 /**
  * Enum for identifiers to query DOM elements.
@@ -172,7 +173,7 @@ class HtmlEditor extends BaseComponent {
             tools: Tools,
             customTags: CustomTags,
             translations: JSON.parse(this.dataset.labels || '{}'),
-            height: 400,
+            height: numberSetting(this.dataset.height, 400),
             autoGrow: true,
             autoHide: false,
             onChange: () => {
