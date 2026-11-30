@@ -138,6 +138,57 @@ describe('autocomplete moved in the page', () => {
     });
 });
 
+describe('autocomplete events', () => {
+    let events;
+
+    /**
+     * Records the input and change events that reach the body from the value input.
+     */
+    function record() {
+        events = [];
+        for (const type of ['input', 'change']) {
+            getAutocomplete().addEventListener(type, (event) => {
+                if (event.target === getValueInput()) {
+                    events.push(event.type);
+                }
+            });
+        }
+    }
+
+    it('should fire input and change on the value input when a suggestion is chosen', async () => {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = async () => ({ ok: true, json: async () => [{ label: 'Apple', value: 'apple' }] });
+        document.body.innerHTML = autocompleteHtml;
+        await isRendered(getAutocomplete);
+        record();
+
+        const input = getDisplayInput();
+        input.focus();
+        input.value = 'app';
+        input.dispatchEvent(new window.Event('input', { bubbles: true }));
+        await isRendered(() => document.querySelector('.autocomplete > div'));
+        document.querySelector('.autocomplete > div').click();
+
+        assert.equal(getValueInput().value, 'apple');
+        assert.deepEqual(events, ['input', 'change']);
+        globalThis.fetch = originalFetch;
+    });
+
+    it('should fire input and change only when editing the search text clears a value', async () => {
+        document.body.innerHTML = autocompleteHtml;
+        await isRendered(getAutocomplete);
+        record();
+        getValueInput().value = 'apple';
+        getDisplayInput().dataset.label = 'Apple';
+        getDisplayInput().value = 'App';
+
+        getDisplayInput().dispatchEvent(new window.Event('change', { bubbles: true }));
+        getDisplayInput().dispatchEvent(new window.Event('change', { bubbles: true }));
+
+        assert.deepEqual(events, ['input', 'change']);
+    });
+});
+
 describe('autocomplete with valid markup', () => {
     beforeEach(async () => {
         document.body.innerHTML = autocompleteHtml;

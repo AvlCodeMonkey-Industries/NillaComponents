@@ -116,6 +116,20 @@ describe('nilla-list reordering', () => {
         assert.ok(list.querySelector('[data-list-empty-message]').hidden, 'empty message stays hidden while items exist');
     });
 
+    it('should fire input and change when a drag ends', async () => {
+        List.useSortable(fakeSortable);
+        document.body.innerHTML = listHtml();
+        await isRendered(getList);
+        const events = [];
+        for (const type of ['input', 'change']) {
+            document.body.addEventListener(type, event => events.push(event.type));
+        }
+
+        fakeSortable.instances[0].options.onEnd();
+
+        assert.deepEqual(events, ['input', 'change']);
+    });
+
     it('should destroy the SortableJS instance when removed', async () => {
         List.useSortable(fakeSortable);
         document.body.innerHTML = listHtml();

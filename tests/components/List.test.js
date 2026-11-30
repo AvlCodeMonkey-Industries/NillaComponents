@@ -103,6 +103,20 @@ describe('nilla-list', () => {
             assert.ok(!emptyMessage.hidden, 'Empty message should be visible');
         });
 
+        it('should fire input and change when an item is added or removed', async () => {
+            const events = [];
+            for (const type of ['input', 'change']) {
+                getList().addEventListener(type, event => events.push(`${event.type}:${getItems().length}`));
+            }
+
+            getAddButton().click();
+            await tick();
+            getItems()[0].querySelector('[data-list-remove-button]').click();
+            await tick();
+
+            assert.deepEqual(events, ['input:1', 'change:1', 'input:0', 'change:0']);
+        });
+
         it('adds item on add button click', async () => {
             const addButton = getAddButton();
             addButton?.click();

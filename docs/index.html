@@ -423,7 +423,7 @@ nilla-table {
             <section id="autocomplete">
                 <hgroup>
                     <h2>Autocomplete</h2>
-                    <p><code>&lt;nilla-autocomplete&gt;</code> suggests matches from the server as the user types, and stores the chosen value in a hidden input.</p>
+                    <p><code>&lt;nilla-autocomplete&gt;</code> suggests matches from the server as the user types, and stores the chosen value in a hidden input. The hidden input fires <code>input</code> and <code>change</code> when its value changes.</p>
                 </hgroup>
                 <figure data-demo>
                     <template>
@@ -550,7 +550,7 @@ nilla-table {
             <section id="list">
                 <hgroup>
                     <h2>List</h2>
-                    <p><code>&lt;nilla-list&gt;</code> adds items from a template, removes them, and reorders them by drag handle.</p>
+                    <p><code>&lt;nilla-list&gt;</code> adds items from a template, removes them, and reorders them by drag handle. Each of these fires <code>input</code> and <code>change</code> on the element, so form listeners notice.</p>
                 </hgroup>
                 <figure data-demo>
                     <template>
@@ -583,7 +583,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
             <section id="file-to-textarea">
                 <hgroup>
                     <h2>File to textarea</h2>
-                    <p><code>&lt;nilla-file-to-textarea&gt;</code> reads a chosen text file into a textarea, so the content is submitted as text.</p>
+                    <p><code>&lt;nilla-file-to-textarea&gt;</code> reads a chosen text file into a textarea, so the content is submitted as text. The textarea fires <code>input</code> and <code>change</code> once loaded.</p>
                 </hgroup>
                 <figure data-demo>
                     <template>

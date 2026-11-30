@@ -66,6 +66,19 @@ describe('FileToTextarea', () => {
         assert.strictEqual(getElement().querySelector('[data-file-error]').hidden, true);
     });
 
+    it('should fire input and change on the textarea after loading a file', async () => {
+        const textarea = getElement().querySelector('textarea');
+        const events = [];
+        for (const type of ['input', 'change']) {
+            document.body.addEventListener(type, event => event.target === textarea && events.push(`${event.type}:${textarea.value}`));
+        }
+
+        selectFile(new window.File(['loaded'], 'a.txt'));
+        await waitForValue('loaded');
+
+        assert.deepEqual(events, ['input:loaded', 'change:loaded']);
+    });
+
     it('should show an error and leave the textarea alone when the file is too large', async () => {
         selectFile(new window.File(['x'.repeat(21)], 'big.json', { type: 'application/json' }));
 

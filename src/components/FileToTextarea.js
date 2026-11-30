@@ -1,4 +1,5 @@
 import defineElement from '../utils/defineElement.js';
+import notifyChange from '../utils/notifyChange.js';
 
 /**
  * Reads a chosen text file into a textarea, so the file's content is submitted with the form as text.
@@ -50,6 +51,7 @@ class FileToTextarea extends HTMLElement {
             }
             this.#reader = null;
             textarea.value = typeof reader.result === 'string' ? reader.result : '';
+            notifyChange(textarea);
         });
         reader.readAsText(file);
     }

@@ -1,6 +1,7 @@
 import ListReorderEvent from '../events/ListReorderEvent.js';
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import notifyChange from '../utils/notifyChange.js';
 
 /**
  * Enum for identifiers to query DOM elements.
@@ -89,6 +90,7 @@ class List extends BaseComponent {
                     if (item) {
                         item.remove();
                         this.#renderEmptyMessage();
+                        notifyChange(this);
                     }
                 }
             });
@@ -126,6 +128,7 @@ class List extends BaseComponent {
             onEnd: () => {
                 this.#renderEmptyMessage();
                 this.dispatchEvent(new ListReorderEvent());
+                notifyChange(this);
             },
         });
     }
@@ -154,6 +157,7 @@ class List extends BaseComponent {
             }
             container.insertAdjacentHTML('beforeend', html);
             this.#renderEmptyMessage();
+            notifyChange(this);
         }
     }
 

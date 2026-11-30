@@ -1,6 +1,7 @@
 import DefaultTimeout from '../constants/Fetch.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
 import isSameOrigin from '../utils/isSameOrigin.js';
+import notifyChange from '../utils/notifyChange.js';
 import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
 import autocomplete from '../vendor/autocomplete.js';
@@ -40,7 +41,10 @@ class Autocomplete extends HTMLElement {
         displayInput.addEventListener('change', () => {
             if (displayInput.value !== displayInput.dataset.label) {
                 displayInput.value = '';
-                valueInput.value = '';
+                if (valueInput.value) {
+                    valueInput.value = '';
+                    notifyChange(valueInput);
+                }
             }
         });
     }
@@ -111,9 +115,14 @@ class Autocomplete extends HTMLElement {
                 update(suggestions);
             },
             onSelect(/** @type {AutocompleteItem} */ item) {
+                const previous = valueInput.value;
                 valueInput.value = item.value;
                 displayInput.value = item.label;
                 displayInput.dataset.label = item.label;
+                // not on the display input, since an input event there would search again
+                if (valueInput.value !== previous) {
+                    notifyChange(valueInput);
+                }
             },
         });
     }
