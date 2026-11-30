@@ -6,7 +6,7 @@ and by anyone else. Plain ES modules with JSDoc types, no build step for consume
 ## Commands
 
 - `npm test`: node:test + jsdom, with coverage. `npm run lint`: ESLint + stylelint. Both must pass before you finish.
-- `npm run docs`: serves the repo at http://localhost:8080/docs/ (the docs load `src/` and `css/` directly).
+- `npm run docs`: serves the docs at http://localhost:8080/, with `src/` and `css/` beside them as on the published site.
 - `gh actions-lock`: run after any change to `.github/workflows/*.yml`, then `gh actions-lock --verify`.
 
 ## Line endings
@@ -64,7 +64,7 @@ commit messages, or PRs. Notes on moving the apps onto the package go in `MIGRAT
 
 ## Docs site
 
-`docs/` is static and deploys to GitHub Pages. `docs/demo-server.js` fakes the server by wrapping `fetch`.
+`docs/` is static and deploys to GitHub Pages as the site root, so the page refers to `css/` and `src/` without `../`. `docs/demo-server.js` fakes the server by wrapping `fetch`.
 `docs/docs.css` is the docs' own classless stylesheet (base styles in `@layer docs-base` so component CSS wins); don't
 bring in a CSS framework. Refresh `docs/vendor/` with `npm run docs:vendor`.
 

@@ -17,7 +17,7 @@ git clone https://github.com/AvlCodeMonkey-Industries/NillaComponents.git
 cd NillaComponents
 npm install
 npm test
-npm run docs   # http://localhost:8080/docs/
+npm run docs   # http://localhost:8080/
 ```
 
 ## Guidelines

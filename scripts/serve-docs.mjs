@@ -1,15 +1,18 @@
 /**
- * Serves the repository root so the docs page can load the components straight from src/ and css/.
+ * Serves the docs site the way it's published: docs/ at the root, with the repository's src/ and css/ beside it, so the
+ * page loads the components straight from the source.
  * Usage: `npm run docs`, then open the printed URL. Set PORT to change the port.
  * Development only: it serves files from this folder to localhost and nothing else.
  */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { dirname, extname, join, normalize, sep } from 'node:path';
+import { dirname, extname, join, normalize, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// folders served from the repository root. everything else comes from docs/. the Docs workflow builds the same layout
+const shared = ['src', 'css'];
 const port = Number(process.env.PORT) || 8080;
 
 const types = {
@@ -25,12 +28,6 @@ const types = {
 
 const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? '/', `http://localhost:${port}`);
-    if (pathname === '/') {
-        response.writeHead(302, { Location: '/docs/' });
-        response.end();
-        return;
-    }
-
     let decoded;
     try {
         decoded = decodeURIComponent(pathname);
@@ -39,10 +36,12 @@ const server = createServer(async (request, response) => {
         return;
     }
 
-    // resolve inside the repository only, and never serve dependencies or dot folders like .git
-    let filePath = normalize(join(root, decoded));
-    const segments = filePath.slice(root.length).split(sep).filter(Boolean);
-    if (!(filePath === root || filePath.startsWith(root + sep)) || segments.some(x => x === 'node_modules' || x.startsWith('.'))) {
+    // resolve inside the served folder only, and never serve dependencies or dot folders like .git
+    const sitePath = posix.normalize(decoded.replaceAll('\\', '/'));
+    const base = shared.includes(sitePath.split('/')[1]) ? root : join(root, 'docs');
+    let filePath = normalize(join(base, sitePath));
+    const segments = filePath.slice(base.length).split(sep).filter(Boolean);
+    if (!(filePath === join(base, sep) || filePath.startsWith(base + sep)) || segments.some(x => x === 'node_modules' || x.startsWith('.'))) {
         response.writeHead(403).end();
         return;
     }
@@ -62,5 +61,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-    console.log(`docs at http://localhost:${port}/docs/`);
+    console.log(`docs at http://localhost:${port}/`);
 });

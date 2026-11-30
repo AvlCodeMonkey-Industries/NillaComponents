@@ -52,13 +52,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # the docs load the components straight from src/ and css/, so the site keeps the repository layout
+      # docs/ is the site root, with the components' src/ and css/ beside it. scripts/serve-docs.mjs serves the same layout
       - name: Assemble Site
         run: |
           mkdir -p _site
-          cp -r docs src css _site/
+          cp -r docs/. src css _site/
           cp LICENSE THIRD_PARTY_NOTICES.md _site/
-          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=docs/"><link rel="canonical" href="docs/"><title>Nilla Components</title><a href="docs/">Nilla Components docs</a>\n' > _site/index.html
 
       - name: Upload Site
         uses: actions/upload-pages-artifact@v5.0.0

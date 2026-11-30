@@ -106,7 +106,7 @@ await esbuild.build({
 ```
 
 See the [docs](https://avlcodemonkey-industries.github.io/NillaComponents/) for every component's markup and attributes, and the
-[server contract](https://avlcodemonkey-industries.github.io/NillaComponents/docs/#server) for what PJax, Table, and Autocomplete
+[server contract](https://avlcodemonkey-industries.github.io/NillaComponents/#server) for what PJax, Table, and Autocomplete
 expect from the server.
 
 ### CSS
@@ -150,7 +150,7 @@ npm install     # install dev dependencies
 npm test        # run unit tests with coverage (node:test + jsdom)
 npm run lint    # ESLint and stylelint
 npm run js:fix  # fix lint issues that can be fixed automatically
-npm run docs    # serve the docs at http://localhost:8080/docs/
+npm run docs    # serve the docs at http://localhost:8080/
 ```
 
 ### Project layout
