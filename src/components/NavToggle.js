@@ -1,5 +1,6 @@
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import { readStorage, writeStorage } from '../utils/storage.js';
 
 /**
  * Enum for the attributes that hold a nav's state.
@@ -20,16 +21,10 @@ const State = Object.freeze({
  */
 class NavToggle extends BaseComponent {
     /**
-     * Whether the nav is collapsed on wide screens. Saved, so it stays collapsed across pages.
-     * @type {boolean}
-     */
-    #minimized = false;
-
-    /**
-     * Storage key for the collapsed state.
+     * Start of the storage key for a nav's collapsed state, which is saved so it stays collapsed across pages.
      * @type {string}
      */
-    #keyName = 'navToggle_minimized';
+    #keyPrefix = 'navToggle_minimized_';
 
     /**
      * Widths at or below this are narrow screens, where the nav is a drawer. Matches the breakpoint in nav-toggle.css.
@@ -43,14 +38,12 @@ class NavToggle extends BaseComponent {
     constructor() {
         super('nav-toggle');
 
-        // use localStorage to store state of menu and restore on load
-        this.#minimized = localStorage.getItem(this.#keyName) === 'true';
-
         for (const toggle of this.#toggles()) {
             toggle.addEventListener('click', this);
             const nav = this.#navFor(toggle);
             if (nav) {
-                nav.toggleAttribute(State.Minimized, this.#minimized && !this.#isNarrow());
+                const minimized = readStorage('localStorage', this.#keyPrefix + nav.id) === 'true';
+                nav.toggleAttribute(State.Minimized, minimized && !this.#isNarrow());
                 nav.addEventListener('click', event => this.#onNavClick(event, nav));
             }
         }
@@ -70,19 +63,14 @@ class NavToggle extends BaseComponent {
 
         if (this.#isNarrow()) {
             // collapsing doesn't apply to the drawer, so forget it
-            this.#minimized = false;
-            localStorage.removeItem(this.#keyName);
+            writeStorage('localStorage', this.#keyPrefix + nav.id, null);
             nav.removeAttribute(State.Minimized);
             nav.toggleAttribute(State.Open);
         } else {
-            this.#minimized = !this.#minimized;
-            if (this.#minimized) {
-                localStorage.setItem(this.#keyName, 'true');
-            } else {
-                localStorage.removeItem(this.#keyName);
-            }
+            const minimized = !nav.hasAttribute(State.Minimized);
+            writeStorage('localStorage', this.#keyPrefix + nav.id, minimized ? 'true' : null);
             nav.removeAttribute(State.Open);
-            nav.toggleAttribute(State.Minimized, this.#minimized);
+            nav.toggleAttribute(State.Minimized, minimized);
         }
         this.#updateExpanded();
     }

@@ -10,6 +10,7 @@ import filterArray from '../utils/filterArray.js';
 import TableElements from '../constants/TableElements.js';
 import TableSort from '../models/TableSort.js';
 import defineElement from '../utils/defineElement.js';
+import { readStorage, writeStorage } from '../utils/storage.js';
 import fetchJsonArray from '../utils/fetchJsonArray.js';
 
 /**
@@ -502,7 +503,7 @@ class Table extends BaseComponent {
      */
     #loadSetting(name) {
         // without data-key there's nothing to tell this table's settings from another table's, so nothing is saved
-        return this.#key ? sessionStorage.getItem(`${this.#key}_${name}`) : null;
+        return this.#key ? readStorage('sessionStorage', `${this.#key}_${name}`) : null;
     }
 
     /**
@@ -512,7 +513,7 @@ class Table extends BaseComponent {
      */
     #saveSetting(name, value) {
         if (this.#key) {
-            sessionStorage.setItem(`${this.#key}_${name}`, value.toString());
+            writeStorage('sessionStorage', `${this.#key}_${name}`, value.toString());
         }
     }
 

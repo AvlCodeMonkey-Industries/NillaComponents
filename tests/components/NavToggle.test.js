@@ -179,14 +179,14 @@ describe('NavToggle minimized logic and localStorage', () => {
 
     beforeEach(async () => {
         // Clear localStorage before each test
-        localStorage.removeItem('navToggle_minimized');
+        localStorage.removeItem('navToggle_minimized_targetDiv');
         document.body.innerHTML = navToggleHtml;
         await isRendered(getNavToggle);
     });
 
     it('reads minimized state from localStorage on load (desktop)', async () => {
         window.innerWidth = 1200;
-        localStorage.setItem('navToggle_minimized', 'true');
+        localStorage.setItem('navToggle_minimized_targetDiv', 'true');
         document.body.innerHTML = navToggleHtml;
         await isRendered(getNavToggle);
         const navToggle = getNavToggle();
@@ -202,7 +202,7 @@ describe('NavToggle minimized logic and localStorage', () => {
         const button = getToggleButton();
         button.click();
         await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized'), 'true', 'localStorage should be set to true after minimizing');
+        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), 'true', 'localStorage should be set to true after minimizing');
     });
 
     it('removes minimized state from localStorage when toggled again on desktop', async () => {
@@ -212,16 +212,16 @@ describe('NavToggle minimized logic and localStorage', () => {
         await tick();
         button.click(); // Second click should clear minimized
         await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized'), null, 'localStorage should be removed after restoring');
+        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), null, 'localStorage should be removed after restoring');
     });
 
     it('removes minimized state from localStorage when toggled on mobile', async () => {
         window.innerWidth = 500;
-        localStorage.setItem('navToggle_minimized', 'true');
+        localStorage.setItem('navToggle_minimized_targetDiv', 'true');
         const button = getToggleButton();
         button.click();
         await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized'), null, 'localStorage should be removed on mobile toggle');
+        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), null, 'localStorage should be removed on mobile toggle');
     });
 
     it('does not set minimized state in localStorage when toggling on mobile', async () => {
@@ -229,6 +229,73 @@ describe('NavToggle minimized logic and localStorage', () => {
         const button = getToggleButton();
         button.click();
         await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized'), null, 'localStorage should not be set on mobile');
+        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), null, 'localStorage should not be set on mobile');
+    });
+});
+
+describe('NavToggle with several navs', () => {
+    const html = `
+        <nilla-nav-toggle>
+            <button id="left" data-nav-toggle-target="left-nav">Left</button>
+            <button id="left-too" data-nav-toggle-target="left-nav">Left too</button>
+            <button id="right" data-nav-toggle-target="right-nav">Right</button>
+            <nav id="left-nav"></nav>
+            <nav id="right-nav"></nav>
+        </nilla-nav-toggle>
+    `;
+    const minimized = () => ['left-nav', 'right-nav'].map(x => document.getElementById(x).hasAttribute('data-minimized'));
+
+    beforeEach(async () => {
+        localStorage.clear();
+        window.innerWidth = 1200;
+        document.body.innerHTML = html;
+        await isRendered(getNavToggle);
+    });
+
+    it('should collapse and remember each nav on its own', async () => {
+        document.getElementById('left').click();
+        assert.deepStrictEqual(minimized(), [true, false]);
+        assert.strictEqual(localStorage.getItem('navToggle_minimized_left-nav'), 'true');
+        assert.strictEqual(localStorage.getItem('navToggle_minimized_right-nav'), null);
+
+        document.body.innerHTML = html;
+        await isRendered(getNavToggle);
+
+        assert.deepStrictEqual(minimized(), [true, false]);
+    });
+
+    it('should let any button for a nav undo another', () => {
+        document.getElementById('left').click();
+        document.getElementById('left-too').click();
+
+        assert.deepStrictEqual(minimized(), [false, false]);
+    });
+});
+
+describe('NavToggle with storage blocked', () => {
+    it('should still collapse and expand the nav', async () => {
+        // components could reach storage through the window or as a global, so block both
+        const targets = [window, globalThis];
+        const originals = targets.map(x => Object.getOwnPropertyDescriptor(x, 'localStorage'));
+        for (const target of targets) {
+            Object.defineProperty(target, 'localStorage', {
+                configurable: true,
+                get() {
+                    throw new Error('SecurityError');
+                },
+            });
+        }
+        try {
+            window.innerWidth = 1200;
+            document.body.innerHTML = '<nilla-nav-toggle><button data-nav-toggle-target="n">Toggle</button><nav id="n"></nav></nilla-nav-toggle>';
+            await isRendered(getNavToggle);
+
+            getToggleButton().click();
+            assert.ok(document.getElementById('n').hasAttribute('data-minimized'));
+            getToggleButton().click();
+            assert.ok(!document.getElementById('n').hasAttribute('data-minimized'));
+        } finally {
+            targets.forEach((x, i) => Object.defineProperty(x, 'localStorage', originals[i]));
+        }
     });
 });

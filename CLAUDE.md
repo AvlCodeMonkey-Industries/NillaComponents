@@ -31,6 +31,7 @@ come out LF. After editing with either, normalize the file to CRLF (read bytes, 
   `utils/isSameOrigin.js` and send `utils/ajaxHeaders.js`.
 - Show and hide with the `hidden` attribute, and signal state with ARIA (`aria-busy`) rather than classes. Don't put
   utility classes from any CSS framework in generated markup.
+- Use browser storage through `utils/storage.js`, since it can be blocked.
 - Register with `utils/defineElement.js`. Event names use `nilla:<component>-<action>` and live in `src/events/` as
   `Event` subclasses with a static `Name`.
 - Form helpers must work for plain HTML and for ASP.NET's checkbox + hidden `false` pairs (Rails puts the hidden first).

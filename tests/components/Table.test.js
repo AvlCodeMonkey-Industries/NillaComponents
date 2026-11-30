@@ -1304,3 +1304,30 @@ describe('nilla-table sort buttons', () => {
         assert.equal(header().getAttribute('aria-sort'), 'ascending');
     });
 });
+
+describe('nilla-table with storage blocked', () => {
+    it('should load, sort, and search without saving settings', async () => {
+        // components could reach storage through the window or as a global, so block both
+        const targets = [window, globalThis];
+        const originals = targets.map(x => Object.getOwnPropertyDescriptor(x, 'sessionStorage'));
+        for (const target of targets) {
+            Object.defineProperty(target, 'sessionStorage', {
+                configurable: true,
+                get() {
+                    throw new Error('SecurityError');
+                },
+            });
+        }
+        try {
+            global.fetch = async () => ({ ok: true, json: async () => [{ name: 'Fig' }, { name: 'Apple' }] });
+            document.body.innerHTML = tableHtml;
+            await isRendered(() => getRows().length === 2);
+
+            getTable().querySelector('th button').click();
+
+            assert.equal(getRows()[0].textContent.trim(), 'Apple');
+        } finally {
+            targets.forEach((x, i) => Object.defineProperty(x, 'sessionStorage', originals[i]));
+        }
+    });
+});
