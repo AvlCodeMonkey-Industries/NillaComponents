@@ -238,7 +238,8 @@ const formatDate = function(dateObj, mask) {
 
     // Apply formatting rules
     mask = mask.replaceAll(token, function($0) {
-        return formatFlags[$0](dateObj, defaultI18n);
+        // the only matches without a formatter are quoted text, which is printed without its quotes
+        return Object.hasOwn(formatFlags, $0) ? formatFlags[$0](dateObj, defaultI18n) : $0.slice(1, -1);
     });
 
     // Inline literal values back into the formatted value

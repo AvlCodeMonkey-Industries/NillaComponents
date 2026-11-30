@@ -129,3 +129,17 @@ describe('formatDate', () => {
         assert.strictEqual(formatDate(date, 'YYYY-MM-DD hh:mm:ss A'), expected);
     });
 });
+
+describe('formatDate quoted text', () => {
+    const date = new Date(2026, 2, 4, 15, 6);
+
+    it('should print quoted text as written, without the quotes', () => {
+        assert.strictEqual(formatDate(date, 'D MMM "at" H:mm'), '4 Mar at 15:06');
+        assert.strictEqual(formatDate(date, ''Day' D'), 'Day 4');
+    });
+
+    it('should not read tokens inside quoted text', () => {
+        assert.strictEqual(formatDate(date, '"MM DD" MM'), 'MM DD 03');
+        assert.strictEqual(formatDate(date, '"" D'), ' 4');
+    });
+});
