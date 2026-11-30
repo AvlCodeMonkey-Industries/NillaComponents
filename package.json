@@ -91,7 +91,7 @@
         "docs:vendor": "node scripts/vendor-docs.mjs"
     },
     "dependencies": {
-        "dompurify": "^3.4.18"
+        "dompurify": "^3.5.0"
     },
     "peerDependencies": {
         "sortablejs": "^1.15.0"
