@@ -2,6 +2,7 @@ import defineElement from '../utils/defineElement.js';
 
 /**
  * Web component for sharing content using the Web Share API.
+ * In browsers without it, the link works as an ordinary link.
  */
 class Share extends HTMLElement {
     constructor() {
@@ -18,18 +19,19 @@ class Share extends HTMLElement {
      * @param {MouseEvent} event Click event from the link.
      */
     async handleEvent(event) {
-        event.preventDefault();
-
         const link = this.querySelector('a');
-        if (link && navigator.share) {
-            const url = link.href || '';
-            const text = link.title || link.getAttribute('alt') || link.textContent?.trim() || '';
+        if (!(link && navigator.share)) {
+            return;
+        }
 
-            try {
-                await navigator.share({ text, url, title: text });
-            } catch {
-                // do nothing if share fails (e.g., user cancelled)
-            }
+        event.preventDefault();
+        const url = link.href || '';
+        const text = link.title || link.getAttribute('alt') || link.textContent?.trim() || '';
+
+        try {
+            await navigator.share({ text, url, title: text });
+        } catch {
+            // do nothing if share fails (e.g., user cancelled)
         }
     }
 }
