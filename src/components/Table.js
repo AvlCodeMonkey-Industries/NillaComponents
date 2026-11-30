@@ -230,11 +230,21 @@ class Table extends BaseComponent {
     }
 
     /**
-     * Add event handlers for table sorting functionality.
+     * Add event handlers for table sorting functionality. Each sortable header's content goes in a button, so it can be
+     * reached and pressed with the keyboard. A header that already has a button keeps it, and one with another control is
+     * left alone, since a button can't contain controls.
      */
     #setupSorting() {
-        const headers = this.querySelectorAll('th[data-property]');
+        const headers = /** @type {HTMLElement[]} */ ([...this.querySelectorAll('th[data-property]')]);
         for (const th of headers) {
+            if (!th.querySelector('a[href], button, input, select, textarea, label, details, [tabindex]')) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute(`data-table-${TableElements.SortButton}`, '');
+                button.append(...th.childNodes);
+                th.append(button);
+            }
+            // clicks on the button, including from the keyboard, bubble to the header
             th.addEventListener('click', () => this.#onSortClick(th));
         }
     }
@@ -462,28 +472,25 @@ class Table extends BaseComponent {
     #updateSortHeaders() {
         const sortAscTemplate = this.getElement(TableElements.SortAscTemplate);
         const sortDescTemplate = this.getElement(TableElements.SortDescTemplate);
-        if (!(sortAscTemplate && sortDescTemplate)) {
-            return;
-        }
-
-        const headers = this.querySelectorAll('th[data-property]');
+        const headers = /** @type {HTMLElement[]} */ ([...this.querySelectorAll('th[data-property]')]);
         for (const th of headers) {
             const { property } = th.dataset;
             const sortOrder = this.#sortOrder(property);
             const sortAsc = th.querySelector(`[data-table-${TableElements.SortAsc}]`);
             const sortDesc = th.querySelector(`[data-table-${TableElements.SortDesc}]`);
 
-            // make sure the TH has the correct sort icon
+            // make sure the TH has the correct sort icon, inside its button when it has one
+            const holder = th.querySelector('button') ?? th;
             if (sortOrder === SortDirection.Asc) {
                 sortDesc?.remove();
-                if (!sortAsc) {
-                    th.insertAdjacentHTML('beforeend', sortAscTemplate.innerHTML);
+                if (!sortAsc && sortAscTemplate) {
+                    holder.insertAdjacentHTML('beforeend', sortAscTemplate.innerHTML);
                 }
                 th.setAttribute('aria-sort', 'ascending');
             } else if (sortOrder === SortDirection.Desc) {
                 sortAsc?.remove();
-                if (!sortDesc) {
-                    th.insertAdjacentHTML('beforeend', sortDescTemplate.innerHTML);
+                if (!sortDesc && sortDescTemplate) {
+                    holder.insertAdjacentHTML('beforeend', sortDescTemplate.innerHTML);
                 }
                 th.setAttribute('aria-sort', 'descending');
             } else {

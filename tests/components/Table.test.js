@@ -1250,3 +1250,76 @@ describe('nilla-table', () => {
         AbortSignal.timeout = originalTimeout;
     });
 });
+
+describe('nilla-table sort buttons', () => {
+    /**
+     * Builds a table with the given header cells.
+     * @param {string} headers Header cells.
+     * @param {string} [templates] Sort icon templates.
+     */
+    async function render(headers, templates = `<template data-table-sort-asc-template><span data-table-sort-asc>▲</span></template>
+        <template data-table-sort-desc-template><span data-table-sort-desc>▼</span></template>`) {
+        sessionStorage.clear();
+        global.fetch = async () => ({ ok: true, json: async () => [{ name: 'Fig' }] });
+        document.body.innerHTML = `<nilla-table data-src-url="/api/test">
+            <table><thead><tr>${headers}</tr></thead><tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+            ${templates}
+        </nilla-table>`;
+        await isRendered(() => document.querySelector('nilla-table tbody td'));
+    }
+
+    const header = () => document.querySelector('th');
+
+    it('should put the content of a sortable header in a button', async () => {
+        await render('<th data-property="name"><em>Full</em> name</th><th>Actions</th>');
+
+        const button = header().firstElementChild;
+        assert.equal(header().children.length, 1);
+        assert.equal(button.tagName, 'BUTTON');
+        assert.equal(button.type, 'button');
+        assert.ok(button.hasAttribute('data-table-sort-button'));
+        assert.equal(button.innerHTML, '<em>Full</em> name');
+        assert.equal(document.querySelectorAll('th button').length, 1, 'only sortable headers get one');
+    });
+
+    it('should sort once per button click, with the icon inside the button', async () => {
+        await render('<th data-property="name">Name</th>');
+
+        header().querySelector('button').click();
+
+        assert.equal(header().getAttribute('aria-sort'), 'ascending');
+        assert.ok(header().querySelector('button > [data-table-sort-asc]'));
+
+        header().querySelector('button').click();
+
+        assert.equal(header().getAttribute('aria-sort'), 'descending');
+        assert.equal(header().querySelectorAll('[data-table-sort-asc], [data-table-sort-desc]').length, 1);
+        assert.ok(header().querySelector('button > [data-table-sort-desc]'));
+    });
+
+    it('should use a button the header already has', async () => {
+        await render('<th data-property="name"><button type="button" id="own">Name</button></th>');
+
+        header().querySelector('button').click();
+
+        assert.equal(document.querySelectorAll('th button').length, 1);
+        assert.ok(!document.getElementById('own').hasAttribute('data-table-sort-button'));
+        assert.ok(document.querySelector('#own > [data-table-sort-asc]'));
+    });
+
+    it('should leave a header with another control as it is', async () => {
+        await render('<th data-property="name">Name <a href="#help">help</a></th>');
+
+        assert.equal(header().querySelector('button'), null);
+        header().click();
+        assert.equal(header().getAttribute('aria-sort'), 'ascending');
+    });
+
+    it('should set aria-sort when there are no icon templates', async () => {
+        await render('<th data-property="name">Name</th>', '');
+
+        header().querySelector('button').click();
+
+        assert.equal(header().getAttribute('aria-sort'), 'ascending');
+    });
+});

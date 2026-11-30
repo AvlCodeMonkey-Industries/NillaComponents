@@ -21,6 +21,7 @@ const TableElements = Object.freeze({
     SortDescTemplate: 'sort-desc-template',
     SortAsc: 'sort-asc',
     SortDesc: 'sort-desc',
+    SortButton: 'sort-button',
     Status: 'status',
     MaxResults: 'max-results',
 });

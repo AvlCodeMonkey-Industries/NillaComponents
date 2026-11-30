@@ -30,6 +30,20 @@ nilla-table {
             vertical-align: middle;
             fill: currentcolor;
         }
+
+        /* looks like the header's text. the type selector keeps a page's button styles out */
+        & > button[data-table-sort-button][type='button'] {
+            all: unset;
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            cursor: pointer;
+
+            &:focus-visible {
+                outline: 2px solid var(--nilla-primary);
+                outline-offset: 2px;
+            }
+        }
     }
 
     & [data-table-status] td {
