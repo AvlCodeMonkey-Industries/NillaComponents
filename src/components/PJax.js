@@ -735,7 +735,6 @@ class PJax extends BaseComponent {
      */
     #showLoadingIndicator() {
         const indicator = this.getElement(Elements.LoadingIndicator);
-        indicator?.classList.add('pjax-request');
         indicator?.setAttribute('aria-busy', 'true');
         this.getElement(Elements.Target)?.setAttribute('aria-busy', 'true');
     }
@@ -745,7 +744,6 @@ class PJax extends BaseComponent {
      */
     #hideLoadingIndicator() {
         const indicator = this.getElement(Elements.LoadingIndicator);
-        indicator?.classList.remove('pjax-request');
         indicator?.removeAttribute('aria-busy');
         this.getElement(Elements.Target)?.removeAttribute('aria-busy');
     }

@@ -143,6 +143,11 @@ class HtmlEditor extends BaseComponent {
     };
 
     /**
+     * Whether the editor marked its fields invalid for being too long, so it only removes marks it added.
+     */
+    #markedTooLong = false;
+
+    /**
      * Initialize the component.
      */
     constructor() {
@@ -178,6 +183,8 @@ class HtmlEditor extends BaseComponent {
             },
         });
 
+        // again now that there's an editable area to mark
+        this.#updateCounter();
         this.#addDeleteTableText();
 
         this.#pasteConfirmation = this.getElement(Elements.Paste)?.closest('nilla-confirm');
@@ -212,19 +219,44 @@ class HtmlEditor extends BaseComponent {
      * Show how much of the textarea's maximum length is used. Counts the HTML, since that's what gets validated.
      */
     #updateCounter() {
-        const counter = this.getElement(Elements.Counter);
         const max = this.#textarea.maxLength;
-        if (!counter || max < 0) {
+        if (max < 0) {
             return;
         }
 
         const count = this.#textarea.value.length;
         const over = Math.max(count - max, 0);
+        this.#markTooLong(over > 0);
+
+        const counter = this.getElement(Elements.Counter);
+        if (!counter) {
+            return;
+        }
         this.getElement(Elements.Count).textContent = count.toLocaleString();
         this.getElement(Elements.Max).textContent = max.toLocaleString();
         this.getElement(Elements.Over).textContent = over ? renderTemplate(counter.dataset.overText, { count: over.toLocaleString() }) : '';
-        counter.classList.toggle('is-over', over > 0);
-        counter.classList.toggle('is-warning', !over && count >= max * WarningThreshold);
+        counter.toggleAttribute('data-over', over > 0);
+        counter.toggleAttribute('data-warning', !over && count >= max * WarningThreshold);
+    }
+
+    /**
+     * Tell assistive technology whether the content is too long, on the textarea and on the editable area people type in.
+     * @param {boolean} tooLong True when over the maximum length.
+     */
+    #markTooLong(tooLong) {
+        if (!(tooLong || this.#markedTooLong)) {
+            return;
+        }
+
+        const editor = this.#textarea.previousElementSibling?.querySelector('.wysi-editor');
+        for (const field of [this.#textarea, editor]) {
+            if (tooLong) {
+                field?.setAttribute('aria-invalid', 'true');
+            } else {
+                field?.removeAttribute('aria-invalid');
+            }
+        }
+        this.#markedTooLong = tooLong;
     }
 
     /**

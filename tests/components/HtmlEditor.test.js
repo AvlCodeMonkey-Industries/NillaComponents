@@ -204,15 +204,15 @@ describe('HtmlEditor counter', () => {
         assert.strictEqual(text('[data-html-count]'), '12');
         assert.strictEqual(text('[data-html-max]'), '20');
         assert.strictEqual(text('[data-html-over]'), '');
-        assert.ok(!getCounter().classList.contains('is-warning'));
+        assert.ok(!getCounter().hasAttribute('data-warning'));
     });
 
     it('warns when close to the maximum', async () => {
         document.body.innerHTML = htmlWithCounter('<p>Hello you!!</p>');
         await isRendered(getComponent);
 
-        assert.ok(getCounter().classList.contains('is-warning'));
-        assert.ok(!getCounter().classList.contains('is-over'));
+        assert.ok(getCounter().hasAttribute('data-warning'));
+        assert.ok(!getCounter().hasAttribute('data-over'));
     });
 
     it('shows how many characters are over the maximum', async () => {
@@ -220,8 +220,8 @@ describe('HtmlEditor counter', () => {
         await isRendered(getComponent);
 
         assert.strictEqual(text('[data-html-over]'), '4 over');
-        assert.ok(getCounter().classList.contains('is-over'));
-        assert.ok(!getCounter().classList.contains('is-warning'));
+        assert.ok(getCounter().hasAttribute('data-over'));
+        assert.ok(!getCounter().hasAttribute('data-warning'));
     });
 
     it('updates when the editor changes', async () => {
@@ -241,6 +241,40 @@ describe('HtmlEditor counter', () => {
         await isRendered(getComponent);
 
         assert.strictEqual(text('[data-html-max]'), '');
+    });
+});
+
+describe('HtmlEditor length limit', () => {
+    /**
+     * Gets the aria-invalid values of the textarea and the editable area.
+     * @returns {Array<string|null>} Values.
+     */
+    const invalid = () => [getTextarea(), getEditor()].map(x => x.getAttribute('aria-invalid'));
+
+    it('should mark the textarea and editor invalid only while over the limit', async () => {
+        document.body.innerHTML = htmlWithCounter('<p>Hello there world</p>');
+        await isRendered(getComponent);
+        assert.deepStrictEqual(invalid(), ['true', 'true']);
+
+        getEditor().innerHTML = '<p>Hi</p>';
+        getEditor().dispatchEvent(new window.Event('input', { bubbles: true }));
+        await waitForDebounce();
+
+        assert.deepStrictEqual(invalid(), [null, null]);
+    });
+
+    it('should mark them invalid when there is no counter', async () => {
+        document.body.innerHTML = '<nilla-html-editor><textarea data-html-input maxlength="5"><p>Too long</p></textarea></nilla-html-editor>';
+        await isRendered(getComponent);
+
+        assert.deepStrictEqual(invalid(), ['true', 'true']);
+    });
+
+    it('should leave a server\'s aria-invalid alone while within the limit', async () => {
+        document.body.innerHTML = htmlWithCounter('<p>Hi</p>').replace('data-html-input', 'data-html-input aria-invalid="true"');
+        await isRendered(getComponent);
+
+        assert.strictEqual(getTextarea().getAttribute('aria-invalid'), 'true');
     });
 });
 

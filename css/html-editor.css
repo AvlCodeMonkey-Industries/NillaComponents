@@ -26,11 +26,11 @@ nilla-html-editor {
         font-size: .875em;
         text-align: end;
 
-        &.is-warning {
+        &[data-warning] {
             color: var(--nilla-warning);
         }
 
-        &.is-over {
+        &[data-over] {
             color: var(--nilla-error);
             font-weight: bold;
         }

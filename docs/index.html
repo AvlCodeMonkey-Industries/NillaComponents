@@ -612,7 +612,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-html-input</code></td><td>The textarea to enhance.</td></tr>
-                        <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>.is-warning</code> at 90% of <code>maxlength</code> and <code>.is-over</code> past it.</td></tr>
+                        <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>data-warning</code> at 90% of <code>maxlength</code> and <code>data-over</code> past it. Past it, the textarea and editor also get <code>aria-invalid="true"</code>, with or without a counter.</td></tr>
                         <tr><td><code>data-labels</code></td><td>JSON of toolbar label translations.</td></tr>
                         <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the confirm dialog on a <code>[data-html-delete-table]</code> button inside a <code>nilla-confirm</code>.</td></tr>
                     </tbody>

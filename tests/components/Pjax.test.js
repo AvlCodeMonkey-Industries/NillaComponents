@@ -352,7 +352,7 @@ describe('nilla-pjax', () => {
         const originalFetch = global.fetch;
         global.fetch = async () => {
             // Assert loading indicator is shown during fetch
-            assert.ok(indicator.classList.contains('pjax-request'), 'Loading indicator should be visible during fetch');
+            assert.equal(indicator.getAttribute('aria-busy'), 'true', 'Loading indicator should be visible during fetch');
             assert.equal(indicator.getAttribute('aria-busy'), 'true', 'Loading indicator should be marked busy during fetch');
             return new Response('<span>Clicked Content</span>', {
                 status: 200,
@@ -383,7 +383,7 @@ describe('nilla-pjax', () => {
             'Target content should be updated after link click',
         );
         assert.strictEqual(document.title, 'Clicked Title', 'Document title should be updated after link click');
-        assert.ok(!indicator.classList.contains('pjax-request'), 'Loading indicator should be hidden after fetch');
+        assert.equal(indicator.getAttribute('aria-busy'), null, 'Loading indicator should be hidden after fetch');
         assert.ok(!indicator.hasAttribute('aria-busy'), 'Loading indicator should not be busy after fetch');
         assert.ok(pushStateCalled, 'pushState should be called after navigation');
         assert.ok(pushStateArgs && typeof pushStateArgs.state === 'object', 'pushState should be called with a state object');
@@ -724,7 +724,7 @@ describe('nilla-pjax', () => {
         // Arrange: mock fetch to throw an error
         const originalFetch = global.fetch;
         global.fetch = async () => {
-            assert.ok(indicator.classList.contains('pjax-request'), 'Loading indicator should be visible during fetch');
+            assert.equal(indicator.getAttribute('aria-busy'), 'true', 'Loading indicator should be visible during fetch');
             throw new Error('Simulated fetch error');
         };
         const link = document.getElementById('test-link');
@@ -747,7 +747,7 @@ describe('nilla-pjax', () => {
 
         // Assert: info dialog should be shown and loading indicator hidden
         assert.ok(showCalled, 'Info dialog show should be called on fetch error');
-        assert.ok(!indicator.classList.contains('pjax-request'), 'Loading indicator should be hidden after fetch error');
+        assert.equal(indicator.getAttribute('aria-busy'), null, 'Loading indicator should be hidden after fetch error');
 
         global.fetch = originalFetch;
     });
@@ -760,7 +760,7 @@ describe('nilla-pjax', () => {
         // Patch fetch to simulate a form submission response
         const originalFetch = global.fetch;
         global.fetch = async () => {
-            assert.ok(indicator.classList.contains('pjax-request'), 'Loading indicator should be visible during fetch');
+            assert.equal(indicator.getAttribute('aria-busy'), 'true', 'Loading indicator should be visible during fetch');
             return new Response('<span>Form Submitted Content</span>', {
                 status: 200,
                 headers: { 'Content-Type': 'text/html', 'x-pjax-title': 'Form Title', 'x-pjax-description': 'Form Description' },
@@ -790,7 +790,7 @@ describe('nilla-pjax', () => {
             'Target content should be updated after form submit',
         );
         assert.strictEqual(document.title, 'Form Title', 'Document title should be updated after form submit');
-        assert.ok(!indicator.classList.contains('pjax-request'), 'Loading indicator should be hidden after fetch');
+        assert.equal(indicator.getAttribute('aria-busy'), null, 'Loading indicator should be hidden after fetch');
         assert.ok(pushStateCalled, 'pushState should be called after form navigation');
         assert.ok(pushStateArgs && typeof pushStateArgs.state === 'object', 'pushState should be called with a state object');
         assert.ok(pushStateArgs.url.includes('/form'), 'pushState should be called with the correct URL');

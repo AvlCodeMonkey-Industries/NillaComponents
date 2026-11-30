@@ -1,6 +1,5 @@
 /*
  * nilla-pjax: while a page loads, [data-pjax-loading-indicator] and [data-pjax-target] get aria-busy="true".
- * Indicator also gets the .pjax-request class, kept for older styles.
  * Default indicator is a thin progress bar along the top of the window.
  */
 nilla-pjax {
