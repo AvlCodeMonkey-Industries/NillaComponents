@@ -193,3 +193,43 @@ describe('CopyToClipboard', () => {
         assert.strictEqual(calledWith, 'first value', 'Should copy value from the first data-copy-content element');
     });
 });
+
+describe('CopyToClipboard status', () => {
+    const status = () => document.querySelector('[data-copy-status]');
+
+    beforeEach(() => {
+        document.body.innerHTML = `<nilla-copy-to-clipboard>
+            <input data-copy-content value="text"><button data-copy-button>Copy</button><span data-copy-status hidden>Copied</span>
+        </nilla-copy-to-clipboard>`;
+    });
+
+    it('should show and read out the status for a while after copying', async (t) => {
+        global.navigator.clipboard = { writeText: async () => {
+        } };
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+
+        getCopyButton().click();
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(status().hidden, false);
+
+        t.mock.timers.tick(100);
+        assert.strictEqual(document.querySelector('body > [role="status"]').textContent, 'Copied');
+
+        t.mock.timers.tick(3000);
+        assert.strictEqual(status().hidden, true);
+    });
+
+    it('should not show the status when copying fails', async () => {
+        global.navigator.clipboard = {
+            writeText: async () => {
+                throw new Error('denied');
+            },
+        };
+
+        getCopyButton().click();
+        await tick();
+
+        assert.strictEqual(status().hidden, true);
+    });
+});

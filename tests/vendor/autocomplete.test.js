@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import autocomplete from '../../src/vendor/autocomplete.js';
+import isRendered from '../testUtils/isRendered.js';
 import setupDom from '../testUtils/setupDom.js';
 import tick from '../testUtils/tick.js';
 
@@ -384,5 +385,40 @@ describe('autocomplete', () => {
         ac1.destroy();
         ac2.destroy();
         input2.remove();
+    });
+});
+
+describe('autocomplete accessibility', () => {
+    it('should only point at an option that exists', async () => {
+        const input = document.createElement('input');
+        document.body.append(input);
+        const ac = autocomplete({ input, fetch: (text, cb) => cb([{ label: 'foo' }]) });
+        assert.equal(input.hasAttribute('aria-activedescendant'), false);
+        assert.equal(input.hasAttribute('aria-owns'), false);
+
+        input.value = 'fo';
+        input.dispatchEvent(new global.window.Event('input'));
+        await tick();
+        assert.ok(document.getElementById(input.getAttribute('aria-activedescendant')));
+
+        input.dispatchEvent(new global.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        assert.equal(input.hasAttribute('aria-activedescendant'), false);
+        ac.destroy();
+        input.remove();
+    });
+
+    it('should read out that nothing matches', async () => {
+        const input = document.createElement('input');
+        document.body.append(input);
+        const ac = autocomplete({ input, emptyMsg: 'Nothing matches', fetch: (text, cb) => cb([]) });
+
+        input.value = 'zz';
+        input.dispatchEvent(new global.window.Event('input'));
+        await isRendered(() => document.querySelector('[role="status"]')?.textContent === 'Nothing matches');
+
+        assert.equal(document.querySelector('.autocomplete .empty').getAttribute('aria-disabled'), 'true');
+        assert.equal(input.hasAttribute('aria-activedescendant'), false);
+        ac.destroy();
+        input.remove();
     });
 });

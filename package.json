@@ -82,6 +82,7 @@
     "scripts": {
         "test": "node --test --experimental-test-coverage --test-reporter spec \"tests/**/*.test.js\"",
         "test:ci": "node --test --experimental-test-coverage --test-reporter junit --test-reporter-destination test-results.xml \"tests/**/*.test.js\"",
+        "test:browser": "node --test --test-timeout 180000 \"tests/browser/*.spec.js\"",
         "js:lint": "eslint .",
         "js:fix": "eslint --fix .",
         "css:lint": "stylelint \"css/**/*.css\" \"docs/**/*.css\"",
@@ -104,10 +105,12 @@
     "devDependencies": {
         "@eslint/js": "10.0.1",
         "@stylistic/eslint-plugin": "6.0.1",
+        "axe-core": "4.14.1",
         "eslint": "10.15.0",
         "eslint-plugin-jsdoc": "65.5.3",
         "globals": "17.14.0",
         "jsdom": "31.0.1",
+        "puppeteer-core": "25.19.0",
         "sortablejs": "1.15.7",
         "stylelint": "18.1.0",
         "stylelint-config-standard": "41.1.0"

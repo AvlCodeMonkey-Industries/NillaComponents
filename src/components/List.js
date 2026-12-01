@@ -32,7 +32,8 @@ let sortableLibrary;
 
 /**
  * Component to manage a list of items that can be added, deleted, and reordered.
- * Reordering needs SortableJS registered with `List.useSortable(Sortable)` and a `[data-list-drag-handle]` in each item.
+ * Items with a `[data-list-drag-handle]` are reordered with the arrow keys on it. Dragging also needs SortableJS, registered
+ * with `List.useSortable(Sortable)`.
  */
 class List extends BaseComponent {
     /**
@@ -89,13 +90,58 @@ class List extends BaseComponent {
                     /** @type {HTMLElement} */
                     const item = event.target.closest(`[data-list-${Elements.Item}]`);
                     if (item) {
+                        this.#moveFocusFrom(item);
                         item.remove();
                         this.#renderEmptyMessage();
                         notifyChange(this);
                     }
                 }
             });
+            container.addEventListener('keydown', event => this.#onHandleKey(event));
         }
+    }
+
+    /**
+     * Moves focus out of an item that's about to be removed, so keyboard users don't lose their place: to the remove button
+     * of the next item, or the one before, or else to the add button.
+     * @param {HTMLElement} item Item that will be removed.
+     */
+    #moveFocusFrom(item) {
+        if (item.contains(document.activeElement)) {
+            const neighbor = item.nextElementSibling ?? item.previousElementSibling;
+            const target = neighbor?.querySelector(`[data-list-${Elements.RemoveButton}]`) ?? this.getElement(Elements.AddButton);
+            /** @type {HTMLElement|null|undefined} */ (target)?.focus();
+        }
+    }
+
+    /**
+     * Moves an item up or down when an arrow key is pressed on its drag handle.
+     * @param {KeyboardEvent} event Key down event.
+     */
+    #onHandleKey(event) {
+        const handle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (event.target).closest(`[data-list-${Elements.DragHandle}]`));
+        const item = handle?.closest(`[data-list-${Elements.Item}]`);
+        if (item?.parentElement !== event.currentTarget || !['ArrowUp', 'ArrowDown'].includes(event.key)) {
+            return;
+        }
+
+        event.preventDefault();
+        const up = event.key === 'ArrowUp';
+        const neighbor = up ? item.previousElementSibling : item.nextElementSibling;
+        if (neighbor) {
+            neighbor[up ? 'before' : 'after'](item);
+            // moving an element takes focus off it
+            handle.focus();
+            this.#reordered();
+        }
+    }
+
+    /**
+     * Tells the page that the items are in a new order.
+     */
+    #reordered() {
+        this.dispatchEvent(new ListReorderEvent());
+        notifyChange(this);
     }
 
     /**
@@ -128,8 +174,7 @@ class List extends BaseComponent {
             draggable: `[data-list-${Elements.Item}]`,
             onEnd: () => {
                 this.#renderEmptyMessage();
-                this.dispatchEvent(new ListReorderEvent());
-                notifyChange(this);
+                this.#reordered();
             },
         });
     }

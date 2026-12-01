@@ -468,10 +468,31 @@ export function handleTableMenuClick(event) {
 }
 
 /**
+ * Close an editor's table menu when Escape is pressed anywhere in the editor.
+ * @param {KeyboardEvent} event Key down event.
+ */
+function closeMenuFrom(event) {
+    const wrapper = event.target.closest?.('.wysi-wrapper')?.querySelector('.wysi-table');
+    const menu = wrapper?.querySelector('.wysi-table-menu');
+    if (menu && !menu.hidden) {
+        event.preventDefault();
+        // hiding the menu would lose focus that's in it
+        if (menu.contains(document.activeElement)) {
+            wrapper.querySelector('.wysi-table-toggle').focus();
+        }
+        setMenuOpen(wrapper, false);
+    }
+}
+
+/**
  * Keep the selection when menu buttons are pressed, and handle the Enter and Escape keys in the menu.
  * @param {Event} event Mouse down or key down event.
  */
 export function handleTableMenuInput(event) {
+    if (event.key === 'Escape') {
+        closeMenuFrom(event);
+        return;
+    }
     const wrapper = event.target.closest?.('.wysi-table');
     if (!wrapper) {
         return;
@@ -480,8 +501,6 @@ export function handleTableMenuInput(event) {
         if (event.target.closest('button')) {
             event.preventDefault();
         }
-    } else if (event.key === 'Escape') {
-        setMenuOpen(wrapper, false);
     } else if (event.key === 'Enter' && event.target.matches('input')) {
         event.preventDefault();
         runMenuAction(wrapper, 'insert');

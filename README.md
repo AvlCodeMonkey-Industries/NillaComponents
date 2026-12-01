@@ -155,6 +155,7 @@ Requires Node 22 or newer.
 npm install     # install dev dependencies
 npm test        # run unit tests with coverage (node:test + jsdom)
 npm run lint    # ESLint and stylelint
+npm run test:browser  # use the docs site in Chrome, and scan it for accessibility problems
 npm run js:fix  # fix lint issues that can be fixed automatically
 npm run docs    # serve the docs at http://localhost:8080/
 ```

@@ -1,5 +1,6 @@
 import escape from '../utils/escape.js';
 import BaseComponent from './BaseComponent.js';
+import randomId from '../utils/randomId.js';
 import registerTabTrap from '../utils/registerTabTrap.js';
 
 /**
@@ -121,9 +122,10 @@ class BaseDialog extends BaseComponent {
      * @returns {string} HTML for the dialog.
      */
     #makeDialogHtml(content, ok, cancel) {
-        return `<dialog data-nilla-dialog>
+        const id = `nilla-dialog-${randomId()}`;
+        return `<dialog data-nilla-dialog aria-labelledby="${id}">
             <article>
-                <p>${escape(content ?? '')}</p>
+                <p id="${id}">${escape(content ?? '')}</p>
                 <form method="dialog">
                     <footer data-dialog-footer>${this.#makeDialogButtons(ok, cancel)}</footer>
                 </form>

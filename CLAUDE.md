@@ -6,6 +6,7 @@ and by anyone else. Plain ES modules with JSDoc types, no build step for consume
 ## Commands
 
 - `npm test`: node:test + jsdom, with coverage. `npm run lint`: ESLint + stylelint. Both must pass before you finish.
+- `npm run test:browser`: uses the docs site in Chrome and scans it with axe. Run it after changing CSS, focus, popovers, or markup.
 - `npm run docs`: serves the docs at http://localhost:8080/, with `src/` and `css/` beside them as on the published site.
 - `gh actions-lock`: run after any change to `.github/workflows/*.yml`, then `gh actions-lock --verify`.
 

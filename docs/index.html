@@ -26,7 +26,7 @@
 </head>
 <body>
     <header>
-        <nav class="container">
+        <nav class="container" aria-label="Site">
             <ul>
                 <li>
                     <a href="#top" class="brand">
@@ -294,7 +294,7 @@ nilla-alert {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-alert-dismiss</code></td><td>On a button inside: hides the alert (sets <code>hidden</code>) when clicked.</td></tr>
+                        <tr><td><code>data-alert-dismiss</code></td><td>On a button inside: hides the alert (sets <code>hidden</code>) when clicked. Focus on the button is lost, so if the alert comes after something the user was doing, move focus there.</td></tr>
                         <tr><td><code>data-variant</code></td><td>CSS only: <code>success</code>, <code>error</code>, or <code>warning</code> changes the accent color.</td></tr>
                     </tbody>
                 </table>
@@ -328,7 +328,7 @@ nilla-alert {
                     <h2>Confirm dialog</h2>
                     <p><code>&lt;nilla-confirm&gt;</code> asks before a link or button inside it does its normal thing.</p>
                 </hgroup>
-                <p>When the user picks OK, the link or button is clicked again, so links navigate and submit buttons submit as usual. That second click is a plain one, without any modifier keys held for the first. Cancel gets focus, since it's the safe choice. Links and buttons added inside later are covered too, and the question comes before any other listener gets the click.</p>
+                <p>When the user picks OK, the link or button is clicked again, so links navigate and submit buttons submit as usual. That second click is a plain one, without any modifier keys held for the first. The question is the dialog's accessible name. Cancel gets focus, since it's the safe choice. Links and buttons added inside later are covered too, and the question comes before any other listener gets the click.</p>
                 <figure data-demo>
                     <template>
                         <form data-demo-form>
@@ -419,7 +419,7 @@ nilla-alert {
                         <tr><td><code>data-max-results</code></td><td>Most rows to show, as a whole number. Without it, all of them. The limit applies after searching and before sorting, so it keeps the first matches in the order the server sent them. <code>[data-table-max-results]</code> is shown when the server returns more rows than this.</td></tr>
                         <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click. A sorted heading gets <code>aria-sort</code>, and the CSS draws an arrow from it; restyle it with <code>th[aria-sort] &gt; button::after</code>.</td></tr>
                         <tr><td><code>data-table-search</code>, <code>-per-page</code>, <code>-first-page</code>, <code>-previous-page</code>, <code>-next-page</code>, <code>-last-page</code>, <code>-retry</code></td><td>Controls.</td></tr>
-                        <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts.</td></tr>
+                        <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts. Put them in an element of their own: its text is read out to screen reader users after they search, change pages, or reload.</td></tr>
                         <tr><td><code>data-table-loading</code>, <code>-empty</code>, <code>-error</code>, <code>-status</code></td><td>Shown and hidden with the <code>hidden</code> attribute as the state changes.</td></tr>
                     </tbody>
                 </table>
@@ -646,7 +646,7 @@ nilla-alert {
             <section id="list">
                 <hgroup>
                     <h2>List</h2>
-                    <p><code>&lt;nilla-list&gt;</code> adds items from a template, removes them, and reorders them by drag handle. Each of these fires <code>input</code> and <code>change</code> on the element, so form listeners notice.</p>
+                    <p><code>&lt;nilla-list&gt;</code> adds items from a template, removes them, and reorders them by dragging or with the arrow keys. Each of these fires <code>input</code> and <code>change</code> on the element, so form listeners notice.</p>
                 </hgroup>
                 <figure data-demo>
                     <template>
@@ -669,16 +669,16 @@ nilla-alert {
                     <tbody>
                         <tr><td><code>data-index-placeholder</code></td><td>Text in the template replaced with a unique ID for each new item, for unique field names.</td></tr>
                         <tr><td><code>data-list-template</code>, <code>-container</code>, <code>-item</code>, <code>-add-button</code>, <code>-remove-button</code>, <code>-empty-message</code></td><td>Parts of the list.</td></tr>
-                        <tr><td><code>data-list-drag-handle</code></td><td>Turns on reordering, when SortableJS is registered. A <code>nilla:list-reorder</code> event fires after each move.</td></tr>
+                        <tr><td><code>data-list-drag-handle</code></td><td>Reorders its item: up and down arrow keys move it, and dragging does too when SortableJS is registered. Use a button, so it can be focused. A <code>nilla:list-reorder</code> event fires after each move.</td></tr>
                     </tbody>
                 </table>
-                <pre><code>// reordering needs SortableJS: npm install sortablejs
+                <pre><code>// dragging needs SortableJS: npm install sortablejs
 import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                 <p>To supply your own copy of SortableJS, such as one from a script tag, register it instead. Lists already in the page are included.</p>
                 <pre><code>import List from '@avlcodemonkey/nilla-components/list';
 
 List.useSortable(window.Sortable);</code></pre>
-                <p>A list enables reordering when it's added to the page, if its template or an item has a drag handle. If you add the first drag handle later, call <code>enableSorting()</code> on the list; calling it again does nothing. The item being dragged has the <code>is-dragging</code> class.</p>
+                <p>A list enables dragging when it's added to the page, if its template or an item has a drag handle. If you add the first drag handle later, call <code>enableSorting()</code> on the list; calling it again does nothing. The item being dragged has the <code>is-dragging</code> class.</p>
             </section>
 
             <section id="file-to-textarea">
@@ -701,7 +701,7 @@ List.useSortable(window.Sortable);</code></pre>
                         <tr><td><code>data-max-bytes</code></td><td>Largest file accepted, in bytes, as a plain number such as <code>20000</code>. Without it, or with anything else, there's no limit.</td></tr>
                         <tr><td><code>data-too-large</code></td><td>Message for a larger file. The default is "File is too large."</td></tr>
                         <tr><td><code>data-file-input</code></td><td>The file input. A file that's too large is cleared from it.</td></tr>
-                        <tr><td><code>data-file-error</code></td><td>Optional element that shows the message.</td></tr>
+                        <tr><td><code>data-file-error</code></td><td>Optional element that shows the message. It gets <code>role="alert"</code>.</td></tr>
                         <tr><td><code>textarea</code></td><td>The textarea that's filled. A file that can't be read leaves it unchanged.</td></tr>
                     </tbody>
                 </table>
@@ -891,6 +891,7 @@ List.useSortable(window.Sortable);</code></pre>
                                 <input type="text" value="https://example.com/invite/3f9a2c71" readonly data-copy-content aria-label="Invite link">
                                 <button type="button" data-copy-button>Copy</button>
                             </fieldset>
+                            <small data-copy-status hidden>Copied</small>
                         </nilla-copy-to-clipboard>
                     </template>
                 </figure>
@@ -899,6 +900,7 @@ List.useSortable(window.Sortable);</code></pre>
                     <tbody>
                         <tr><td><code>data-copy-button</code></td><td>The button that copies.</td></tr>
                         <tr><td><code>data-copy-content</code></td><td>What to copy: its value, or else its text, without white space around it.</td></tr>
+                        <tr><td><code>data-copy-status</code></td><td>Optional message shown, and read out, for 3 seconds after copying. Give it <code>hidden</code>.</td></tr>
                     </tbody>
                 </table>
                 <p>It needs HTTPS or <code>localhost</code>. If the browser doesn't allow copying, nothing happens.</p>
@@ -929,7 +931,7 @@ List.useSortable(window.Sortable);</code></pre>
                     <tbody>
                         <tr><td><code>nilla:pjax-navigating</code><br><code>PJaxNavigatingEvent</code></td><td>On <code>document</code>, before PJax follows a link, sends a GET form, or goes back or forward. Not for other form methods.</td><td>Cancelable. <code>url</code> is where it's going. After calling <code>preventDefault()</code>, call <code>proceed()</code> to go anyway or <code>cancel()</code> to stay.</td></tr>
                         <tr><td><code>nilla:pjax-error</code><br><code>PJaxErrorEvent</code></td><td>On the form that was sent, or else on <code>nilla-pjax</code>, when a request fails and before the dialog opens. Not for a request replaced by a newer one. Bubbles.</td><td><code>url</code> is what was requested.</td></tr>
-                        <tr><td><code>nilla:list-reorder</code><br><code>ListReorderEvent</code></td><td>On <code>nilla-list</code>, after an item is dragged. Bubbles.</td><td>No extra data. Read the new order from the page.</td></tr>
+                        <tr><td><code>nilla:list-reorder</code><br><code>ListReorderEvent</code></td><td>On <code>nilla-list</code>, after an item is moved. Bubbles.</td><td>No extra data. Read the new order from the page.</td></tr>
                         <tr><td><code>input</code>, <code>change</code></td><td>When a component changes form content: choosing a suggestion, loading a file, adding, removing, or reordering list items, pasting with the editor's paste button, and restoring a table's filter form.</td><td>The browser's own events, so form listeners need nothing special.</td></tr>
                     </tbody>
                 </table>

@@ -472,3 +472,17 @@ describe('nilla-confirm links and buttons', () => {
         assert.equal(getCancelButton()?.textContent, 'Cancel');
     });
 });
+
+describe('nilla-confirm accessible name', () => {
+    it('should name the dialog by its message', () => {
+        setupDialogMocks();
+        document.body.innerHTML = `<nilla-confirm><button type="button" data-dialog-content="${textContent}">Delete</button></nilla-confirm>`;
+
+        document.querySelector('button').click();
+
+        const dialog = getNativeDialog();
+        assert.equal(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, textContent);
+        dialog.remove();
+        restoreDialogMocks();
+    });
+});

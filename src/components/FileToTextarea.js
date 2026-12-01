@@ -23,6 +23,8 @@ class FileToTextarea extends BaseComponent {
         if (input) {
             input.addEventListener('change', this);
         }
+        // read out when it's shown
+        this.getElement('error')?.setAttribute('role', 'alert');
     }
 
     /**

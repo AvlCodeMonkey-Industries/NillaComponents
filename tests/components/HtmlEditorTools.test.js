@@ -430,6 +430,34 @@ describe('HtmlEditor table menu', () => {
         assert.equal(document.querySelector('.wysi-table-menu').hidden, true);
     });
 
+    it('should close when Escape is pressed in the editing area', () => {
+        document.querySelector('.wysi-table-toggle').click();
+        const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+        getEditor().dispatchEvent(event);
+
+        assert.equal(document.querySelector('.wysi-table-menu').hidden, true);
+        assert.equal(event.defaultPrevented, true);
+    });
+
+    it('should move focus from the menu to its button when Escape closes it', () => {
+        document.querySelector('.wysi-table-toggle').click();
+        const input = document.querySelector('[data-table-rows]');
+        input.focus();
+
+        input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+        assert.equal(document.activeElement, document.querySelector('.wysi-table-toggle'));
+    });
+
+    it('should leave Escape alone when the menu is closed', () => {
+        const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+        getEditor().dispatchEvent(event);
+
+        assert.equal(event.defaultPrevented, false);
+    });
+
     it('inserts a table of the chosen size with Enter, replacing an empty paragraph', () => {
         getEditor().innerHTML = '<p><br></p>';
         select(getEditor().querySelector('p'), 0);

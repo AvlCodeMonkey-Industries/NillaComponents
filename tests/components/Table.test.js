@@ -1551,3 +1551,66 @@ describe('nilla-table restored filters', () => {
         assert.strictEqual(submitted, 0, 'the page must not navigate');
     });
 });
+
+describe('nilla-table announcements', () => {
+    const said = () => document.querySelector('body > [role="status"]')?.textContent;
+    let rows;
+
+    beforeEach(async () => {
+        sessionStorage.clear();
+        rows = ['Fig', 'Pear', 'Plum'].map(name => ({ name }));
+        global.fetch = async () => ({ ok: true, json: async () => rows });
+        document.body.innerHTML = `<nilla-table data-src-url="/rows" data-page-size="2">
+            <input data-table-search>
+            <table><thead><tr><th data-property="name">Name</th></tr></thead>
+            <tbody><template><tr><td>{{name}}</td></tr></template>
+                <tr data-table-status><td><span data-table-loading>Loading</span><span data-table-empty hidden>No rows.</span>
+                    <span data-table-error hidden>Failed. <button data-table-retry>Retry</button></span></td></tr>
+            </tbody></table>
+            <p><span data-table-start-row></span>–<span data-table-end-row></span> of <span data-table-filtered-rows></span></p>
+            <button data-table-next-page>Next</button>
+        </nilla-table>`;
+        await isRendered(() => document.querySelector('tbody td:not([colspan]) ') && document.querySelectorAll('tbody tr').length === 3);
+    });
+
+    /**
+     * Types in the search box.
+     * @param {string} text Text to type.
+     */
+    function search(text) {
+        const input = document.querySelector('[data-table-search]');
+        input.value = text;
+        input.dispatchEvent(new window.Event('input'));
+    }
+
+    it('should say nothing when the table loads', async () => {
+        await new Promise(resolve => setTimeout(resolve, 150));
+
+        assert.strictEqual(said(), undefined);
+    });
+
+    it('should say the row counts after a search or a page change', async () => {
+        document.querySelector('[data-table-next-page]').click();
+        await isRendered(() => said() === '3–3 of 3');
+
+        search('p');
+        await isRendered(() => said() === '1–2 of 2');
+    });
+
+    it('should say that nothing was found', async () => {
+        search('zzz');
+
+        await isRendered(() => said() === 'No rows.');
+    });
+
+    it('should say that reloading failed', async () => {
+        const originalError = console.error;
+        console.error = () => {
+        };
+        global.fetch = async () => ({ ok: false, status: 500, statusText: 'No' });
+
+        document.querySelector('[data-table-retry]').click();
+        await isRendered(() => said()?.startsWith('Failed.'));
+        console.error = originalError;
+    });
+});

@@ -104,5 +104,8 @@ jobs:
         path: 'test-results.xml'
         reporter: jest-junit
 
+    - name: Test in Chrome
+      run: npm run test:browser
+
     - name: Check Package Contents
       run: npm pack --dry-run

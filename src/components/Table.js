@@ -1,4 +1,5 @@
 import FetchError from '../errors/FetchError.js';
+import announce from '../utils/announce.js';
 import TableSettings from '../constants/TableSettings.js';
 import SortDirection from '../constants/SortDirection.js';
 import { formDataToUrl, formToObject, objectToForm } from '../utils/formData.js';
@@ -126,6 +127,12 @@ class Table extends BaseComponent {
     #error = false;
 
     /**
+     * What screen reader users were last told, or undefined until they use the table.
+     * @type {string|undefined}
+     */
+    #announced;
+
+    /**
      * Form to include with requests.
      * @type {HTMLFormElement|null}
      */
@@ -138,6 +145,7 @@ class Table extends BaseComponent {
     #submitListener = (event) => {
         event.preventDefault();
         event.stopImmediatePropagation();
+        this.#announced ??= '';
 
         if (!this.#loading) {
             this.#fetchData();
@@ -423,6 +431,7 @@ class Table extends BaseComponent {
         this.#updateStatus();
         this.#updateSortHeaders();
         this.#updateRows();
+        this.#announce();
     }
 
     /**
@@ -534,6 +543,24 @@ class Table extends BaseComponent {
     }
 
     /**
+     * Tells screen reader users what the table shows now, in the page's own words: an error, that it's empty, or the row counts.
+     */
+    #announce() {
+        // not while loading, nor as the page loads, when the table isn't what the user is doing
+        if (this.#announced === undefined || this.#loading) {
+            return;
+        }
+
+        const message = [TableElements.Error, TableElements.Empty].map(x => this.getElement(x)).find(x => x && !x.hidden);
+        const counts = this.getElement(TableElements.StartRow)?.parentElement;
+        const text = (message ?? (counts?.querySelector('button, input, select') ? undefined : counts))?.textContent ?? '';
+        if (text !== this.#announced) {
+            this.#announced = text;
+            announce(text);
+        }
+    }
+
+    /**
      * Determines which type of sorting to use to display sort icon.
      * @param {string} property Property to find sort icon for.
      * @returns {SortDirection|undefined} Order of sorting for this property.
@@ -641,6 +668,7 @@ class Table extends BaseComponent {
                 this.#saveSetting(TableSettings.CurrentPage, 0);
             }
 
+            this.#announced ??= '';
             this.#search = newValue;
             this.#saveSetting(TableSettings.Search, newValue);
 
@@ -664,6 +692,7 @@ class Table extends BaseComponent {
             this.#saveSetting(TableSettings.CurrentPage, 0);
         }
 
+        this.#announced ??= '';
         this.#perPage = newVal;
         this.#saveSetting(TableSettings.PerPage, newVal);
 
@@ -679,6 +708,7 @@ class Table extends BaseComponent {
             return;
         }
 
+        this.#announced ??= '';
         this.#currentPage = page < 0 || page > this.#maxPage ? 0 : page;
         this.#saveSetting(TableSettings.CurrentPage, this.#currentPage);
         this.#filterData();
@@ -717,6 +747,7 @@ class Table extends BaseComponent {
      */
     async #onRetryClick() {
         if (!this.#loading) {
+            this.#announced ??= '';
             await this.#fetchData();
         }
     }

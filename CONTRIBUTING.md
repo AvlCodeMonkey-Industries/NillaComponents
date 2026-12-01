@@ -60,5 +60,6 @@ give them the project's rules. A person stays responsible for every change:
 ## Pull requests
 
 - Keep each pull request to one change, with tests.
-- `npm run lint` and `npm test` must pass. CI runs both, plus workflow security checks.
+- `npm run lint`, `npm test`, and `npm run test:browser` must pass. CI runs them, plus workflow security checks. The browser
+  tests use the Chrome you have installed, or the one `CHROME_PATH` names.
 - Describe what changed and why, and fill in the checklist in the template.

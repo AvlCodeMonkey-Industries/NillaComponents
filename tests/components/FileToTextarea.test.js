@@ -151,3 +151,11 @@ describe('FileToTextarea', () => {
         assert.strictEqual(getElement().querySelector('textarea').value, 'existing');
     });
 });
+
+describe('FileToTextarea error', () => {
+    it('should be an alert, so it is read out when it is shown', () => {
+        document.body.innerHTML = '<nilla-file-to-textarea><p data-file-error hidden></p></nilla-file-to-textarea>';
+
+        assert.strictEqual(document.querySelector('[data-file-error]').getAttribute('role'), 'alert');
+    });
+});
