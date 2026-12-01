@@ -14,15 +14,11 @@ class DateTimeInput extends BaseComponent {
         const hiddenInput = this.getElement('hidden');
         if (localInput && hiddenInput) {
             if (hiddenInput.value && !localInput.value) {
-                // convert utc time to local value for date input to use
-                const date = parseUtcDate(hiddenInput.value);
-                if (Number.isNaN(date.getTime())) {
-                    localInput.value = '';
-                } else {
-                    // input expects date in format "yyyy-MM-ddThh:mm" followed by optional ":ss" or ":ss.SSS".
-                    localInput.value = formatDate(date, 'YYYY-MM-DDTHH:mm:ss'); // .toISOString().replace('Z', '');
-                }
-            };
+                DateTimeInput.#showValue(localInput, hiddenInput.value);
+            }
+
+            // the hidden input can be changed from code, such as when a table restores its filters
+            hiddenInput.addEventListener('change', () => DateTimeInput.#showValue(localInput, hiddenInput.value));
 
             localInput.addEventListener('change', () => {
                 if (!localInput.value) {
@@ -39,6 +35,26 @@ class DateTimeInput extends BaseComponent {
                 }
             });
         }
+    }
+
+    /**
+     * Shows a UTC value in the date input as local time.
+     * @param {HTMLInputElement} localInput Date input.
+     * @param {string} value UTC date.
+     */
+    static #showValue(localInput, value) {
+        const date = parseUtcDate(value);
+        if (Number.isNaN(date.getTime())) {
+            localInput.value = '';
+            return;
+        }
+
+        // the browser only accepts whole minutes by default, so a value with seconds would block the form
+        if (date.getSeconds() && !localInput.step) {
+            localInput.step = 'any';
+        }
+        // input expects date in format "yyyy-MM-ddThh:mm" followed by optional ":ss" or ":ss.SSS".
+        localInput.value = formatDate(date, 'YYYY-MM-DDTHH:mm:ss');
     }
 }
 

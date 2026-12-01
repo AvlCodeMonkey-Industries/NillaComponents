@@ -20,9 +20,9 @@ const fruits = ('Apple Apricot Avocado Banana Blackberry Blueberry Cherry Coconu
   + 'Raspberry Strawberry Watermelon').split(' ');
 
 const pjaxPages = {
-    1: '<h4>Page one</h4><p>This content was loaded with <code>fetch</code> and swapped in without a full page load. The URL and the title changed too.</p>',
-    2: '<h4>Page two</h4><p>Use the browser back button: PJax restores the previous page from history.</p>',
-    3: '<h4>Page three</h4><p>Fields marked <code>autofocus</code> in new content get focus.</p><input type="text" placeholder="Focused after load" autofocus>',
+    1: '<h3>Page one</h3><p>This content was loaded with <code>fetch</code> and swapped in without a full page load. The URL and the title changed too.</p>',
+    2: '<h3>Page two</h3><p>Use the browser back button: PJax restores the previous page from history.</p>',
+    3: '<h3>Page three</h3><p>Fields marked <code>autofocus</code> in new content get focus.</p><input type="text" placeholder="Focused after load" autofocus>',
 };
 
 const realFetch = window.fetch.bind(window);
@@ -67,7 +67,7 @@ window.fetch = async (input, init = {}) => {
         if (search !== null) {
             const matches = fruits.filter(x => x.toLowerCase().includes(search.toLowerCase()));
             const items = matches.map(x => `<li>${x}</li>`).join('') || '<li>No matches</li>';
-            return new Response(`<h4>Results for “${search.replace(/[<>&"]/g, '')}”</h4><ul>${items}</ul>`, {
+            return new Response(`<h3>Results for “${search.replace(/[<>&"]/g, '')}”</h3><ul>${items}</ul>`, {
                 status: 200,
                 headers: { 'Content-Type': 'text/html', 'x-pjax-title': 'Search results · Nilla Components' },
             });

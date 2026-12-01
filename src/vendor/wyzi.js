@@ -1,11 +1,14 @@
 /* eslint-disable */
 // Modified for nilla-components: code, quote and table tools (in ./editor), H5 and H6, keeping more tags and attributes,
-// wrapping rather than re-parsing top level content, and indenting only in lists.
+// wrapping rather than re-parsing top level content, indenting only in lists, escaping link and image attributes,
+// keeping popover fields out of the form, naming the editor by aria-label, drawing the bold, italic, and delete icons, leaving out
+// tools the editor doesn't use, and getting text by key.
 /*!
  * Copyright (c) 2023 Momo Bassit.
  * Licensed under the MIT License (MIT)
  * https://github.com/mdbassit/Wysi
  */
+import escape from '../utils/escape.js';
 import { toggleCodeBlock, toggleInlineCode, toggleQuote } from '../utils/editor/blockTools.js';
 import { isUnboldWrapper } from '../utils/editor/elements.js';
 import { handleEditorBeforeInput, handleEditorKeydown, handleEditorPaste } from '../utils/editor/input.js';
@@ -18,10 +21,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         // Default selector
         el: '[data-wysi], .wysi-field',
         // Default tools in the toolbar
-        tools: ['format', '|', 'bold', 'italic', '|', {
-            label: 'Text alignment',
-            items: ['alignLeft', 'alignCenter', 'alignRight', 'alignJustify']
-        }, '|', 'ul', 'ol', '|', 'indent', 'outdent', '|', 'link', 'image'],
+        tools: ['format', '|', 'bold', 'italic', '|', 'ul', 'ol', '|', 'indent', 'outdent', '|', 'link', 'image'],
         // Enable dark mode (toolbar only)
         darkMode: false,
         // Height of the editable region
@@ -62,68 +62,48 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         format: {
             tags: ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
             styles: ['text-align'],
-            label: 'Select block format',
-            paragraph: 'Paragraph',
-            heading: 'Heading'
+            label: 'editor.format',
+            paragraph: 'editor.paragraph',
+            heading: 'editor.heading'
         },
         quote: {
             tags: ['blockquote'],
-            label: 'Quote'
+            label: 'editor.quote'
         },
         bold: {
             tags: ['strong'],
             alias: ['b'],
-            label: 'Bold'
+            label: 'editor.bold'
         },
         italic: {
             tags: ['em'],
             alias: ['i'],
-            label: 'Italic'
+            label: 'editor.italic'
         },
         code: {
             tags: ['code'],
-            label: 'Inline code'
+            label: 'editor.code'
         },
         codeBlock: {
             tags: ['pre'],
-            label: 'Code block (Ctrl+Enter to leave)'
+            label: 'editor.codeBlock'
         },
         table: {
             tags: ['table'],
             extraTags: ['thead', 'tbody', 'tfoot', 'tr'],
-            label: 'Table'
-        },
-        underline: {
-            tags: ['u'],
-            label: 'Underline'
+            label: 'editor.table'
         },
         strike: {
             tags: ['s'],
             alias: ['del', 'strike'],
-            label: 'Strike-through',
+            label: 'editor.strike',
             command: 'strikeThrough'
-        },
-        alignLeft: {
-            label: 'Align left',
-            command: 'justifyLeft'
-        },
-        alignCenter: {
-            label: 'Align center',
-            command: 'justifyCenter'
-        },
-        alignRight: {
-            label: 'Align right',
-            command: 'justifyRight'
-        },
-        alignJustify: {
-            label: 'Justify',
-            command: 'justifyFull'
         },
         ul: {
             tags: ['ul'],
             extraTags: ['li'],
             styles: ['text-align'],
-            label: 'Bulleted list',
+            label: 'editor.ul',
             command: 'insertUnorderedList'
         },
         ol: {
@@ -131,45 +111,45 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
             extraTags: ['li'],
             attributes: ['start'],
             styles: ['text-align'],
-            label: 'Numbered list',
+            label: 'editor.ol',
             command: 'insertOrderedList'
         },
         indent: {
-            label: 'Increase indent'
+            label: 'editor.indent'
         },
         outdent: {
-            label: 'Decrease indent'
+            label: 'editor.outdent'
         },
         link: {
             tags: ['a'],
             attributes: ['href', 'target'],
-            attributeLabels: ['URL', 'Open link in'],
+            attributeLabels: ['editor.url', 'editor.openIn'],
             keepAttributes: ['title', 'rel'],
             hasForm: true,
             formOptions: {
                 target: [{
-                    label: 'Current tab',
+                    label: 'editor.currentTab',
                     value: ''
                 }, {
-                    label: 'New tab',
+                    label: 'editor.newTab',
                     value: '_blank'
                 }]
             },
-            label: 'Link'
+            label: 'editor.link'
         },
         image: {
             tags: ['img'],
             attributes: ['src', 'alt'],
-            attributeLabels: ['URL', 'Alternative text'],
+            attributeLabels: ['editor.url', 'editor.alt'],
             keepAttributes: ['title'],
             extraSettings: ['size', 'position'],
-            extraSettingLabels: ['Image size', 'Image position'],
+            extraSettingLabels: ['editor.size', 'editor.position'],
             styles: ['width', 'display', 'margin', 'float'],
             isEmpty: true,
             hasForm: true,
             formOptions: {
                 size: [{
-                    label: 'None',
+                    label: 'editor.sizeNone',
                     value: '',
                     criterion: null
                 }, {
@@ -192,42 +172,39 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                     }
                 }],
                 position: [{
-                    label: 'None',
+                    label: 'editor.positionNone',
                     value: '',
                     criterion: null
                 }, {
-                    label: 'Left',
+                    label: 'editor.left',
                     value: 'left',
                     criterion: {
                         float: 'left'
                     }
                 }, {
-                    label: 'Center',
+                    label: 'editor.center',
                     value: 'center',
                     criterion: {
                         margin: 'auto'
                     }
                 }, {
-                    label: 'Right',
+                    label: 'editor.right',
                     value: 'right',
                     criterion: {
                         float: 'right'
                     }
                 }]
             },
-            label: 'Image'
+            label: 'editor.image'
         },
         hr: {
             tags: ['hr'],
             isEmpty: true,
-            label: 'Horizontal line',
+            label: 'editor.hr',
             command: 'insertHorizontalRule'
         },
-        removeFormat: {
-            label: 'Remove format'
-        },
         unlink: {
-            label: 'Remove link'
+            label: 'editor.removeLink'
         }
     };
 
@@ -259,8 +236,8 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
     // Used to store the current DOM selection for later use
     let currentSelection;
 
-    // For storing translated strings
-    let availableTranslations;
+    // Gets the text for a key, from the editor being set up
+    let translate = key => key;
 
     // Polyfill for Nodelist.forEach
     if (NodeList !== undefined && NodeList.prototype && !NodeList.prototype.forEach) {
@@ -483,6 +460,9 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      * @return {string} The textarea element's label or an empty string.
      */
     function getTextAreaLabel(textarea) {
+        if (textarea.hasAttribute('aria-label')) {
+            return textarea.getAttribute('aria-label');
+        }
         const parent = textarea.parentNode;
         const id = textarea.id;
         let labelElement;
@@ -507,19 +487,6 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
             }
         }
         return '';
-    }
-
-    /**
-     * Get a translated string if applicable.
-     * @param {string} category The category of the string.
-     * @param {string} str The string to translate.
-     * @return {string} The translated string, or the original string otherwise.
-     */
-    function getTranslation(category, str) {
-        if (availableTranslations[category] && availableTranslations[category][str]) {
-            return availableTranslations[category][str];
-        }
-        return str;
     }
 
     /**
@@ -548,14 +515,6 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         const selection = document.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
-    }
-
-    /**
-     * Store translated strings.
-     * @param {object} translations The translated strings.
-     */
-    function storeTranslations(translations) {
-        availableTranslations = translations;
     }
 
     /**
@@ -621,7 +580,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                 const [linkUrl, linkTarget = '', linkText] = options;
                 if (linkText) {
                     const targetAttr = linkTarget !== '' ? ` target="${linkTarget}"` : '';
-                    const linkTag = `<a href="${linkUrl}"${targetAttr}>${linkText}</a>`;
+                    const linkTag = `<a href="${escape(linkUrl)}"${targetAttr}>${linkText}</a>`;
                     execCommand('insertHTML', linkTag);
                 }
                 break;
@@ -641,8 +600,14 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                     }
                 }
                 const styleAttr = styles.length > 0 ? ` style="${styles.join(' ')}"` : '';
-                const image = `<img src="${imageUrl}" alt="${altText}" class="wysi-selected"${styleAttr}>`;
-                const imageTag = originalHtml ? originalHtml.replace(/<img[^>]+>/i, image) : image;
+                const image = `<img src="${escape(imageUrl)}" alt="${escape(altText)}" class="wysi-selected"${styleAttr}>`;
+                let imageTag = image;
+                if (originalHtml) {
+                    // Swap the image inside its link
+                    const link = buildFragment(originalHtml).firstElementChild;
+                    link.querySelector('img').replaceWith(buildFragment(image));
+                    imageTag = link.outerHTML;
+                }
                 execCommand('insertHTML', imageTag);
                 break;
 
@@ -863,7 +828,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         const fields = tool.attributes.map((attribute, i) => {
             return {
                 name: attribute,
-                label: getTranslation(toolName, labels[i])
+                label: translate(labels[i])
             };
         });
 
@@ -891,6 +856,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                 });
                 const input = createElement('input', {
                     type: 'text',
+                    form: 'wysi-detached',
                     name: `wysi-${field.name}`,
                     'data-attribute': field.name
                 });
@@ -915,7 +881,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
 
             // The link popover needs an extra "Remove link" button
             const extraTool = 'unlink';
-            const label = getTranslation(toolName, toolset[extraTool].label);
+            const label = translate(toolset[extraTool].label);
             popover.appendChild(createElement('button', {
                 type: 'button',
                 title: label,
@@ -930,7 +896,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
             const imageSettings = tool.extraSettings.map((setting, i) => {
                 return {
                     name: setting,
-                    label: getTranslation(toolName, tool.extraSettingLabels[i])
+                    label: translate(tool.extraSettingLabels[i])
                 };
             });
             imageSettings.forEach(setting => {
@@ -944,12 +910,12 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         }
         const cancel = createElement('button', {
             type: 'button',
-            _textContent: getTranslation('popover', 'Cancel')
+            _textContent: translate('cancel')
         });
         const save = createElement('button', {
             type: 'button',
             'data-action': toolName,
-            _textContent: getTranslation('popover', 'Save')
+            _textContent: translate('save')
         });
         popover.appendChild(cancel);
         popover.appendChild(save);
@@ -979,12 +945,13 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                 id: `wysi-seg-${segmentId}`,
                 name: `wysi-${field.toolName}-${field.name}-${fieldId}`,
                 type: 'radio',
+                form: 'wysi-detached',
                 'data-attribute': field.name,
                 value: option.value
             }));
             segmented.appendChild(createElement('label', {
                 for: `wysi-seg-${segmentId}`,
-                _textContent: getTranslation(field.toolName, option.label)
+                _textContent: translate(option.label)
             }));
         });
         return segmented;
@@ -1257,18 +1224,12 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
 
                 // Tables render as a menu
                 case 'table':
-                    toolbar.appendChild(renderTableMenu(label => getTranslation('table', label)));
+                    toolbar.appendChild(renderTableMenu(translate));
                     break;
 
                 // All the other tools render as buttons
                 default:
-                    if (typeof toolName === 'object') {
-                        if (toolName.items) {
-                            toolbar.appendChild(renderToolGroup(toolName));
-                        }
-                    } else {
-                        renderTool(toolName, toolbar);
-                    }
+                    renderTool(toolName, toolbar);
             }
         });
         return toolbar;
@@ -1281,7 +1242,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      */
     function renderTool(name, toolbar) {
         const tool = toolset[name];
-        const label = getTranslation(name, tool.label);
+        const label = translate(tool.label);
         const button = createElement('button', {
             type: 'button',
             title: label,
@@ -1303,39 +1264,14 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
     }
 
     /**
-     * Render a tool group.
-     * @param {object} details The group's properties.
-     * @return {object} A DOM element containing the tool group.
-     */
-    function renderToolGroup(details) {
-        const label = details.label || getTranslation('toolbar', 'Select an item');
-        const options = details.items;
-        const items = options.map(option => {
-            const tool = toolset[option];
-            const label = getTranslation(option, tool.label);
-            const icon = option;
-            const action = option;
-            return {
-                label,
-                icon,
-                action
-            };
-        });
-        return renderListBox({
-            label,
-            items
-        });
-    }
-
-    /**
      * Render format tool.
      * @return {object} A DOM element containing the format tool.
      */
     function renderFormatTool() {
         const toolName = 'format';
-        const label = getTranslation(toolName, toolset.format.label);
-        const paragraphLabel = getTranslation(toolName, toolset.format.paragraph);
-        const headingLabel = getTranslation(toolName, toolset.format.heading);
+        const label = translate(toolset.format.label);
+        const paragraphLabel = translate(toolset.format.paragraph);
+        const headingLabel = translate(toolset.format.heading);
         const classes = 'wysi-format';
         const items = toolset.format.tags.map(tag => {
             const name = tag;
@@ -1452,7 +1388,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      */
     function embedSVGIcons() {
         // The icons will be included during the build process
-        const icons = '<svg id="wysi-svg-icons" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="wysi-bold" viewBox="0 0 24 24"><path d="M16.5,9.5A3.5,3.5,0,0,0,13,6H8.5a1,1,0,0,0-1,1V17a1,1,0,0,0,1,1H13a3.49,3.49,0,0,0,2.44-6A3.5,3.5,0,0,0,16.5,9.5ZM13,16H9.5V13H13a1.5,1.5,0,0,1,0,3Zm0-5H9.5V8H13a1.5,1.5,0,0,1,0,3Z"></path></symbol><symbol id="wysi-italic" viewBox="0 0 24 24"><path d="M17,6H11a1,1,0,0,0,0,2h1.52l-3.2,8H7a1,1,0,0,0,0,2h6a1,1,0,0,0,0-2H11.48l3.2-8H17a1,1,0,0,0,0-2Z"></path></symbol><symbol id="wysi-code" viewBox="0 0 24 24"><path d="M9.7 7.3a1 1 0 0 1 0 1.4L6.4 12l3.3 3.3a1 1 0 0 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0zM14.3 7.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 0 1-1.4-1.4l3.3-3.3-3.3-3.3a1 1 0 0 1 0-1.4z"></path></symbol><symbol id="wysi-codeBlock" viewBox="0 0 24 24"><path d="M6 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H6zm0 2h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM10.7 9.3a1 1 0 0 1 0 1.4L9.4 12l1.3 1.3a1 1 0 0 1-1.4 1.4l-2-2a1 1 0 0 1 0-1.4l2-2a1 1 0 0 1 1.4 0zM13.3 9.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4l-2 2a1 1 0 0 1-1.4-1.4l1.3-1.3-1.3-1.3a1 1 0 0 1 0-1.4z"></path></symbol><symbol id="wysi-table" viewBox="0 0 24 24"><path d="M6 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H6zM5 10V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3H5zm0 2h6v6H6a1 1 0 0 1-1-1v-5zm8 0h6v5a1 1 0 0 1-1 1h-5v-6z"></path></symbol><symbol id="wysi-underline" viewBox="0 0 24 24"><path d="M12,15.5a5,5,0,0,0,5-5v-5a1,1,0,0,0-2,0v5a3,3,0,0,1-6,0v-5a1,1,0,0,0-2,0v5A5,5,0,0,0,12,15.5Zm5,2H7a1,1,0,0,0,0,2H17a1,1,0,0,0,0-2Z"></path></symbol><symbol id="wysi-strike" viewBox="0 0 24 24"><path d="M12 6C9.33 6 7.5 7.34 7.5 9.5c0 .58.12 1.07.35 1.5H13c-1.49-.34-3.49-.48-3.5-1.5 0-1.03 1.08-1.75 2.5-1.75s2.5.83 2.5 1.75h2C16.5 7.4 14.67 6 12 6zm-5.5 6c-.67 0-.67 1 0 1h4.35c.5.17 1.04.34 1.65.5.58.15 1.75.23 1.75 1s-.66 1.75-2.25 1.75-2.5-1.01-2.5-1.75h-2c0 1.64 1.33 3.5 4.5 3.5s4.5-2.08 4.5-3.5c0-.58-.05-1.07-.2-1.5h1.2c.67 0 .67-1 0-1z"></path></symbol><symbol id="wysi-alignLeft" viewBox="0 0 24 24"><path d="m4 8h16c1.33 0 1.33-2 0-2h-16c-1.33 0-1.33 2 0 2zm0 5h12c1.33 0 1.33-2 0-2h-12c-1.33 0-1.33 2 0 2zm16 3h-16c-1.33 0-1.33 2 0 2h16c1.34 0 1.29-2 0-2z"></path></symbol><symbol id="wysi-alignCenter" viewBox="0 0 24 24"><path d="m20 8h-16c-1.33 0-1.33-2 0-2h16c1.33 0 1.33 2 0 2zm-4 5h-8c-1.33 0-1.33-2 0-2h8c1.33 0 1.33 2 0 2zm-12 3h16c1.33 0 1.33 2 0 2h-16c-1.34 0-1.29-2 0-2z"></path></symbol><symbol id="wysi-alignRight" viewBox="0 0 24 24"><path d="m20 8h-16c-1.33 0-1.33-2 0-2h16c1.33 0 1.33 2 0 2zm0 5h-12c-1.33 0-1.33-2 0-2h12c1.33 0 1.33 2 0 2zm-16 3h16c1.33 0 1.33 2 0 2h-16c-1.34 0-1.29-2 0-2z"></path></symbol><symbol id="wysi-alignJustify" viewBox="0 0 24 24"><path d="m20 8h-16c-1.33 0-1.33-2 0-2h16c1.33 0 1.33 2 0 2zm0 5h-16c-1.33 0-1.33-2 0-2h16c1.33 0 1.33 2 0 2zm-16 3h16c1.33 0 1.33 2 0 2h-16c-1.34 0-1.29-2 0-2z"></path></symbol><symbol id="wysi-ul" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1zm4 0a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2H7zm-4 5a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1zm4 0a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2H7zm-4 5a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1zm4 0a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2H7z"></path></symbol><symbol id="wysi-ol" viewBox="0 0 24 24"><path d="M4 5c-.25 0-.5.17-.5.5v3c0 .67 1 .67 1 0v-3c0-.33-.25-.5-.5-.5zm4.5 1c-1.33 0-1.33 2 0 2h12c1.33 0 1.33-2 0-2zm-6 5.5h.75c0-.43.34-.75.75-.75.4 0 .75.28.75.75L2.5 13.25V14h3v-.75H3.75L5.5 12v-.5c0-.9-.73-1.49-1.5-1.5-.77 0-1.5.59-1.5 1.5zm6-.5c-1.33 0-1.33 2 0 2h12c1.33 0 1.33-2 0-2zM4 15c-.83 0-1.5.63-1.5 1.25h.75c0-.28.34-.5.75-.5s.75.22.75.5-.34.5-.75.5v.5c.41 0 .75.22.75.5s-.34.5-.75.5-.75-.22-.75-.5H2.5c0 .62.67 1.25 1.5 1.25s1.5-.5 1.5-1.12c0-.34-.2-.66-.56-.88.35-.2.56-.53.56-.87 0-.62-.67-1.12-1.5-1.12zm4.5 1c-1.33 0-1.33 2 0 2h12c1.33 0 1.33-2 0-2z"></path></symbol><symbol id="wysi-indent" viewBox="0 0 24 24"><path d="m20 8h-15.9c-1.33 0-1.33-2 0-2h15.9c1.33 0 1.33 2 0 2zm2.86e-4 5h-9.08c-1.33 0-1.33-2 0-2h9.08c1.33 0 1.33 2 0 2zm-16.7-3.31c0.356-0.423 0.988-0.477 1.41-0.12l2 1.66c0.483 0.4 0.483 1.14 0 1.54l-2 1.66c-0.179 0.153-0.405 0.238-0.64 0.24-0.297 4.83e-4 -0.58-0.131-0.77-0.36-0.354-0.425-0.296-1.06 0.13-1.41l1.08-0.9-1.08-0.9c-0.426-0.353-0.484-0.985-0.13-1.41zm0.77 6.31h15.9c1.33 0 1.33 2 0 2h-15.9c-1.33 0-1.33-2 0-2z"></path></symbol><symbol id="wysi-outdent" viewBox="0 0 24 24"><path d="m4.1 6c-1.33 0-1.33 2 0 2h15.9c1.33 0 1.33-2 0-2h-15.9zm1.96 3.33c-0.224 0.00238-0.448 0.0803-0.633 0.236l-2 1.66c-0.483 0.4-0.483 1.14 0 1.54l2 1.66c0.179 0.153 0.404 0.238 0.639 0.24 0.297 4.83e-4 0.581-0.131 0.771-0.359 0.354-0.425 0.295-1.06-0.131-1.41l-1.08-0.9 1.08-0.9c0.426-0.353 0.485-0.985 0.131-1.41-0.2-0.238-0.489-0.359-0.777-0.355zm4.88 1.67c-1.33 0-1.33 2 0 2h9.08c1.33 0 1.33-2 0-2h-9.08zm-6.87 5c-1.33 0-1.33 2 0 2h15.9c1.33 0 1.33-2 0-2h-15.9z"></path></symbol><symbol id="wysi-link" viewBox="0 0 24 24"><path d="M8,12a1,1,0,0,0,1,1h6a1,1,0,0,0,0-2H9A1,1,0,0,0,8,12Zm2,3H7A3,3,0,0,1,7,9h3a1,1,0,0,0,0-2H7A5,5,0,0,0,7,17h3a1,1,0,0,0,0-2Zm7-8H14a1,1,0,0,0,0,2h3a3,3,0,0,1,0,6H14a1,1,0,0,0,0,2h3A5,5,0,0,0,17,7Z"></path></symbol><symbol id="wysi-image" viewBox="0 0 24 24"><path d="M6 5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6zm0 2h12a1 1 0 0 1 1 1v5.73l-.88-.88a3.06 3.06 0 0 0-4.24 0l-.88.88-2.88-2.88A3.06 3.06 0 0 0 8 10a3.06 3.06 0 0 0-2.12.85l-.88.88V8a1 1 0 0 1 1-1zm1.85 4.98a1 1 0 0 1 .85.27L13.45 17H6a1 1 0 0 1-.98-.92H5v-1.53l2.3-2.3a1 1 0 0 1 .55-.26zm8 2a1 1 0 0 1 .85.27l2.17 2.16c-.19.33-.55.59-.86.59h-1.72l-1.86-1.87.88-.88a1 1 0 0 1 .54-.28z"></path></symbol><symbol id="wysi-quote" viewBox="0 0 24 24"><path d="m9 6c-2.2 0-4 1.96-4 4.36v6c0 0.903 0.672 1.64 1.5 1.64h3c0.828 0 1.5-0.733 1.5-1.64v-3.27c0-0.903-0.672-1.64-1.5-1.64h-1.75c-0.414 0-0.75-0.367-0.75-0.818v-0.273c0-1.2 0.899-2.18 2-2.18h0.5c0.274 0 0.5-0.246 0.5-0.545v-1.09c0-0.298-0.226-0.545-0.5-0.545zm8 0c-2.2 0-4 1.96-4 4.36v6c0 0.903 0.672 1.64 1.5 1.64h3c0.828 0 1.5-0.733 1.5-1.64v-3.27c0-0.903-0.672-1.64-1.5-1.64h-1.75c-0.414 0-0.75-0.367-0.75-0.818v-0.273c0-1.2 0.899-2.18 2-2.18h0.5c0.274 0 0.5-0.246 0.5-0.545v-1.09c0-0.298-0.226-0.545-0.5-0.545z"></path></symbol><symbol id="wysi-hr" viewBox="0 0 24 24"><path d="m20 11h-16c-1.33 0-1.33 2 0 2 0 0 16-0.018 16 0 1.33 0 1.33-2 0-2z"></path></symbol><symbol id="wysi-removeFormat" viewBox="0 0 24 24"><path d="M7 6C5.67 6 5.67 8 7 8h3l-2 7c0 .02 2 0 2 0l2-7h3c1.33 0 1.33-2 0-2H7zm7.06 7c-.79-.04-1.49.98-.75 1.72l.78.78-.78.79c-.94.93.47 2.35 1.4 1.4l.79-.78.78.79c.94.93 2.35-.47 1.41-1.41l-.78-.79.78-.78c.94-.94-.47-2.35-1.4-1.41l-.8.79-.77-.79a.99.99 0 0 0-.66-.3zM7 16c-1.33 0-1.33 2 0 2 .02-.02 4 0 4 0 1.33 0 1.33-2 0-2H7z"></path></symbol><symbol id="wysi-delete" viewBox="0 0 24 24"><path d="M10,18a1,1,0,0,0,1-1V11a1,1,0,0,0-2,0v6A1,1,0,0,0,10,18ZM20,6H16V5a3,3,0,0,0-3-3H11A3,3,0,0,0,8,5V6H4A1,1,0,0,0,4,8H5V19a3,3,0,0,0,3,3h8a3,3,0,0,0,3-3V8h1a1,1,0,0,0,0-2ZM10,5a1,1,0,0,1,1-1h2a1,1,0,0,1,1,1V6H10Zm7,14a1,1,0,0,1-1,1H8a1,1,0,0,1-1-1V8H17Zm-3-1a1,1,0,0,0,1-1V11a1,1,0,0,0-2,0v6A1,1,0,0,0,14,18Z"></path></symbol></defs></svg>';
+        const icons = '<svg id="wysi-svg-icons" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="wysi-bold" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M8 6h4.5a3 3 0 0 1 0 6H8zm0 6h5.5a3 3 0 0 1 0 6H8z"></path></symbol><symbol id="wysi-italic" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M11 6h6M7 18h6M14 6l-4 12"></path></symbol><symbol id="wysi-code" viewBox="0 0 24 24"><path d="M9.7 7.3a1 1 0 0 1 0 1.4L6.4 12l3.3 3.3a1 1 0 0 1-1.4 1.4l-4-4a1 1 0 0 1 0-1.4l4-4a1 1 0 0 1 1.4 0zM14.3 7.3a1 1 0 0 1 1.4 0l4 4a1 1 0 0 1 0 1.4l-4 4a1 1 0 0 1-1.4-1.4l3.3-3.3-3.3-3.3a1 1 0 0 1 0-1.4z"></path></symbol><symbol id="wysi-codeBlock" viewBox="0 0 24 24"><path d="M6 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H6zm0 2h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM10.7 9.3a1 1 0 0 1 0 1.4L9.4 12l1.3 1.3a1 1 0 0 1-1.4 1.4l-2-2a1 1 0 0 1 0-1.4l2-2a1 1 0 0 1 1.4 0zM13.3 9.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4l-2 2a1 1 0 0 1-1.4-1.4l1.3-1.3-1.3-1.3a1 1 0 0 1 0-1.4z"></path></symbol><symbol id="wysi-table" viewBox="0 0 24 24"><path d="M6 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H6zM5 10V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3H5zm0 2h6v6H6a1 1 0 0 1-1-1v-5zm8 0h6v5a1 1 0 0 1-1 1h-5v-6z"></path></symbol><symbol id="wysi-strike" viewBox="0 0 24 24"><path d="M12 6C9.33 6 7.5 7.34 7.5 9.5c0 .58.12 1.07.35 1.5H13c-1.49-.34-3.49-.48-3.5-1.5 0-1.03 1.08-1.75 2.5-1.75s2.5.83 2.5 1.75h2C16.5 7.4 14.67 6 12 6zm-5.5 6c-.67 0-.67 1 0 1h4.35c.5.17 1.04.34 1.65.5.58.15 1.75.23 1.75 1s-.66 1.75-2.25 1.75-2.5-1.01-2.5-1.75h-2c0 1.64 1.33 3.5 4.5 3.5s4.5-2.08 4.5-3.5c0-.58-.05-1.07-.2-1.5h1.2c.67 0 .67-1 0-1z"></path></symbol><symbol id="wysi-ul" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1zm4 0a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2H7zm-4 5a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1zm4 0a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2H7zm-4 5a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1zm4 0a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2H7z"></path></symbol><symbol id="wysi-ol" viewBox="0 0 24 24"><path d="M4 5c-.25 0-.5.17-.5.5v3c0 .67 1 .67 1 0v-3c0-.33-.25-.5-.5-.5zm4.5 1c-1.33 0-1.33 2 0 2h12c1.33 0 1.33-2 0-2zm-6 5.5h.75c0-.43.34-.75.75-.75.4 0 .75.28.75.75L2.5 13.25V14h3v-.75H3.75L5.5 12v-.5c0-.9-.73-1.49-1.5-1.5-.77 0-1.5.59-1.5 1.5zm6-.5c-1.33 0-1.33 2 0 2h12c1.33 0 1.33-2 0-2zM4 15c-.83 0-1.5.63-1.5 1.25h.75c0-.28.34-.5.75-.5s.75.22.75.5-.34.5-.75.5v.5c.41 0 .75.22.75.5s-.34.5-.75.5-.75-.22-.75-.5H2.5c0 .62.67 1.25 1.5 1.25s1.5-.5 1.5-1.12c0-.34-.2-.66-.56-.88.35-.2.56-.53.56-.87 0-.62-.67-1.12-1.5-1.12zm4.5 1c-1.33 0-1.33 2 0 2h12c1.33 0 1.33-2 0-2z"></path></symbol><symbol id="wysi-indent" viewBox="0 0 24 24"><path d="m20 8h-15.9c-1.33 0-1.33-2 0-2h15.9c1.33 0 1.33 2 0 2zm2.86e-4 5h-9.08c-1.33 0-1.33-2 0-2h9.08c1.33 0 1.33 2 0 2zm-16.7-3.31c0.356-0.423 0.988-0.477 1.41-0.12l2 1.66c0.483 0.4 0.483 1.14 0 1.54l-2 1.66c-0.179 0.153-0.405 0.238-0.64 0.24-0.297 4.83e-4 -0.58-0.131-0.77-0.36-0.354-0.425-0.296-1.06 0.13-1.41l1.08-0.9-1.08-0.9c-0.426-0.353-0.484-0.985-0.13-1.41zm0.77 6.31h15.9c1.33 0 1.33 2 0 2h-15.9c-1.33 0-1.33-2 0-2z"></path></symbol><symbol id="wysi-outdent" viewBox="0 0 24 24"><path d="m4.1 6c-1.33 0-1.33 2 0 2h15.9c1.33 0 1.33-2 0-2h-15.9zm1.96 3.33c-0.224 0.00238-0.448 0.0803-0.633 0.236l-2 1.66c-0.483 0.4-0.483 1.14 0 1.54l2 1.66c0.179 0.153 0.404 0.238 0.639 0.24 0.297 4.83e-4 0.581-0.131 0.771-0.359 0.354-0.425 0.295-1.06-0.131-1.41l-1.08-0.9 1.08-0.9c0.426-0.353 0.485-0.985 0.131-1.41-0.2-0.238-0.489-0.359-0.777-0.355zm4.88 1.67c-1.33 0-1.33 2 0 2h9.08c1.33 0 1.33-2 0-2h-9.08zm-6.87 5c-1.33 0-1.33 2 0 2h15.9c1.33 0 1.33-2 0-2h-15.9z"></path></symbol><symbol id="wysi-link" viewBox="0 0 24 24"><path d="M8,12a1,1,0,0,0,1,1h6a1,1,0,0,0,0-2H9A1,1,0,0,0,8,12Zm2,3H7A3,3,0,0,1,7,9h3a1,1,0,0,0,0-2H7A5,5,0,0,0,7,17h3a1,1,0,0,0,0-2Zm7-8H14a1,1,0,0,0,0,2h3a3,3,0,0,1,0,6H14a1,1,0,0,0,0,2h3A5,5,0,0,0,17,7Z"></path></symbol><symbol id="wysi-image" viewBox="0 0 24 24"><path d="M6 5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6zm0 2h12a1 1 0 0 1 1 1v5.73l-.88-.88a3.06 3.06 0 0 0-4.24 0l-.88.88-2.88-2.88A3.06 3.06 0 0 0 8 10a3.06 3.06 0 0 0-2.12.85l-.88.88V8a1 1 0 0 1 1-1zm1.85 4.98a1 1 0 0 1 .85.27L13.45 17H6a1 1 0 0 1-.98-.92H5v-1.53l2.3-2.3a1 1 0 0 1 .55-.26zm8 2a1 1 0 0 1 .85.27l2.17 2.16c-.19.33-.55.59-.86.59h-1.72l-1.86-1.87.88-.88a1 1 0 0 1 .54-.28z"></path></symbol><symbol id="wysi-quote" viewBox="0 0 24 24"><path d="m9 6c-2.2 0-4 1.96-4 4.36v6c0 0.903 0.672 1.64 1.5 1.64h3c0.828 0 1.5-0.733 1.5-1.64v-3.27c0-0.903-0.672-1.64-1.5-1.64h-1.75c-0.414 0-0.75-0.367-0.75-0.818v-0.273c0-1.2 0.899-2.18 2-2.18h0.5c0.274 0 0.5-0.246 0.5-0.545v-1.09c0-0.298-0.226-0.545-0.5-0.545zm8 0c-2.2 0-4 1.96-4 4.36v6c0 0.903 0.672 1.64 1.5 1.64h3c0.828 0 1.5-0.733 1.5-1.64v-3.27c0-0.903-0.672-1.64-1.5-1.64h-1.75c-0.414 0-0.75-0.367-0.75-0.818v-0.273c0-1.2 0.899-2.18 2-2.18h0.5c0.274 0 0.5-0.246 0.5-0.545v-1.09c0-0.298-0.226-0.545-0.5-0.545z"></path></symbol><symbol id="wysi-hr" viewBox="0 0 24 24"><path d="m20 11h-16c-1.33 0-1.33 2 0 2 0 0 16-0.018 16 0 1.33 0 1.33-2 0-2z"></path></symbol><symbol id="wysi-delete" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"></path></symbol></defs></svg>';
         const svgElement = buildFragment(icons);
         document.body.appendChild(svgElement);
     }
@@ -1797,11 +1733,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      * @param {object} options Configuration options.
      */
     function init(options) {
-        const globalTranslations = window.wysiGlobalTranslations || {};
-        const translations = Object.assign({}, globalTranslations, options.translations || {});
-
-        // Store translated strings
-        storeTranslations(translations);
+        translate = options.translate || translate;
         const tools = options.tools || settings.tools;
         const selector = options.el || settings.el;
         const targetEls = getTargetElements(selector);

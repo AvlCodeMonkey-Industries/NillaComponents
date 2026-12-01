@@ -438,3 +438,69 @@ describe('nilla-confirm nested components', () => {
         assert.equal(actions, 1);
     });
 });
+
+describe('nilla-confirm links and buttons', () => {
+    beforeEach(setupDialogMocks);
+
+    afterEach(() => {
+        document.querySelectorAll('dialog').forEach(x => x.remove());
+        restoreDialogMocks();
+    });
+
+    it('should ask before other listeners run when the button is added later', async () => {
+        document.body.innerHTML = '<nilla-confirm><div id="rows"></div></nilla-confirm>';
+        document.getElementById('rows').innerHTML = `<button type="button" data-dialog-content="${textContent}"><i>Delete</i></button>`;
+        let clicks = 0;
+        document.querySelector('button').addEventListener('click', () => {
+            clicks += 1;
+        });
+
+        document.querySelector('i').click();
+        await tick();
+
+        assert.ok(getNativeDialog());
+        assert.equal(clicks, 0);
+    });
+
+    it('should ask with default buttons when only the content is given', async () => {
+        document.body.innerHTML = `<nilla-confirm><button type="button" data-dialog-content="${textContent}">Delete</button></nilla-confirm>`;
+
+        document.querySelector('button').click();
+        await tick();
+
+        assert.equal(getOkayButton()?.textContent, 'OK');
+        assert.equal(getCancelButton()?.textContent, 'Cancel');
+    });
+});
+
+describe('nilla-confirm accessible name', () => {
+    it('should name the dialog by its message', () => {
+        setupDialogMocks();
+        document.body.innerHTML = `<nilla-confirm><button type="button" data-dialog-content="${textContent}">Delete</button></nilla-confirm>`;
+
+        document.querySelector('button').click();
+
+        const dialog = getNativeDialog();
+        assert.equal(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, textContent);
+        dialog.remove();
+        restoreDialogMocks();
+    });
+});
+
+describe('nilla-confirm language', () => {
+    it('should use the language of the page for default button text', async () => {
+        await import('../../src/locales/es.js');
+        const original = HTMLDialogElement.prototype.showModal;
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        document.body.innerHTML = '<div lang="es"><nilla-confirm><button type="button" data-dialog-content="x">x</button></nilla-confirm></div>';
+
+        document.querySelector('button').click();
+
+        const dialog = document.querySelector('dialog');
+        assert.equal(dialog.querySelector('[value="ok"]').textContent, 'Aceptar');
+        assert.equal(dialog.querySelector('[value="cancel"]').textContent, 'Cancelar');
+        dialog.remove();
+        HTMLDialogElement.prototype.showModal = original;
+    });
+});

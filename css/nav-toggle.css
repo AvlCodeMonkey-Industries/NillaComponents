@@ -1,38 +1,92 @@
 /*
- * nilla-nav-toggle: collapses a side nav to icons on wide screens, and slides it in on narrow screens.
- * Nav gets data-minimized on wide screens or data-open on narrow ones.
+ * nilla-nav-toggle: side nav that collapses to icons on wide screens, and is a drawer on narrow ones.
+ * The nav is a popover, which the browser opens as a drawer. On wide screens it's shown in the page without being open.
  * Labels are any <span> that isn't an icon, meaning it has neither [aria-hidden="true"] nor .icon.
  */
 nilla-nav-toggle {
     display: contents;
 
-    & nav {
-        transition: width var(--nilla-transition), inset-inline-start var(--nilla-transition);
+    @media (width > 1024px) {
+        & [data-nav-toggle-drawer] {
+            display: none;
+        }
 
-        &[data-minimized] {
-            width: var(--nilla-nav-minimized-width, 4rem);
-            overflow: hidden;
+        & nav {
+            transition: width var(--nilla-transition);
 
-            & span:not(.icon, [aria-hidden="true"]) {
-                display: none;
+            &[data-minimized] {
+                width: var(--nilla-nav-minimized-width, 4rem);
+                overflow: hidden;
+
+                /* out of sight, but still the links' names for screen readers */
+                & span:not(.icon, [aria-hidden="true"]) {
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip-path: inset(50%);
+                    white-space: nowrap;
+                }
             }
         }
     }
 
     @media (width <= 1024px) {
-        & nav {
+        & [data-nav-toggle-target] {
+            display: none;
+        }
+
+        & nav[popover] {
             position: fixed;
             inset-block: 0;
-            inset-inline-start: calc(var(--nilla-nav-width, 16rem) * -1);
-            z-index: 100;
+            inset-inline: calc(var(--nilla-nav-width, 16rem) * -1) auto;
             width: var(--nilla-nav-width, 16rem);
+            height: auto;
+            margin: 0;
+            padding: 0;
+            border: none;
             overflow-y: auto;
             background: var(--nilla-background);
-            box-shadow: var(--nilla-shadow);
+            color: var(--nilla-color);
+            transition: inset-inline-start var(--nilla-transition), display var(--nilla-transition) allow-discrete, overlay var(--nilla-transition) allow-discrete;
 
-            &[data-open] {
+            /* hidden even if the page sets a nav's display */
+            &:not(:popover-open) {
+                display: none;
+            }
+
+            &:popover-open {
                 inset-inline-start: 0;
+                box-shadow: var(--nilla-shadow);
+
+                @starting-style {
+                    inset-inline-start: calc(var(--nilla-nav-width, 16rem) * -1);
+                }
             }
         }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        & nav,
+        & nav[popover] {
+            transition: none;
+        }
+    }
+}
+
+/* undo the browser's popover styles, letting any style the page has for its nav win */
+@media (width > 1024px) {
+    :where(nilla-nav-toggle nav[popover]) {
+        display: block;
+        position: static;
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: none;
+        overflow: visible;
+        background: none;
+        color: inherit;
     }
 }

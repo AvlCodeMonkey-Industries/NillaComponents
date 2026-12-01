@@ -2,6 +2,7 @@
  * Autocomplete function based on
  * autocomplete ~~ https://github.com/denis-taran/autocomplete ~~ MIT License
  */
+import announce from '../utils/announce.js';
 
 /**
  * Generate a very complex textual ID that greatly reduces the chance of a collision with another ID or text.
@@ -48,8 +49,6 @@ const autocomplete = (settings) => {
     input.setAttribute('aria-expanded', 'false');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', container.id);
-    input.setAttribute('aria-owns', container.id);
-    input.setAttribute('aria-activedescendant', '');
     input.setAttribute('aria-haspopup', 'listbox');
     containerStyle.position = 'absolute';
 
@@ -92,7 +91,7 @@ const autocomplete = (settings) => {
         items = [];
         inputValue = '';
         selected = undefined;
-        input.setAttribute('aria-activedescendant', '');
+        input.removeAttribute('aria-activedescendant');
         input.setAttribute('aria-expanded', 'false');
         detach();
     };
@@ -137,7 +136,7 @@ const autocomplete = (settings) => {
      */
     const update = () => {
         container.textContent = '';
-        input.setAttribute('aria-activedescendant', '');
+        input.removeAttribute('aria-activedescendant');
 
         // eslint-disable-next-line no-unused-vars
         let render = (item, _, __) => {
@@ -182,7 +181,9 @@ const autocomplete = (settings) => {
                 empty.className = 'empty';
                 empty.textContent = settings.emptyMsg;
                 container.appendChild(empty);
-                input.setAttribute('aria-activedescendant', empty.id);
+                empty.setAttribute('role', 'option');
+                empty.setAttribute('aria-disabled', 'true');
+                announce(settings.emptyMsg);
             } else {
                 clear();
                 return;
@@ -489,7 +490,6 @@ const autocomplete = (settings) => {
         input.removeAttribute('aria-autocomplete');
         input.removeAttribute('aria-controls');
         input.removeAttribute('aria-activedescendant');
-        input.removeAttribute('aria-owns');
         input.removeAttribute('aria-haspopup');
         clearDebounceTimer();
         clear();

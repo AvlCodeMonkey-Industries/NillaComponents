@@ -1,4 +1,5 @@
 import FetchError from '../errors/FetchError.js';
+import announce from '../utils/announce.js';
 import TableSettings from '../constants/TableSettings.js';
 import SortDirection from '../constants/SortDirection.js';
 import { formDataToUrl, formToObject, objectToForm } from '../utils/formData.js';
@@ -14,6 +15,7 @@ import defineElement from '../utils/defineElement.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
 import fetchJsonArray from '../utils/fetchJsonArray.js';
 import formActionUrl from '../utils/formActionUrl.js';
+import notifyChange from '../utils/notifyChange.js';
 import numberSetting from '../utils/numberSetting.js';
 import requestTimeout from '../utils/requestTimeout.js';
 
@@ -46,10 +48,10 @@ class Table extends BaseComponent {
     #srcForm = '';
 
     /**
-     * Max number of results to display.
-     * @type {number|undefined}
+     * Max number of results to display, or 0 for all of them.
+     * @type {number}
      */
-    #maxResults = undefined;
+    #maxResults = 0;
 
     /**
      * Values the filter form's hidden fields were rendered with, by name, as JSON. Unchanged ones aren't saved, so a
@@ -125,6 +127,32 @@ class Table extends BaseComponent {
     #error = false;
 
     /**
+     * What screen reader users were last told, or undefined until they use the table.
+     * @type {string|undefined}
+     */
+    #announced;
+
+    /**
+     * Form to include with requests.
+     * @type {HTMLFormElement|null}
+     */
+    #formElement = null;
+
+    /**
+     * Loads the data again instead of submitting the form.
+     * @param {SubmitEvent} event Submit event.
+     */
+    #submitListener = (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.#announced ??= '';
+
+        if (!this.#loading) {
+            this.#fetchData();
+        }
+    };
+
+    /**
      * Initialize table by loading settings from sessionStorage, processing HTML to add event handlers, and fetching data from the server.
      */
     constructor() {
@@ -134,10 +162,7 @@ class Table extends BaseComponent {
         this.#srcUrl = this.dataset.srcUrl;
         this.#srcForm = this.dataset.srcForm;
 
-        this.#maxResults = Number(this.dataset.maxResults);
-        if (Number.isNaN(this.#maxResults)) {
-            this.#maxResults = undefined;
-        }
+        this.#maxResults = numberSetting(this.dataset.maxResults, 0, { integer: true });
 
         // check sessionStorage for saved settings
         const pageSize = numberSetting(this.dataset.pageSize, 10, { integer: true });
@@ -155,9 +180,11 @@ class Table extends BaseComponent {
     }
 
     /**
-     * Fetches data to populate the table once the component is connected to the DOM.
+     * Fetches data to populate the table once the component is connected to the DOM, and listens to the form, which may be
+     * outside the table.
      */
     connectedCallback() {
+        this.#formElement?.addEventListener('submit', this.#submitListener);
         // fetchData is async but we can fire & forget here
         this.#fetchData();
     }
@@ -166,6 +193,7 @@ class Table extends BaseComponent {
      * Clean up when removing component.
      */
     disconnectedCallback() {
+        this.#formElement?.removeEventListener('submit', this.#submitListener);
         super.disconnectedCallback();
     }
 
@@ -285,7 +313,17 @@ class Table extends BaseComponent {
     }
 
     /**
-     * Add event handlers for form submission.
+     * Tells components in the form, such as display toggles, that its values changed.
+     * @param {HTMLFormElement} formElement Form that was restored.
+     */
+    static #notifyFields(formElement) {
+        const fields = /** @type {HTMLInputElement[]} */ ([...formElement.elements]);
+        // an autocomplete takes a change to its display input as the user typing something it doesn't know
+        fields.filter(x => x.name && !x.hasAttribute('data-autocomplete-display')).forEach(notifyChange);
+    }
+
+    /**
+     * Finds the form and restores its saved values.
      */
     #setupForm() {
         if (!this.#srcForm) {
@@ -296,6 +334,7 @@ class Table extends BaseComponent {
         if (!formElement) {
             return;
         }
+        this.#formElement = formElement;
 
         // read before restoring, while the fields hold what the server sent
         this.#renderedHiddenValues = new Map(Table.#hiddenValues(formElement));
@@ -306,21 +345,13 @@ class Table extends BaseComponent {
                 const data = JSON.parse(json);
                 if (data) {
                     objectToForm(data, formElement);
+                    // wait until the data is loading, so a page that submits the form on change doesn't load it twice
+                    queueMicrotask(() => Table.#notifyFields(formElement));
                 }
             } catch {
                 /* empty */
             }
         }
-
-        formElement.addEventListener('submit', (/** @type {SubmitEvent} */ e) => {
-            // make sure the form doesn't actually submit
-            e.preventDefault();
-            e.stopImmediatePropagation();
-
-            if (!this.#loading) {
-                this.#fetchData();
-            }
-        });
     }
 
     /**
@@ -400,6 +431,7 @@ class Table extends BaseComponent {
         this.#updateStatus();
         this.#updateSortHeaders();
         this.#updateRows();
+        this.#announce();
     }
 
     /**
@@ -511,6 +543,24 @@ class Table extends BaseComponent {
     }
 
     /**
+     * Tells screen reader users what the table shows now, in the page's own words: an error, that it's empty, or the row counts.
+     */
+    #announce() {
+        // not while loading, nor as the page loads, when the table isn't what the user is doing
+        if (this.#announced === undefined || this.#loading) {
+            return;
+        }
+
+        const message = [TableElements.Error, TableElements.Empty].map(x => this.getElement(x)).find(x => x && !x.hidden);
+        const counts = this.getElement(TableElements.StartRow)?.parentElement;
+        const text = (message ?? (counts?.querySelector('button, input, select') ? undefined : counts))?.textContent ?? '';
+        if (text !== this.#announced) {
+            this.#announced = text;
+            announce(text);
+        }
+    }
+
+    /**
      * Determines which type of sorting to use to display sort icon.
      * @param {string} property Property to find sort icon for.
      * @returns {SortDirection|undefined} Order of sorting for this property.
@@ -618,6 +668,7 @@ class Table extends BaseComponent {
                 this.#saveSetting(TableSettings.CurrentPage, 0);
             }
 
+            this.#announced ??= '';
             this.#search = newValue;
             this.#saveSetting(TableSettings.Search, newValue);
 
@@ -641,6 +692,7 @@ class Table extends BaseComponent {
             this.#saveSetting(TableSettings.CurrentPage, 0);
         }
 
+        this.#announced ??= '';
         this.#perPage = newVal;
         this.#saveSetting(TableSettings.PerPage, newVal);
 
@@ -656,6 +708,7 @@ class Table extends BaseComponent {
             return;
         }
 
+        this.#announced ??= '';
         this.#currentPage = page < 0 || page > this.#maxPage ? 0 : page;
         this.#saveSetting(TableSettings.CurrentPage, this.#currentPage);
         this.#filterData();
@@ -694,6 +747,7 @@ class Table extends BaseComponent {
      */
     async #onRetryClick() {
         if (!this.#loading) {
+            this.#announced ??= '';
             await this.#fetchData();
         }
     }

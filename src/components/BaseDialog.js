@@ -1,5 +1,6 @@
 import escape from '../utils/escape.js';
 import BaseComponent from './BaseComponent.js';
+import randomId from '../utils/randomId.js';
 import registerTabTrap from '../utils/registerTabTrap.js';
 
 /**
@@ -34,29 +35,28 @@ class BaseDialog extends BaseComponent {
     }
 
     /**
-     * Handles clicks on the links and buttons inside the component. A click on one with the required dialog attributes is
-     * stopped and passed on, except a click made by `clickThrough`.
-     * @param {string[]} required Dataset keys, such as `dialogContent`, that the clicked element needs.
+     * Handles clicks on the links and buttons inside the component, including those added later. A click on one with
+     * `data-dialog-content` is stopped before any other listener gets it and passed on, except one made by `clickThrough`.
      * @param {(element: HTMLElement, data: DOMStringMap) => void} onClick Function to run with the link or button that was
      *   clicked, and the dataset holding the dialog text.
      */
-    interceptClicks(required, onClick) {
-        const listener = (/** @type {Event} */ event) => {
+    interceptClicks(onClick) {
+        this.addEventListener('click', (event) => {
             if (BaseDialog.#confirmedElement && event.target === BaseDialog.#confirmedElement) {
                 return;
             }
 
-            const target = /** @type {HTMLElement|null} */ (/** @type {Element} */ (event.target).closest('[data-dialog-content]'));
-            if (!(target && required.every(x => target.dataset[x]))) {
+            const target = /** @type {Element} */ (event.target);
+            const clicked = /** @type {HTMLElement|null} */ (target.closest('a, button'));
+            const textElement = /** @type {HTMLElement|null} */ (target.closest('[data-dialog-content]'));
+            if (!(clicked && this.contains(clicked) && textElement?.dataset.dialogContent)) {
                 return;
             }
 
             event.preventDefault();
             event.stopImmediatePropagation();
-            onClick(/** @type {HTMLElement} */ (event.currentTarget), target.dataset);
-        };
-
-        this.querySelectorAll('a, button').forEach(x => x.addEventListener('click', listener));
+            onClick(clicked, textElement.dataset);
+        }, { capture: true });
     }
 
     /**
@@ -122,9 +122,10 @@ class BaseDialog extends BaseComponent {
      * @returns {string} HTML for the dialog.
      */
     #makeDialogHtml(content, ok, cancel) {
-        return `<dialog data-nilla-dialog>
+        const id = `nilla-dialog-${randomId()}`;
+        return `<dialog data-nilla-dialog aria-labelledby="${id}">
             <article>
-                <p>${escape(content ?? '')}</p>
+                <p id="${id}">${escape(content ?? '')}</p>
                 <form method="dialog">
                     <footer data-dialog-footer>${this.#makeDialogButtons(ok, cancel)}</footer>
                 </form>

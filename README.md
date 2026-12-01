@@ -45,15 +45,32 @@ npm install @avlcodemonkey/nilla-components
 ```
 
 Works in current Chrome, Edge, Firefox, and Safari. It relies on ES modules, custom elements, `<dialog>`, `URL.canParse`,
-`AbortSignal.timeout`, and, in the CSS, nesting, `:has()`, and `light-dark()`.
+`AbortSignal.timeout`, `AbortSignal.any`, popovers, JSON modules, and, in the CSS, nesting, `:has()`,
+`light-dark()`, and container queries.
 
 Some browser features work only on pages served over HTTPS or from `localhost`: copy to clipboard, the HTML editor's paste
 button, and the share sheet.
 
-### Optional dependencies
+### What's included
 
-- **DOMPurify** is installed with the package. Only the HTML editor uses it.
-- **SortableJS** is needed only for list reordering: `npm install sortablejs`.
+- **Inside the package:** a modified [Wysi](https://github.com/mdbassit/Wysi), and parts of autocomplete, fecha, and
+  pretty-print-json. There's nothing to install. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Installed with it:** DOMPurify. Only the HTML editor uses it.
+- **Installed by you, if you want it:** SortableJS, for dragging list items: `npm install sortablejs`.
+
+Without a bundler, the page needs an import map for DOMPurify and SortableJS.
+[The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#installation) have an example.
+
+## Use with AI
+
+Point your AI tool at [llms.txt](https://avlcodemonkey-industries.github.io/NillaComponents/llms.txt), which is also in the package
+as `docs/llms.txt`. [The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#ai) have a prompt to copy.
+
+## Languages
+
+The components' own text is in English. For Spanish, import `@avlcodemonkey/nilla-components/locales/es`, and it's used wherever
+the page's `lang` is Spanish. [The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#languages) show how to add
+other languages.
 
 ## Usage
 
@@ -155,6 +172,7 @@ Requires Node 22 or newer.
 npm install     # install dev dependencies
 npm test        # run unit tests with coverage (node:test + jsdom)
 npm run lint    # ESLint and stylelint
+npm run test:browser  # use the docs site in Chrome, and scan it for accessibility problems
 npm run js:fix  # fix lint issues that can be fixed automatically
 npm run docs    # serve the docs at http://localhost:8080/
 ```
@@ -166,6 +184,7 @@ src/
   components/   custom elements, one per file
   utils/        helper functions, exported from ./utils
   constants/    enums shared by components
+  locales/      text, by language
   events/       custom events
   errors/       error types
   models/       data shapes
@@ -176,7 +195,7 @@ tests/          unit tests, mirroring src/
 scripts/        docs server, and the script that copies docs/vendor from node_modules
 ```
 
-- Components are plain ES modules with JSDoc types and `@ts-check`, with no compile step.
+- Components are plain ES modules with JSDoc types, which editors check through `jsconfig.json`, with no compile step.
 - Files use CRLF line endings, except the ones Dependabot updates (`package.json`, `package-lock.json`, and GitHub YAML),
   which use LF. `.gitattributes`, `.editorconfig`, and ESLint enforce this.
 - `npm run docs:vendor` refreshes `docs/vendor` (DOMPurify and SortableJS) after updating those packages.

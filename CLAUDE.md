@@ -6,6 +6,7 @@ and by anyone else. Plain ES modules with JSDoc types, no build step for consume
 ## Commands
 
 - `npm test`: node:test + jsdom, with coverage. `npm run lint`: ESLint + stylelint. Both must pass before you finish.
+- `npm run test:browser`: uses the docs site in Chrome and scans it with axe. Run it after changing CSS, focus, popovers, or markup.
 - `npm run docs`: serves the docs at http://localhost:8080/, with `src/` and `css/` beside them as on the published site.
 - `gh actions-lock`: run after any change to `.github/workflows/*.yml`, then `gh actions-lock --verify`.
 
@@ -31,6 +32,7 @@ come out LF. After editing with either, normalize the file to CRLF (read bytes, 
   `utils/isSameOrigin.js` and send `utils/ajaxHeaders.js`.
 - Show and hide with the `hidden` attribute, and signal state with ARIA (`aria-busy`) rather than classes. Don't put
   utility classes from any CSS framework in generated markup.
+- Get text people read through `utils/locale.js`, with a key in every `src/locales/*.json`, after the element's own attribute.
 - Use browser storage through `utils/storage.js`, since it can be blocked.
 - Register with `utils/defineElement.js`. Event names use `nilla:<component>-<action>` and live in `src/events/` as
   `Event` subclasses with a static `Name`.
@@ -54,7 +56,7 @@ dependencies; DOMPurify is the only one, and SortableJS is an optional peer pass
 ## Adding or changing a component
 
 Update together: `package.json` `exports`, `src/index.js`, `css/<name>.css` + `css/nilla.css`, the component's section
-in `docs/index.html` (live demo in a `<template>`, attribute table), and the README table. Don't edit `CHANGELOG.md`
+in `docs/index.html` (live demo in a `<template>`, attribute table), its example in `docs/llms.txt`, and the README table. Don't edit `CHANGELOG.md`
 until the first release is published.
 
 This repository is public and the owner's apps are private. Never name those apps, or describe them, in tracked files,

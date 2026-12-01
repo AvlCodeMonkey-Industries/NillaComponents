@@ -151,3 +151,24 @@ describe('FileToTextarea', () => {
         assert.strictEqual(getElement().querySelector('textarea').value, 'existing');
     });
 });
+
+describe('FileToTextarea error', () => {
+    it('should be an alert, so it is read out when it is shown', () => {
+        document.body.innerHTML = '<nilla-file-to-textarea><p data-file-error hidden></p></nilla-file-to-textarea>';
+
+        assert.strictEqual(document.querySelector('[data-file-error]').getAttribute('role'), 'alert');
+    });
+});
+
+describe('FileToTextarea default message', () => {
+    it('should be in the language of the page', async () => {
+        await import('../../src/locales/es.js');
+        document.body.innerHTML = `<div lang="es"><nilla-file-to-textarea data-max-bytes="1">
+            <input type="file" data-file-input><p data-file-error hidden></p><textarea></textarea>
+        </nilla-file-to-textarea></div>`;
+
+        selectFile(new window.File(['xx'], 'big.txt'));
+
+        assert.strictEqual(document.querySelector('[data-file-error]').textContent, 'El archivo es demasiado grande.');
+    });
+});

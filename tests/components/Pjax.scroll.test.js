@@ -68,6 +68,15 @@ async function waitForErrorAndClose() {
 }
 
 /**
+ * Simulates going back or forward. The browser changes the address before it fires popstate.
+ * @param {{ url: string }} state State of the history entry.
+ */
+function traverse(state) {
+    window.history.replaceState(state, '', state.url);
+    window.dispatchEvent(new window.PopStateEvent('popstate', { state }));
+}
+
+/**
  * Sets where the window reports it's scrolled to.
  * @param {number} y Vertical scroll position.
  */
@@ -199,7 +208,7 @@ describe('nilla-pjax scrolling and focus', () => {
 
         scrollCalls = [];
         nextResponse = { body: '<p>Page 1</p>', status: 200 };
-        window.dispatchEvent(new window.PopStateEvent('popstate', { state: firstState }));
+        traverse(firstState);
         await waitForContent('Page 1');
 
         assert.deepEqual(scrollCalls, [[0, 640]], 'back should return to where the reader was');
@@ -216,7 +225,7 @@ describe('nilla-pjax scrolling and focus', () => {
 
         // going back fails, so page 2 is still showing
         nextResponse = { body: 'Server error', status: 500 };
-        window.dispatchEvent(new window.PopStateEvent('popstate', { state: firstState }));
+        traverse(firstState);
         await waitForErrorAndClose();
         assert.equal(getTarget().textContent, 'Page 2');
 
@@ -224,7 +233,7 @@ describe('nilla-pjax scrolling and focus', () => {
         setScrollY(500);
         scrollCalls = [];
         nextResponse = { body: '<p>Page 1</p>', status: 200 };
-        window.dispatchEvent(new window.PopStateEvent('popstate', { state: firstState }));
+        traverse(firstState);
         await waitForContent('Page 1');
 
         assert.deepEqual(scrollCalls, [[0, 300]]);
@@ -235,7 +244,7 @@ describe('nilla-pjax scrolling and focus', () => {
         await isRendered(getPjax);
 
         nextResponse = { body: '<p>Old</p>', status: 200 };
-        window.dispatchEvent(new window.PopStateEvent('popstate', { state: { url: 'https://localhost/old', title: 'Old', key: 'unknown' } }));
+        traverse({ url: 'https://localhost/old', title: 'Old', key: 'unknown' });
         await waitForContent('Old');
 
         assert.deepEqual(scrollCalls, [[0, 0]]);

@@ -3,7 +3,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import isRendered from '../testUtils/isRendered.js';
 import setupDom from '../testUtils/setupDom.js';
 import tick from '../testUtils/tick.js';
@@ -1415,5 +1415,202 @@ describe('nilla-table filter form with fields named action and method', () => {
         assert.strictEqual(url.searchParams.get('action'), 'a');
         assert.strictEqual(url.searchParams.get('method'), 'm');
         assert.strictEqual(method, undefined);
+    });
+});
+
+describe('nilla-table replaced while its filter form stays', () => {
+    const tableHtml = `<nilla-table data-src-form="keptFilter">
+        <table><thead><tr><th data-property="name">Name</th></tr></thead>
+        <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+    </nilla-table>`;
+    const cells = element => [...element.querySelectorAll('tbody td')].map(x => x.textContent);
+
+    it('should load only the table in the page when the form is submitted', async () => {
+        sessionStorage.clear();
+        let loads = 0;
+        global.fetch = async () => {
+            loads += 1;
+            return { ok: true, json: async () => [{ name: `load ${loads}` }] };
+        };
+        document.body.innerHTML = `<form id="keptFilter"></form><div id="content">${tableHtml}</div>`;
+        const removed = document.querySelector('nilla-table');
+        await isRendered(() => removed.querySelector('tbody td'));
+        document.getElementById('content').innerHTML = tableHtml;
+        const current = document.querySelector('nilla-table');
+        await isRendered(() => current.querySelector('tbody td'));
+
+        const event = new window.Event('submit', { cancelable: true });
+        document.getElementById('keptFilter').dispatchEvent(event);
+        await tick();
+
+        assert.deepStrictEqual(cells(current), ['load 3']);
+        assert.deepStrictEqual(cells(removed), ['load 1']);
+        assert.strictEqual(event.defaultPrevented, true);
+    });
+
+    it('should load once for each submit when the table was moved', async () => {
+        sessionStorage.clear();
+        let loads = 0;
+        global.fetch = async () => {
+            loads += 1;
+            return { ok: true, json: async () => [{ name: 'Fig' }] };
+        };
+        document.body.innerHTML = `<form id="keptFilter"></form>${tableHtml}<div id="there"></div>`;
+        await tick();
+        document.getElementById('there').append(document.querySelector('nilla-table'));
+        await tick();
+        loads = 0;
+
+        document.getElementById('keptFilter').dispatchEvent(new window.Event('submit', { cancelable: true }));
+        await tick();
+
+        assert.strictEqual(loads, 1);
+    });
+});
+
+describe('nilla-table restored filters', () => {
+    const tableHtml = `<nilla-table data-key="restored" data-src-form="restoredFilter">
+        <table><thead><tr><th data-property="name">Name</th></tr></thead>
+        <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+    </nilla-table>`;
+    let loads;
+
+    beforeEach(async () => {
+        for (const name of ['Autocomplete', 'DateTimeInput', 'DisplayToggle', 'SliderInput']) {
+            await import(`../../src/components/${name}.js`);
+        }
+        loads = 0;
+        global.fetch = async () => {
+            loads += 1;
+            return { ok: true, json: async () => [{ name: 'Fig' }] };
+        };
+        document.body.innerHTML = '';
+        sessionStorage.setItem('restored_formData', JSON.stringify({
+            kind: 'b',
+            when: '2025-01-02T03:04:00.000Z',
+            volume: '80',
+            user: '7',
+            userLabel: 'Ada',
+        }));
+        document.body.innerHTML = `<form id="restoredFilter">
+            <nilla-display-toggle>
+                <select name="kind" data-display-toggle-trigger>
+                    <option value="a" data-display-toggle-target="a">A</option><option value="b" data-display-toggle-target="b">B</option>
+                </select>
+                <p id="a" data-display-toggle="a"></p><p id="b" data-display-toggle="b"></p>
+            </nilla-display-toggle>
+            <nilla-datetime-input>
+                <input type="datetime-local" data-datetime-local>
+                <input type="hidden" name="when" data-datetime-hidden>
+            </nilla-datetime-input>
+            <nilla-slider-input>
+                <input type="range" value="10" data-slider-range>
+                <input type="number" name="volume" value="10" data-slider-text>
+            </nilla-slider-input>
+            <nilla-autocomplete data-src-url="/users">
+                <input name="userLabel" data-autocomplete-display>
+                <input type="hidden" name="user" data-autocomplete-value>
+            </nilla-autocomplete>
+        </form>`;
+    });
+
+    afterEach(() => {
+        sessionStorage.clear();
+        document.body.innerHTML = '';
+    });
+
+    it('should update the components in the form when its values are restored', async () => {
+        document.body.insertAdjacentHTML('beforeend', tableHtml);
+        await isRendered(() => document.querySelector('tbody td'));
+
+        assert.deepStrictEqual([document.getElementById('a').hidden, document.getElementById('b').hidden], [true, false]);
+        assert.strictEqual(new Date(document.querySelector('[data-datetime-local]').value).getTime(), Date.parse('2025-01-02T03:04:00Z'));
+        assert.strictEqual(document.querySelector('[data-slider-range]').value, '80');
+    });
+
+    it('should keep an autocomplete choice when its display input is restored too', async () => {
+        document.body.insertAdjacentHTML('beforeend', tableHtml);
+        await isRendered(() => document.querySelector('tbody td'));
+
+        assert.strictEqual(document.querySelector('[data-autocomplete-value]').value, '7');
+        assert.strictEqual(document.querySelector('[data-autocomplete-display]').value, 'Ada');
+    });
+
+    it('should load once when the page submits the form on change', async () => {
+        const form = document.getElementById('restoredFilter');
+        let submitted = 0;
+        form.addEventListener('change', () => {
+            const event = new window.Event('submit', { cancelable: true });
+            submitted += form.dispatchEvent(event) ? 1 : 0;
+        });
+
+        document.body.insertAdjacentHTML('beforeend', tableHtml);
+        await isRendered(() => document.querySelector('tbody td'));
+
+        assert.strictEqual(loads, 1);
+        assert.strictEqual(submitted, 0, 'the page must not navigate');
+    });
+});
+
+describe('nilla-table announcements', () => {
+    const said = () => document.querySelector('body > [role="status"]')?.textContent;
+    let rows;
+
+    beforeEach(async () => {
+        sessionStorage.clear();
+        rows = ['Fig', 'Pear', 'Plum'].map(name => ({ name }));
+        global.fetch = async () => ({ ok: true, json: async () => rows });
+        document.body.innerHTML = `<nilla-table data-src-url="/rows" data-page-size="2">
+            <input data-table-search>
+            <table><thead><tr><th data-property="name">Name</th></tr></thead>
+            <tbody><template><tr><td>{{name}}</td></tr></template>
+                <tr data-table-status><td><span data-table-loading>Loading</span><span data-table-empty hidden>No rows.</span>
+                    <span data-table-error hidden>Failed. <button data-table-retry>Retry</button></span></td></tr>
+            </tbody></table>
+            <p><span data-table-start-row></span>–<span data-table-end-row></span> of <span data-table-filtered-rows></span></p>
+            <button data-table-next-page>Next</button>
+        </nilla-table>`;
+        await isRendered(() => document.querySelector('tbody td:not([colspan]) ') && document.querySelectorAll('tbody tr').length === 3);
+    });
+
+    /**
+     * Types in the search box.
+     * @param {string} text Text to type.
+     */
+    function search(text) {
+        const input = document.querySelector('[data-table-search]');
+        input.value = text;
+        input.dispatchEvent(new window.Event('input'));
+    }
+
+    it('should say nothing when the table loads', async () => {
+        await new Promise(resolve => setTimeout(resolve, 150));
+
+        assert.strictEqual(said(), undefined);
+    });
+
+    it('should say the row counts after a search or a page change', async () => {
+        document.querySelector('[data-table-next-page]').click();
+        await isRendered(() => said() === '3–3 of 3');
+
+        search('p');
+        await isRendered(() => said() === '1–2 of 2');
+    });
+
+    it('should say that nothing was found', async () => {
+        search('zzz');
+
+        await isRendered(() => said() === 'No rows.');
+    });
+
+    it('should say that reloading failed', async () => {
+        const originalError = console.error;
+        console.error = () => {
+        };
+        global.fetch = async () => ({ ok: false, status: 500, statusText: 'No' });
+
+        document.querySelector('[data-table-retry]').click();
+        await isRendered(() => said()?.startsWith('Failed.'));
+        console.error = originalError;
     });
 });

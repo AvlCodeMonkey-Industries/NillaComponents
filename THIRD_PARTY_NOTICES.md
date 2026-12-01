@@ -8,7 +8,7 @@ Modified copies of these are in `src/vendor` and `css/vendor`. Their license tex
 
 | Software | Used for | License | Copyright |
 | --- | --- | --- | --- |
-| [Wysi](https://github.com/mdbassit/Wysi) | HTML editor (`src/vendor/wyzi.js`, `css/vendor/wysi.css`), modified with code, quote, and table tools | MIT | Copyright (c) 2023 Momo Bassit |
+| [Wysi](https://github.com/mdbassit/Wysi) | HTML editor (`src/vendor/wyzi.js`, `css/vendor/wysi.css`), modified with code, quote, and table tools, and its bold, italic, and delete icons redrawn | MIT | Copyright (c) 2023 Momo Bassit |
 | [autocomplete](https://github.com/denis-taran/autocomplete) | Autocomplete menu (`src/vendor/autocomplete.js`) | MIT | Copyright (c) 2016 Denis Taran |
 | [fecha](https://github.com/taylorhakes/fecha) | Date formatting (`src/vendor/formatDate.js`), a subset | MIT | Copyright (c) 2015 Taylor Hakes |
 | [pretty-print-json](https://pretty-print-json.js.org) | JSON formatting (`src/vendor/prettyPrintJson.js`, `css/json.css`), a subset | MIT | Copyright (c) 2018-2025 Individual contributors to pretty-print-json |
@@ -18,7 +18,7 @@ Modified copies of these are in `src/vendor` and `css/vendor`. Their license tex
 | Package | Used for | License |
 | --- | --- | --- |
 | [DOMPurify](https://github.com/cure53/DOMPurify) | Sanitizing HTML editor content. Installed with this package. | Apache-2.0 or MPL-2.0 |
-| [SortableJS](https://github.com/SortableJS/Sortable) | List reordering. Optional peer dependency, installed by you. | MIT |
+| [SortableJS](https://github.com/SortableJS/Sortable) | Dragging list items. Optional peer dependency, installed by you. | MIT |
 
 ## Docs site only
 

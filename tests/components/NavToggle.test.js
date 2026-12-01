@@ -1,279 +1,158 @@
 /**
  * Unit tests for nilla-nav-toggle.
+ * jsdom doesn't have popovers, so how the browser opens and closes the drawer isn't tested.
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import setupDom from '../testUtils/setupDom.js';
-import isRendered from '../testUtils/isRendered.js';
-import tick from '../testUtils/tick.js';
 
 // Setup jsdom first
 await setupDom();
 
+// jsdom doesn't have matchMedia, so make one that follows the window's width
+window.matchMedia = (query) => {
+    const min = Number(/^\(width > (\d+)px\)$/.exec(query)[1]);
+    const list = new window.EventTarget();
+    Object.defineProperty(list, 'matches', { get: () => window.innerWidth > min });
+    let previous = list.matches;
+    window.addEventListener('resize', () => {
+        if (list.matches !== previous) {
+            previous = list.matches;
+            list.dispatchEvent(new window.Event('change'));
+        }
+    });
+    return list;
+};
+
+// nor popovers. stands in for the selector, which jsdom can't parse, with an attribute
+for (const name of ['closest', 'querySelectorAll']) {
+    const original = window.Element.prototype[name];
+    window.Element.prototype[name] = function(selector) {
+        return original.call(this, selector.replace(':popover-open', '[data-test-open]'));
+    };
+}
+window.HTMLElement.prototype.hidePopover = function() {
+    this.removeAttribute('data-test-open');
+};
+
 // Import the custom element after jsdom is set up
 await import('../../src/components/NavToggle.js');
 
-/**
- * Gets the nav toggle element.
- * @returns {HTMLElement | null | undefined} Toggle element
- */
-function getNavToggle() {
-    return document.body.querySelector('nilla-nav-toggle');
-}
+const html = `<nilla-nav-toggle>
+    <button id="menu" popovertarget="left" data-nav-toggle-drawer>Menu</button>
+    <button id="toggle" data-nav-toggle-target="left"><span>Collapse</span></button>
+    <button id="toggle-too" data-nav-toggle-target="left">Collapse too</button>
+    <button id="toggle-right" data-nav-toggle-target="right">Collapse right</button>
+    <nav id="left" popover><a id="link" href="#x"><b>X</b></a><a id="hash" href="#">Top</a><p>Text</p></nav>
+    <nav id="right" popover><a href="#y">Y</a></nav>
+</nilla-nav-toggle>`;
+
+const byId = id => document.getElementById(id);
+const minimized = () => ['left', 'right'].map(x => byId(x).hasAttribute('data-minimized'));
+const open = () => ['left', 'right'].map(x => byId(x).hasAttribute('data-test-open'));
+const expanded = id => byId(id).getAttribute('aria-expanded');
 
 /**
- * Gets the toggle button element.
- * @returns {HTMLElement | null | undefined} Component element
+ * Resizes the window.
+ * @param {number} width New width.
  */
-function getToggleButton() {
-    return getNavToggle()?.querySelector('[data-nav-toggle-target]');
+function resize(width) {
+    window.innerWidth = width;
+    window.dispatchEvent(new window.Event('resize'));
 }
 
-/**
- * Gets the target div element.
- * @returns {HTMLElement | null | undefined} Target element
- */
-function getTargetDiv() {
-    return document.getElementById('targetDiv');
-}
+beforeEach(() => {
+    localStorage.clear();
+    window.innerWidth = 1200;
+    document.body.innerHTML = html;
+});
 
-const navToggleHtml = `
-    <nilla-nav-toggle>
-        <button data-nav-toggle-target="targetDiv">Toggle</button>
-        <nav id="targetDiv"></nav>
-    </nilla-nav-toggle>
-`;
+describe('NavToggle collapsing', () => {
+    it('should collapse and expand the nav when its button is clicked', () => {
+        byId('toggle').click();
+        assert.deepEqual(minimized(), [true, false]);
 
-describe('NavToggle', () => {
-    beforeEach(async () => {
-        document.body.innerHTML = navToggleHtml;
-        await isRendered(getNavToggle);
+        byId('toggle').click();
+        assert.deepEqual(minimized(), [false, false]);
     });
 
-    it('should open the nav and leave it expanded when toggled on a narrow screen', async () => {
-        window.innerWidth = 500;
-        const button = getToggleButton();
-        const targetDiv = getTargetDiv();
-        button.click();
-        await tick();
-        assert.ok(targetDiv.hasAttribute('data-open'), 'target should be open on a narrow screen');
-        assert.ok(!targetDiv.hasAttribute('data-minimized'), 'target should not be minimized on a narrow screen');
-        assert.equal(button.getAttribute('aria-expanded'), 'true');
+    it('should collapse the nav when something in the button is clicked', () => {
+        document.querySelector('#toggle span').click();
 
-        button.click();
-        await tick();
-        assert.ok(!targetDiv.hasAttribute('data-open'), 'second click closes it');
-        assert.equal(button.getAttribute('aria-expanded'), 'false');
+        assert.deepEqual(minimized(), [true, false]);
     });
 
-    it('should minimize the nav and close it when toggled on a wide screen', async () => {
-        window.innerWidth = 1200;
-        const button = getToggleButton();
-        const targetDiv = getTargetDiv();
-        targetDiv.setAttribute('data-open', '');
-        button.click();
-        await tick();
-        // menu starts out maximized, so first click should minimize
-        assert.ok(targetDiv.hasAttribute('data-minimized'), 'target should be minimized on a wide screen');
-        assert.ok(!targetDiv.hasAttribute('data-open'), 'target should not be open on a wide screen');
-        assert.equal(button.getAttribute('aria-expanded'), 'false');
+    it('should set aria-expanded on each of the nav\'s buttons', () => {
+        assert.deepEqual(['toggle', 'toggle-too', 'toggle-right'].map(expanded), ['true', 'true', 'true']);
+
+        byId('toggle-too').click();
+
+        assert.deepEqual(['toggle', 'toggle-too', 'toggle-right'].map(expanded), ['false', 'false', 'true']);
+        assert.equal(byId('menu').hasAttribute('aria-expanded'), false, 'the browser handles the drawer\'s buttons');
     });
 
-    it('should not use classes for the nav state', async () => {
-        window.innerWidth = 500;
-        getToggleButton().click();
-        await tick();
-        assert.equal(getTargetDiv().className, '');
+    it('should not use classes for the nav state', () => {
+        byId('toggle').click();
+
+        assert.equal(byId('left').className, '');
     });
 
-    it('does nothing if target is not found', async () => {
-        window.innerWidth = 500;
-        const button = getToggleButton();
-        getTargetDiv().remove();
-        assert.doesNotThrow(() => button.click(), 'should not throw if target is missing');
+    it('should do nothing when the nav does not exist', () => {
+        byId('left').remove();
+        const errors = [];
+        const onError = (event) => {
+            event.preventDefault();
+            errors.push(event.message);
+        };
+        window.addEventListener('error', onError);
+
+        byId('toggle').click();
+        window.removeEventListener('error', onError);
+
+        assert.deepEqual(errors, []);
+    });
+
+    it('should collapse the nav when its button is added later', () => {
+        document.querySelector('nilla-nav-toggle').insertAdjacentHTML('beforeend', '<button id="late" data-nav-toggle-target="right">Late</button>');
+
+        byId('late').click();
+
+        assert.deepEqual(minimized(), [false, true]);
+    });
+
+    it('should collapse once when a nested component\'s button is clicked', () => {
+        document.body.innerHTML = `<nilla-nav-toggle>
+            <nilla-nav-toggle><button id="inner" data-nav-toggle-target="left">Collapse</button><nav id="left" popover></nav></nilla-nav-toggle>
+            <nav id="right" popover></nav>
+        </nilla-nav-toggle>`;
+
+        byId('inner').click();
+
+        assert.deepEqual(minimized(), [true, false]);
     });
 });
 
-describe('NavToggle nav link click behavior', () => {
-    const navHtml = `
-        <nilla-nav-toggle>
-            <button data-nav-toggle-target="side-nav">Toggle</button>
-            <nav id="side-nav">
-                <a id="real-link" href="#test" class="nav-link active">Real Link</a>
-                <a id="hash-link" href="#" class="nav-link">Hash Link</a>
-                <span id="not-a-link">Not a link</span>
-            </nav>
-        </nilla-nav-toggle>
-    `;
-
-    /**
-     * Gets the side nav.
-     * @returns {HTMLElement} Side nav.
-     */
-    const getSideNav = () => document.getElementById('side-nav');
-
-    beforeEach(async () => {
-        document.body.innerHTML = navHtml;
-        await isRendered(getNavToggle);
-    });
-
-    it('should close the nav when a real link is clicked on a narrow screen', async () => {
-        window.innerWidth = 500;
-        getToggleButton().click();
-        await tick();
-        assert.ok(getSideNav().hasAttribute('data-open'));
-
-        document.getElementById('real-link').click();
-        await tick();
-
-        assert.ok(!getSideNav().hasAttribute('data-open'), 'side nav should close after a real link click');
-        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'false');
-    });
-
-    it('should leave the current page link\'s active class alone when closing', async () => {
-        window.innerWidth = 500;
-        getToggleButton().click();
-        await tick();
-
-        document.getElementById('real-link').click();
-        await tick();
-
-        assert.ok(document.getElementById('real-link').classList.contains('active'), 'the app\'s own class must stay');
-    });
-
-    it('should keep the nav open when a hash link is clicked on a narrow screen', async () => {
-        window.innerWidth = 500;
-        getToggleButton().click();
-        await tick();
-        document.getElementById('hash-link').click();
-        await tick();
-        assert.ok(getSideNav().hasAttribute('data-open'), 'side nav should stay open after a hash link click');
-    });
-
-    it('should keep the nav open when something other than a link is clicked', async () => {
-        window.innerWidth = 500;
-        getToggleButton().click();
-        await tick();
-        document.getElementById('not-a-link').click();
-        await tick();
-        assert.ok(getSideNav().hasAttribute('data-open'), 'side nav should stay open after a non-link click');
-    });
-
-    it('should not change the nav when a link is clicked on a wide screen', async () => {
-        window.innerWidth = 1200;
-        getSideNav().setAttribute('data-open', '');
-        document.getElementById('real-link').click();
-        await tick();
-        assert.ok(getSideNav().hasAttribute('data-open'), 'side nav should be unchanged on a wide screen');
-    });
-});
-
-describe('NavToggle minimized logic and localStorage', () => {
-    const navToggleHtml = `
-        <nilla-nav-toggle>
-            <button data-nav-toggle-target="targetDiv">Toggle</button>
-            <nav id="targetDiv"></nav>
-        </nilla-nav-toggle>
-    `;
-
-    beforeEach(async () => {
-        // Clear localStorage before each test
-        localStorage.removeItem('navToggle_minimized_targetDiv');
-        document.body.innerHTML = navToggleHtml;
-        await isRendered(getNavToggle);
-    });
-
-    it('reads minimized state from localStorage on load (desktop)', async () => {
-        window.innerWidth = 1200;
-        localStorage.setItem('navToggle_minimized_targetDiv', 'true');
-        document.body.innerHTML = navToggleHtml;
-        await isRendered(getNavToggle);
-        const navToggle = getNavToggle();
-        const nav = navToggle.querySelector('nav');
-        // If minimized, nav should be minimized on desktop
-        assert.ok(nav, 'nav element should be present');
-        assert.ok(nav.hasAttribute('data-minimized'), 'nav should be minimized if localStorage is true');
-        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'false');
-    });
-
-    it('sets minimized state in localStorage when toggled on desktop', async () => {
-        window.innerWidth = 1200;
-        const button = getToggleButton();
-        button.click();
-        await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), 'true', 'localStorage should be set to true after minimizing');
-    });
-
-    it('removes minimized state from localStorage when toggled again on desktop', async () => {
-        window.innerWidth = 1200;
-        const button = getToggleButton();
-        button.click(); // First click should set minimized
-        await tick();
-        button.click(); // Second click should clear minimized
-        await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), null, 'localStorage should be removed after restoring');
-    });
-
-    it('removes minimized state from localStorage when toggled on mobile', async () => {
-        window.innerWidth = 500;
-        localStorage.setItem('navToggle_minimized_targetDiv', 'true');
-        const button = getToggleButton();
-        button.click();
-        await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), null, 'localStorage should be removed on mobile toggle');
-    });
-
-    it('does not set minimized state in localStorage when toggling on mobile', async () => {
-        window.innerWidth = 500;
-        const button = getToggleButton();
-        button.click();
-        await tick();
-        assert.strictEqual(localStorage.getItem('navToggle_minimized_targetDiv'), null, 'localStorage should not be set on mobile');
-    });
-});
-
-describe('NavToggle with several navs', () => {
-    const html = `
-        <nilla-nav-toggle>
-            <button id="left" data-nav-toggle-target="left-nav">Left</button>
-            <button id="left-too" data-nav-toggle-target="left-nav">Left too</button>
-            <button id="right" data-nav-toggle-target="right-nav">Right</button>
-            <nav id="left-nav"></nav>
-            <nav id="right-nav"></nav>
-        </nilla-nav-toggle>
-    `;
-    const minimized = () => ['left-nav', 'right-nav'].map(x => document.getElementById(x).hasAttribute('data-minimized'));
-
-    beforeEach(async () => {
-        localStorage.clear();
-        window.innerWidth = 1200;
-        document.body.innerHTML = html;
-        await isRendered(getNavToggle);
-    });
-
-    it('should collapse and remember each nav on its own when there are several', async () => {
-        document.getElementById('left').click();
-        assert.deepStrictEqual(minimized(), [true, false]);
-        assert.strictEqual(localStorage.getItem('navToggle_minimized_left-nav'), 'true');
-        assert.strictEqual(localStorage.getItem('navToggle_minimized_right-nav'), null);
+describe('NavToggle saved state', () => {
+    it('should remember each nav on its own', () => {
+        byId('toggle').click();
+        assert.equal(localStorage.getItem('navToggle_minimized_left'), 'true');
+        assert.equal(localStorage.getItem('navToggle_minimized_right'), null);
 
         document.body.innerHTML = html;
-        await isRendered(getNavToggle);
 
-        assert.deepStrictEqual(minimized(), [true, false]);
+        assert.deepEqual(minimized(), [true, false]);
+        assert.deepEqual([expanded('toggle'), expanded('toggle-right')], ['false', 'true']);
     });
 
-    it('should expand a nav when a second button for it is clicked', () => {
-        document.getElementById('left').click();
-        document.getElementById('left-too').click();
+    it('should forget the nav when it is expanded again', () => {
+        byId('toggle').click();
+        byId('toggle').click();
 
-        assert.deepStrictEqual(minimized(), [false, false]);
+        assert.equal(localStorage.getItem('navToggle_minimized_left'), null);
     });
-});
 
-describe('NavToggle with storage blocked', () => {
-    it('should collapse and expand the nav when storage is blocked', async () => {
+    it('should collapse and expand the nav when storage is blocked', () => {
         // components could reach storage through the window or as a global, so block both
         const targets = [window, globalThis];
         const originals = targets.map(x => Object.getOwnPropertyDescriptor(x, 'localStorage'));
@@ -286,57 +165,73 @@ describe('NavToggle with storage blocked', () => {
             });
         }
         try {
-            window.innerWidth = 1200;
-            document.body.innerHTML = '<nilla-nav-toggle><button data-nav-toggle-target="n">Toggle</button><nav id="n"></nav></nilla-nav-toggle>';
-            await isRendered(getNavToggle);
+            document.body.innerHTML = html;
 
-            getToggleButton().click();
-            assert.ok(document.getElementById('n').hasAttribute('data-minimized'));
-            getToggleButton().click();
-            assert.ok(!document.getElementById('n').hasAttribute('data-minimized'));
+            byId('toggle').click();
+            assert.deepEqual(minimized(), [true, false]);
+            byId('toggle').click();
+            assert.deepEqual(minimized(), [false, false]);
         } finally {
             targets.forEach((x, i) => Object.defineProperty(x, 'localStorage', originals[i]));
         }
     });
 });
 
-describe('NavToggle when the screen size changes', () => {
-    /**
-     * Resizes the window.
-     * @param {number} width New width.
-     */
-    function resize(width) {
-        window.innerWidth = width;
-        window.dispatchEvent(new window.Event('resize'));
-    }
-
-    beforeEach(async () => {
-        localStorage.clear();
-        window.innerWidth = 1200;
-        document.body.innerHTML = '<nilla-nav-toggle><button data-nav-toggle-target="r">Toggle</button><nav id="r"></nav></nilla-nav-toggle>';
-        await isRendered(getNavToggle);
-    });
-
-    it('should update aria-expanded when the window crosses the breakpoint', () => {
-        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'true');
-
+describe('NavToggle drawer', () => {
+    beforeEach(() => {
         resize(500);
-        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'false', 'the drawer is closed');
-
-        resize(1200);
-        assert.equal(getToggleButton().getAttribute('aria-expanded'), 'true');
+        byId('left').setAttribute('data-test-open', '');
     });
 
-    it('should stop listening when removed, and listen again when moved', () => {
-        const component = getNavToggle();
-        const button = getToggleButton();
+    it('should close when a link in it is followed', () => {
+        document.querySelector('#link b').click();
+
+        assert.deepEqual(open(), [false, false]);
+    });
+
+    it('should close only the drawer with the link', () => {
+        byId('right').setAttribute('data-test-open', '');
+
+        byId('link').click();
+
+        assert.deepEqual(open(), [false, true]);
+    });
+
+    it('should stay open when something other than a link is clicked', () => {
+        document.querySelector('#left p').click();
+
+        assert.deepEqual(open(), [true, false]);
+    });
+
+    it('should stay open when a link to the top of the page is clicked', () => {
+        byId('hash').click();
+
+        assert.deepEqual(open(), [true, false]);
+    });
+
+    it('should close when the screen becomes wide', () => {
+        resize(1200);
+
+        assert.deepEqual(open(), [false, false]);
+    });
+
+    it('should leave the drawer alone when the component was removed', () => {
+        const component = document.querySelector('nilla-nav-toggle');
+        const left = byId('left');
         component.remove();
-        resize(500);
-        assert.equal(button.getAttribute('aria-expanded'), 'true', 'a removed component is left alone');
 
-        document.body.append(component);
-        assert.equal(button.getAttribute('aria-expanded'), 'false', 'it catches up when added back');
         resize(1200);
-        assert.equal(button.getAttribute('aria-expanded'), 'true');
+
+        assert.ok(left.hasAttribute('data-test-open'));
+    });
+
+    it('should close when the screen becomes wide after the component was moved', () => {
+        const component = document.querySelector('nilla-nav-toggle');
+        component.remove();
+        document.body.append(component);
+
+        resize(1200);
+
+        assert.deepEqual(open(), [false, false]);
     });
 });

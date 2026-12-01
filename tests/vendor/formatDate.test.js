@@ -143,3 +143,47 @@ describe('formatDate quoted text', () => {
         assert.strictEqual(formatDate(date, '"" D'), ' 4');
     });
 });
+
+describe('formatDate fractions', () => {
+    it('should not round up when showing part of a second', () => {
+        const date = new Date(2023, 3, 5, 14, 23, 45, 996);
+        assert.strictEqual(formatDate(date, 'S SS SSS'), '9 99 996');
+    });
+});
+
+describe('formatDate languages', () => {
+    const date = new Date(2026, 2, 4, 15, 6);
+
+    it('should use English names without a language', () => {
+        assert.strictEqual(formatDate(date, 'ddd dddd MMM MMMM h:mm a A'), 'Wed Wednesday Mar March 3:06 pm PM');
+    });
+
+    it('should use the names of the language', () => {
+        assert.strictEqual(formatDate(date, 'ddd dddd MMM MMMM', 'es'), 'mié miércoles mar marzo');
+        assert.strictEqual(formatDate(date, 'dddd MMMM', 'fr'), 'mercredi mars');
+    });
+
+    it('should write am and pm as the language does', () => {
+        assert.match(formatDate(date, 'h A', 'es'), /^3 p\.\sm\.$/);
+        assert.strictEqual(formatDate(date, 'h A', 'en-GB'), '3 PM');
+    });
+
+    it('should use the calendar of the numbers when the language usually uses another', () => {
+        assert.strictEqual(formatDate(date, 'MMM MMMM', 'fa'), 'مارس مارس');
+    });
+
+    it('should add endings to days of the month in English only', () => {
+        const days = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(x => formatDate(new Date(2026, 0, x), 'Do', 'en-US'));
+        assert.deepStrictEqual(days, ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th']);
+        assert.strictEqual(formatDate(date, 'Do', 'es'), '4');
+    });
+
+    it('should use the language of the page', () => {
+        globalThis.document = { documentElement: { lang: 'es' } };
+        try {
+            assert.strictEqual(formatDate(date, 'MMMM'), 'marzo');
+        } finally {
+            delete globalThis.document;
+        }
+    });
+});

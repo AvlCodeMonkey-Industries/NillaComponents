@@ -7,7 +7,7 @@ import escape from './escape.js';
 const placeholderRegex = /{{(?![#/])([^{}]+)}}/g;
 
 // regex for handling ifs
-const ifRegex = /{{#if\s*(!)?(\w+)}}([\s\S]+?){{\/if}}/m;
+const ifRegex = /{{#if\s*(!)?(\w+)}}([\s\S]+?){{\/if}}/g;
 
 /**
  * Converts a template string with replacement values into usable HTML.
@@ -21,7 +21,6 @@ const ifRegex = /{{#if\s*(!)?(\w+)}}([\s\S]+?){{\/if}}/m;
  */
 export default function renderTemplate(template, data, shouldEscape = true) {
     let result = template ?? '';
-    let match;
 
     // if the template is empty, return an empty string
     if (result === '') {
@@ -32,21 +31,8 @@ export default function renderTemplate(template, data, shouldEscape = true) {
         return result;
     }
 
-    // eslint-disable-next-line no-cond-assign
-    while (match = ifRegex.exec(result)) {
-        // if the match is not null, negate the if
-        const notIf = !!match[1];
-
-        // get the condition from the match, removing whitespace, and check if true
-        let isTrue = data[match[2].trim()];
-        if (notIf) {
-            // if the match is negated flip the value
-            isTrue = !isTrue;
-        }
-
-        // if the conditions are met, remove the if statements.  if not remove the whole block
-        result = result.replace(match[0], isTrue ? match[3] : '');
-    }
+    // keep or drop each block. a function's result is inserted as is, where "$&" in a string would insert the block again
+    result = result.replace(ifRegex, (_block, not, key, content) => (Boolean(data[key]) !== Boolean(not) ? content : ''));
 
     // loop through each property of the data
     // one pass, so values are never read again as template

@@ -329,3 +329,127 @@ describe('nilla-list on a plain HTTP page', () => {
         }
     });
 });
+
+describe('List keyboard use', () => {
+    const item = name => `<div data-list-item id="${name}">
+        <button type="button" data-list-drag-handle>Move</button><input value="${name}">
+        <button type="button" data-list-remove-button>Remove</button>
+    </div>`;
+    const order = () => [...document.querySelectorAll('#list > [data-list-container] > [data-list-item]')].map(x => x.id).join('');
+    const handle = name => document.querySelector(`#${name} > [data-list-drag-handle]`);
+    const focused = () => `${document.activeElement.closest('[data-list-item]')?.id ?? ''} ${document.activeElement.textContent}`.trim();
+
+    beforeEach(() => {
+        document.body.innerHTML = `<nilla-list id="list">
+            <div data-list-container>${['a', 'b', 'c'].map(item).join('')}</div>
+            <button type="button" data-list-add-button>Add</button>
+        </nilla-list>`;
+    });
+
+    /**
+     * Presses a key on an element.
+     * @param {Element} element Element with focus.
+     * @param {string} key Key.
+     * @returns {boolean} Whether the list handled it.
+     */
+    function press(element, key) {
+        element.focus();
+        return !element.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+
+    it('should move the item and keep focus when an arrow key is pressed on its handle', () => {
+        const events = [];
+        for (const type of ['nilla:list-reorder', 'input', 'change']) {
+            document.getElementById('list').addEventListener(type, () => events.push(type));
+        }
+
+        assert.equal(press(handle('a'), 'ArrowDown'), true);
+        assert.equal(order(), 'bac');
+        assert.equal(document.activeElement, handle('a'));
+        assert.deepEqual(events, ['nilla:list-reorder', 'input', 'change']);
+
+        press(handle('a'), 'ArrowUp');
+        assert.equal(order(), 'abc');
+    });
+
+    it('should read out the new position in the language of the page', async () => {
+        press(handle('a'), 'ArrowDown');
+        await isRendered(() => document.querySelector('body > [role="status"]')?.textContent === 'Position 2 of 3');
+
+        await import('../../src/locales/es.js');
+        document.getElementById('list').lang = 'es';
+        press(handle('a'), 'ArrowDown');
+        await isRendered(() => document.querySelector('body > [role="status"]')?.textContent === 'Posición 3 de 3');
+    });
+
+    it('should stay put without an event when the item is at the end', () => {
+        let events = 0;
+        document.getElementById('list').addEventListener('nilla:list-reorder', () => {
+            events += 1;
+        });
+
+        press(handle('a'), 'ArrowUp');
+        press(handle('c'), 'ArrowDown');
+
+        assert.equal(order(), 'abc');
+        assert.equal(events, 0);
+    });
+
+    it('should leave other keys and elements alone', () => {
+        assert.equal(press(handle('a'), 'Enter'), false);
+        assert.equal(press(document.querySelector('#a input'), 'ArrowDown'), false);
+        assert.equal(order(), 'abc');
+    });
+
+    it('should leave arrow keys to a field inside a handle', () => {
+        const row = document.querySelector('#a');
+        row.setAttribute('data-list-drag-handle', '');
+
+        assert.equal(press(row.querySelector('input'), 'ArrowDown'), false);
+        assert.equal(order(), 'abc');
+    });
+
+    it('should move only the nested item when lists are nested', () => {
+        const items = ['x', 'y', 'z'].map(item).join('');
+        document.querySelector('#a').insertAdjacentHTML('beforeend', `<nilla-list><div data-list-container>${items}</div></nilla-list>`);
+
+        press(handle('x'), 'ArrowDown');
+
+        assert.equal(order(), 'abc');
+        assert.deepEqual([...document.querySelectorAll('#a nilla-list [data-list-item]')].map(x => x.id), ['y', 'x', 'z']);
+    });
+
+    it('should focus the next remove button, then the one before, then the add button when items are removed', () => {
+        const remove = (name) => {
+            const button = document.querySelector(`#${name} [data-list-remove-button]`);
+            button.focus();
+            button.click();
+        };
+
+        remove('b');
+        assert.equal(focused(), 'c Remove');
+        remove('c');
+        assert.equal(focused(), 'a Remove');
+        remove('a');
+        assert.equal(focused(), 'Add');
+    });
+
+    it('should focus the next item\'s own remove button when a list is nested before it', () => {
+        const nested = `<nilla-list><div data-list-container>${item('x')}</div></nilla-list>`;
+        document.querySelector('#b').insertAdjacentHTML('afterbegin', nested);
+        const button = document.querySelector('#a [data-list-remove-button]');
+        button.focus();
+
+        button.click();
+
+        assert.equal(focused(), 'b Remove');
+    });
+
+    it('should leave focus alone when it is outside the removed item', () => {
+        document.querySelector('#a input').focus();
+
+        document.querySelector('#b [data-list-remove-button]').click();
+
+        assert.equal(document.activeElement, document.querySelector('#a input'));
+    });
+});

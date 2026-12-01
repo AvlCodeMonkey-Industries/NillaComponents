@@ -1,17 +1,9 @@
 /**
  * Formats a date. Subset of functionality from
  * fecha ~~ https://github.com/taylorhakes/fecha ~~ MIT License
+ * Names come from the browser, in any language.
  */
-
-/**
- * @typedef {object} I18nSettings
- * @property {[string, string]} amPm - AM/PM strings
- * @property {string[]} dayNames - Full day names
- * @property {string[]} dayNamesShort - Short day names
- * @property {string[]} monthNames - Full month names
- * @property {string[]} monthNamesShort - Short month names
- * @property {(dayOfMonth: number) => string} DoFn - Ordinal suffix function
- */
+import pageLanguage from '../utils/pageLanguage.js';
 
 /**
  * Regex for matching date format tokens.
@@ -26,56 +18,48 @@ const token = /d{1,4}|M{1,4}|YY(?:YY)?|S{1,3}|Do|ZZ|Z|([HhMsDm])\1?|[aA]|"[^"]*"
 const literal = /\[([^]*?)\]/gm;
 
 /**
- * Full day names.
- * @type {string[]}
+ * Formatters, which are slow to create, by language and options.
+ * @type {Map<string, Intl.DateTimeFormat>}
  */
-const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const formatters = new Map();
 
 /**
- * Full month names.
- * @type {string[]}
+ * Gets a formatter. Its calendar is the one the numbers use, which isn't the usual one in every language.
+ * @param {string} lang - Language tag.
+ * @param {Intl.DateTimeFormatOptions} options - What to format.
+ * @returns {Intl.DateTimeFormat} Formatter.
  */
-const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/**
- * Short day names.
- * @type {string[]}
- */
-const dayNamesShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-/**
- * Short month names.
- * @type {string[]}
- */
-const monthNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/**
- * Default internationalization settings.
- * @type {I18nSettings}
- */
-const defaultI18n = {
-    dayNamesShort: dayNamesShort,
-    dayNames: dayNames,
-    monthNamesShort: monthNamesShort,
-    monthNames: monthNames,
-    amPm: ['am', 'pm'],
-    /**
-     * Returns day of month with ordinal suffix (e.g., 1st, 2nd, 3rd, 4th).
-     * @param {number} dayOfMonth - Day of the month (1-31).
-     * @returns {string} Formatted day with suffix.
-     */
-    DoFn: function(dayOfMonth) {
-        let suffixIndex;
-        const lastDigit = dayOfMonth % 10;
-        const isTeen = dayOfMonth - lastDigit === 10;
-        if (lastDigit > 3) {
-            suffixIndex = 0;
-        } else {
-            suffixIndex = (isTeen ? 0 : lastDigit);
-        }
-        return dayOfMonth + ['th', 'st', 'nd', 'rd'][suffixIndex];
-    },
+const formatter = function(lang, options) {
+    const key = lang + JSON.stringify(options);
+    if (!formatters.has(key)) {
+        formatters.set(key, new Intl.DateTimeFormat(lang, { ...options, calendar: 'gregory' }));
+    }
+    return formatters.get(key);
 };
+
+/**
+ * Gets am or pm.
+ * @param {Date} dateObj - Date.
+ * @param {string} lang - Language tag.
+ * @returns {string} Text for the half of the day.
+ */
+const dayPeriod = function(dateObj, lang) {
+    const parts = formatter(lang, { hour: 'numeric', hour12: true }).formatToParts(dateObj);
+    return parts.find(x => x.type === 'dayPeriod')?.value ?? '';
+};
+
+/**
+ * Endings for English days of the month.
+ * @type {Record<string, string>}
+ */
+const ordinals = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
+
+/**
+ * Checks for English, which writes days of the month with an ending, and AM and PM in capitals.
+ * @param {string} lang - Language tag.
+ * @returns {boolean} True for English.
+ */
+const isEnglish = lang => /^en\b/i.test(lang);
 
 /**
  * Pads a value with leading zeros.
@@ -97,7 +81,7 @@ const pad = function(val, len) {
 /**
  * Formatting flags for date tokens.
  * Each property is a function that returns a formatted string for a given date.
- * @type {{ [key: string]: function(Date, I18nSettings): string }}
+ * @type {{ [key: string]: function(Date, string): string }}
  */
 const formatFlags = {
     D: function(dateObj) {
@@ -106,8 +90,9 @@ const formatFlags = {
     DD: function(dateObj) {
         return pad(dateObj.getDate());
     },
-    Do: function(dateObj, i18n) {
-        return i18n.DoFn(dateObj.getDate());
+    Do: function(dateObj, lang) {
+        const day = dateObj.getDate();
+        return isEnglish(lang) ? day + ordinals[new Intl.PluralRules('en', { type: 'ordinal' }).select(day)] : String(day);
     },
     d: function(dateObj) {
         return String(dateObj.getDay());
@@ -115,11 +100,11 @@ const formatFlags = {
     dd: function(dateObj) {
         return pad(dateObj.getDay());
     },
-    ddd: function(dateObj, i18n) {
-        return i18n.dayNamesShort[dateObj.getDay()];
+    ddd: function(dateObj, lang) {
+        return formatter(lang, { weekday: 'short' }).format(dateObj);
     },
-    dddd: function(dateObj, i18n) {
-        return i18n.dayNames[dateObj.getDay()];
+    dddd: function(dateObj, lang) {
+        return formatter(lang, { weekday: 'long' }).format(dateObj);
     },
     M: function(dateObj) {
         return String(dateObj.getMonth() + 1);
@@ -127,11 +112,11 @@ const formatFlags = {
     MM: function(dateObj) {
         return pad(dateObj.getMonth() + 1);
     },
-    MMM: function(dateObj, i18n) {
-        return i18n.monthNamesShort[dateObj.getMonth()];
+    MMM: function(dateObj, lang) {
+        return formatter(lang, { month: 'short' }).format(dateObj);
     },
-    MMMM: function(dateObj, i18n) {
-        return i18n.monthNames[dateObj.getMonth()];
+    MMMM: function(dateObj, lang) {
+        return formatter(lang, { month: 'long' }).format(dateObj);
     },
     YY: function(dateObj) {
         return pad(String(dateObj.getFullYear()), 4).slice(2);
@@ -164,21 +149,20 @@ const formatFlags = {
         return pad(dateObj.getSeconds());
     },
     S: function(dateObj) {
-        return String(Math.round(dateObj.getMilliseconds() / 100));
+        return String(Math.floor(dateObj.getMilliseconds() / 100));
     },
     SS: function(dateObj) {
-        return pad(Math.round(dateObj.getMilliseconds() / 10), 2);
+        return pad(Math.floor(dateObj.getMilliseconds() / 10), 2);
     },
     SSS: function(dateObj) {
         return pad(dateObj.getMilliseconds(), 3);
     },
-    a: function(dateObj, i18n) {
-        return dateObj.getHours() < 12 ? i18n.amPm[0] : i18n.amPm[1];
+    a: function(dateObj, lang) {
+        return dayPeriod(dateObj, lang).toLowerCase();
     },
-    A: function(dateObj, i18n) {
-        return dateObj.getHours() < 12
-            ? i18n.amPm[0].toUpperCase()
-            : i18n.amPm[1].toUpperCase();
+    A: function(dateObj, lang) {
+        const text = dayPeriod(dateObj, lang);
+        return isEnglish(lang) ? text.toUpperCase() : text;
     },
     ZZ: function(dateObj) {
         const offset = dateObj.getTimezoneOffset();
@@ -215,9 +199,10 @@ const globalMasks = {
  * Format a date.
  * @param {Date|number} dateObj - Date object or timestamp to format
  * @param {string} mask - Format of the date, i.e. 'mm-dd-yy' or 'shortDate'
+ * @param {string} [lang] - Language tag for names. The default is the page's language, or English without one
  * @returns {string} Formatted date string
  */
-const formatDate = function(dateObj, mask) {
+const formatDate = function(dateObj, mask, lang = pageLanguage() ?? 'en') {
     if (mask === void 0) {
         mask = globalMasks['default'];
     }
@@ -239,7 +224,7 @@ const formatDate = function(dateObj, mask) {
     // Apply formatting rules
     mask = mask.replaceAll(token, function($0) {
         // the only matches without a formatter are quoted text, which is printed without its quotes
-        return Object.hasOwn(formatFlags, $0) ? formatFlags[$0](dateObj, defaultI18n) : $0.slice(1, -1);
+        return Object.hasOwn(formatFlags, $0) ? formatFlags[$0](dateObj, lang) : $0.slice(1, -1);
     });
 
     // Inline literal values back into the formatted value

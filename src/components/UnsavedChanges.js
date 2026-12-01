@@ -1,7 +1,8 @@
-import DialogText from '../constants/DialogText.js';
+import PJaxErrorEvent from '../events/PJaxErrorEvent.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import BaseDialog from './BaseDialog.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 
 /**
  * Web component that warns the user before they leave a form that has unsaved changes.
@@ -36,7 +37,8 @@ class UnsavedChanges extends BaseDialog {
     #pendingNavigation;
 
     /**
-     * Whether the form was submitted since its last change. Submitting saves the changes, so leaving shouldn't warn.
+     * Whether the form was submitted since its last change. Submitting saves the changes, so leaving shouldn't warn, unless
+     * PJax reports that it failed.
      * @type {boolean}
      */
     #submitted = false;
@@ -61,6 +63,10 @@ class UnsavedChanges extends BaseDialog {
         this.#form.addEventListener('change', () => this.#onChange());
         this.#form.addEventListener('submit', () => {
             this.#submitted = true;
+        });
+        // the changes weren't saved after all
+        this.#form.addEventListener(PJaxErrorEvent.Name, () => {
+            this.#submitted = false;
         });
 
         // let other components finish setting up their fields, since that can change values, before capturing them
@@ -126,9 +132,7 @@ class UnsavedChanges extends BaseDialog {
      */
     #serialize() {
         // files can't be compared by value, so use their metadata
-        // editor popovers have their own inputs, which aren't part of the content
         const entries = [...new FormData(this.#form)]
-            .filter(([name]) => !name.startsWith('wysi-'))
             // editor drops white space between tags, which doesn't count as a change
             .map(([name, value]) => (typeof value === 'string' ? [name, value.replace(/>\s+(?=<|$)/g, '>')] : [name, value.name, value.size]));
         return JSON.stringify(entries);
@@ -167,8 +171,8 @@ class UnsavedChanges extends BaseDialog {
         this.#pendingNavigation = event;
 
         const { message, ok, cancel } = this.dataset;
-        const text = DialogText.UnsavedChanges;
-        this.showDialog(message || text.content, ok || text.ok, cancel || text.cancel, (returnValue) => {
+        const text = [message || getText('unsaved', this), ok || getText('leave', this), cancel || getText('stay', this)];
+        this.showDialog(...text, (returnValue) => {
             if (returnValue === 'ok') {
                 this.#pendingNavigation.proceed();
             } else {

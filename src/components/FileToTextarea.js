@@ -1,6 +1,8 @@
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 import notifyChange from '../utils/notifyChange.js';
+import numberSetting from '../utils/numberSetting.js';
 
 /**
  * Reads a chosen text file into a textarea, so the file's content is submitted with the form as text.
@@ -22,6 +24,8 @@ class FileToTextarea extends BaseComponent {
         if (input) {
             input.addEventListener('change', this);
         }
+        // read out when it's shown
+        this.getElement('error')?.setAttribute('role', 'alert');
     }
 
     /**
@@ -39,10 +43,9 @@ class FileToTextarea extends BaseComponent {
         }
 
         this.#setError('');
-        const maxBytes = Number.parseInt(this.dataset.maxBytes ?? '', 10);
-        if (maxBytes > 0 && file.size > maxBytes) {
+        if (file.size > numberSetting(this.dataset.maxBytes, Infinity)) {
             input.value = '';
-            this.#setError(this.dataset.tooLarge || 'File is too large.');
+            this.#setError(this.dataset.tooLarge || getText('fileTooLarge', this));
             return;
         }
 

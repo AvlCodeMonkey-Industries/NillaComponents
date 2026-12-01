@@ -22,7 +22,7 @@ npm run docs   # http://localhost:8080/
 
 ## Guidelines
 
-- **Plain JavaScript.** ES modules with JSDoc types and `@ts-check`. No TypeScript, framework, or consumer build step.
+- **Plain JavaScript.** ES modules with JSDoc types, checked through `jsconfig.json`. No TypeScript, framework, or consumer build step.
 - **Progressive enhancement.** Components wrap working HTML and find their parts with `data-*` attributes.
 - **Semantic HTML and CSS.** Prefer native elements and attributes (`<dialog>`, `hidden`, `aria-busy`) over classes. Style
   with the `--nilla-*` tokens in `css/tokens.css`.
@@ -38,7 +38,7 @@ npm run docs   # http://localhost:8080/
 2. Add `css/my-thing.css` if it needs styles, and import it in `css/nilla.css`.
 3. Add an `exports` entry in `package.json`, and export it from `src/index.js`.
 4. Add `tests/components/MyThing.test.js`.
-5. Add a section with a live demo to `docs/index.html`, and a row to the README table.
+5. Add a section with a live demo to `docs/index.html`, an example to `docs/llms.txt`, and a row to the README table.
 
 ## AI-assisted contributions
 
@@ -60,5 +60,6 @@ give them the project's rules. A person stays responsible for every change:
 ## Pull requests
 
 - Keep each pull request to one change, with tests.
-- `npm run lint` and `npm test` must pass. CI runs both, plus workflow security checks.
+- `npm run lint`, `npm test`, and `npm run test:browser` must pass. CI runs them, plus workflow security checks. The browser
+  tests use the Chrome you have installed, or the one `CHROME_PATH` names.
 - Describe what changed and why, and fill in the checklist in the template.

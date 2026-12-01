@@ -3,16 +3,10 @@ import defineElement from '../utils/defineElement.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
 
 /**
- * Enum for the attributes that hold a nav's state.
- * @readonly
- * @enum {string}
+ * Attribute of a nav that's collapsed to icons.
+ * @type {string}
  */
-const State = Object.freeze({
-    /** Drawer is open, on narrow screens. */
-    Open: 'data-open',
-    /** Nav is collapsed to icons, on wide screens. */
-    Minimized: 'data-minimized',
-});
+const Minimized = 'data-minimized';
 
 /**
  * Start of the storage key for a nav's collapsed state, which is saved so it stays collapsed across pages.
@@ -21,133 +15,102 @@ const State = Object.freeze({
 const KeyPrefix = 'navToggle_minimized_';
 
 /**
- * Widths at or below this are narrow screens, where the nav is a drawer. Matches the breakpoint in nav-toggle.css.
- * @type {number}
+ * Matches wide screens, where the nav is part of the page. Same as in nav-toggle.css.
+ * @type {string}
  */
-const MobileBreakpointWidth = 1024;
+const WideQuery = '(width > 1024px)';
 
 /**
- * Collapses a side nav to icons on wide screens, and slides it in and out as a drawer on narrow screens.
- * Each `[data-nav-toggle-target]` button toggles the nav whose ID it names. The nav gets `data-minimized` (wide) or
- * `data-open` (narrow), and the button's `aria-expanded` says whether the nav is showing in full.
+ * Side nav that collapses to icons on wide screens, and is a drawer on narrow ones.
+ * The drawer is a `<nav popover>` that buttons open and close with `popovertarget`, without this component. It closes the
+ * drawer when a link in it is followed, or the screen becomes wide. Each `[data-nav-toggle-target]` button collapses the nav
+ * whose ID it names, which gets `data-minimized`, and the button's `aria-expanded` says whether it's showing in full.
  */
 class NavToggle extends BaseComponent {
     /**
-     * Updates the buttons when the window is resized, since narrow and wide screens show the nav differently.
+     * Whether the screen is wide.
+     * @type {MediaQueryList}
      */
-    #resizeListener = () => {
-        this.#updateExpanded();
+    #wide = window.matchMedia(WideQuery);
+
+    /**
+     * Closes the drawer when the screen becomes wide, where the nav is part of the page.
+     */
+    #wideListener = () => {
+        this.querySelectorAll('nav:popover-open').forEach(x => /** @type {HTMLElement} */ (x).hidePopover());
     };
 
     /**
-     * Set up the toggle buttons and restore the collapsed state.
+     * Restore the collapsed state.
      */
     constructor() {
         super('nav-toggle');
 
-        for (const toggle of this.#toggles()) {
-            toggle.addEventListener('click', this);
-            const nav = this.#navFor(toggle);
+        this.addEventListener('click', this);
+        for (const toggle of this.getElements('target')) {
+            const nav = NavToggle.#navFor(toggle);
             if (nav) {
-                const minimized = readStorage('localStorage', KeyPrefix + nav.id) === 'true';
-                nav.toggleAttribute(State.Minimized, minimized && !this.#isNarrow());
-                nav.addEventListener('click', event => this.#onNavClick(event, nav));
+                this.#setMinimized(nav, readStorage('localStorage', KeyPrefix + nav.id) === 'true');
             }
         }
-        this.#updateExpanded();
     }
 
     /**
-     * Watch the window's size while the element is in the page.
+     * Watch the screen's width while the element is in the page.
      */
     connectedCallback() {
-        window.addEventListener('resize', this.#resizeListener);
-        this.#updateExpanded();
+        this.#wide.addEventListener('change', this.#wideListener);
     }
 
     /**
-     * Stop watching the window's size.
+     * Stop watching the screen's width.
      */
     disconnectedCallback() {
-        window.removeEventListener('resize', this.#resizeListener);
+        this.#wide.removeEventListener('change', this.#wideListener);
         super.disconnectedCallback();
     }
 
     /**
-     * Toggles the nav named by the clicked button.
+     * Collapses or expands a nav when its button is clicked, and closes the drawer when a link in it is followed.
      * @param {Event} event Click event.
      */
     handleEvent(event) {
-        const toggle = event.target instanceof Element ? event.target.closest('[data-nav-toggle-target]') : null;
-        const nav = toggle ? this.#navFor(/** @type {HTMLElement} */ (toggle)) : null;
-        if (!nav) {
-            return;
-        }
-
-        if (this.#isNarrow()) {
-            // collapsing doesn't apply to the drawer, so forget it
-            writeStorage('localStorage', KeyPrefix + nav.id, null);
-            nav.removeAttribute(State.Minimized);
-            nav.toggleAttribute(State.Open);
-        } else {
-            const minimized = !nav.hasAttribute(State.Minimized);
-            writeStorage('localStorage', KeyPrefix + nav.id, minimized ? 'true' : null);
-            nav.removeAttribute(State.Open);
-            nav.toggleAttribute(State.Minimized, minimized);
-        }
-        this.#updateExpanded();
-    }
-
-    /**
-     * Closes the drawer when a link in it is followed on a narrow screen.
-     * @param {Event} event Click event inside the nav.
-     * @param {HTMLElement} nav Nav that was clicked.
-     */
-    #onNavClick(event, nav) {
-        if (!this.#isNarrow() || !(event.target instanceof Element) || !event.target.closest('a:not([href="#"])')) {
-            return;
-        }
-        nav.removeAttribute(State.Open);
-        this.#updateExpanded();
-    }
-
-    /**
-     * Sets each button's `aria-expanded` to whether its nav is showing in full.
-     */
-    #updateExpanded() {
-        for (const toggle of this.#toggles()) {
-            const nav = this.#navFor(toggle);
-            if (nav) {
-                const expanded = this.#isNarrow() ? nav.hasAttribute(State.Open) : !nav.hasAttribute(State.Minimized);
-                toggle.setAttribute('aria-expanded', `${expanded}`);
+        const target = /** @type {Element} */ (event.target);
+        const toggle = this.getElements('target').find(x => x.contains(target));
+        if (!toggle) {
+            if (target.closest('a:not([href="#"])')) {
+                /** @type {HTMLElement|null} */ (target.closest('nav:popover-open'))?.hidePopover();
             }
+            return;
+        }
+
+        const nav = NavToggle.#navFor(toggle);
+        if (nav) {
+            const minimized = !nav.hasAttribute(Minimized);
+            writeStorage('localStorage', KeyPrefix + nav.id, minimized ? 'true' : null);
+            this.#setMinimized(nav, minimized);
         }
     }
 
     /**
-     * Gets the toggle buttons in this component.
-     * @returns {HTMLElement[]} Buttons.
+     * Collapses or expands a nav, and tells its buttons.
+     * @param {HTMLElement} nav Nav.
+     * @param {boolean} minimized Whether to collapse it.
      */
-    #toggles() {
-        return this.getElements('target');
+    #setMinimized(nav, minimized) {
+        nav.toggleAttribute(Minimized, minimized);
+        this.getElements('target').filter(x => NavToggle.#navFor(x) === nav)
+            .forEach(x => x.setAttribute('aria-expanded', `${!minimized}`));
     }
 
     /**
-     * Gets the nav a toggle button controls.
-     * @param {HTMLElement} toggle Toggle button.
+     * Gets the nav a button collapses.
+     * @param {HTMLElement} toggle Button.
      * @returns {HTMLElement|null} Nav, or null if the ID doesn't match an element.
      */
-    #navFor(toggle) {
+    static #navFor(toggle) {
         const id = toggle.dataset.navToggleTarget;
         return id ? document.getElementById(id) : null;
-    }
-
-    /**
-     * Checks whether the screen is narrow, where the nav is a drawer.
-     * @returns {boolean} True on narrow screens.
-     */
-    #isNarrow() {
-        return window.innerWidth <= MobileBreakpointWidth;
     }
 }
 

@@ -213,3 +213,49 @@ describe('info dialog', () => {
         assert.strictEqual(HTMLDialogElement.prototype._closeCalled, 1, 'close should be called once');
     });
 });
+
+describe('info dialog default button', () => {
+    beforeEach(() => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+    });
+
+    afterEach(() => {
+        document.querySelectorAll('dialog').forEach(x => x.remove());
+        HTMLDialogElement.prototype.showModal = originalShowModal;
+    });
+
+    it('should use the default button text when a button only has content', async () => {
+        document.body.innerHTML = `<nilla-info><button type="button" data-dialog-content="${textContent}">open</button></nilla-info>`;
+
+        document.querySelector('button').click();
+        await tick();
+
+        assert.equal(getOkayButton()?.textContent, 'OK');
+    });
+
+    it('should use the default button text when shown from script with only content', () => {
+        document.body.innerHTML = `<nilla-info data-dialog-content="${textContent}"></nilla-info>`;
+
+        getInfoDialog().show();
+
+        assert.equal(getOkayButton()?.textContent, 'OK');
+    });
+});
+
+describe('info dialog language', () => {
+    it('should use the language of the page for default button text', async () => {
+        await import('../../src/locales/es.js');
+        const original = HTMLDialogElement.prototype.showModal;
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        document.body.innerHTML = '<div lang="es"><nilla-info><button type="button" data-dialog-content="x">x</button></nilla-info></div>';
+
+        document.querySelector('button').click();
+
+        const dialog = document.querySelector('dialog');
+        assert.equal(dialog.querySelector('[value="ok"]').textContent, 'Aceptar');
+        dialog.remove();
+        HTMLDialogElement.prototype.showModal = original;
+    });
+});

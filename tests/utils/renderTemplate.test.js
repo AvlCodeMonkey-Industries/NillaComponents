@@ -144,4 +144,16 @@ describe('renderTemplate', () => {
         const data = { name: null };
         assert.strictEqual(renderTemplate(template, data), 'Hello, !');
     });
+
+    // if this fails with "$&", it hangs rather than failing
+    for (const text of ['$5', '$$', '$\'', '$`', '$1', '$&']) {
+        it(`should keep ${text} as it is when it is inside an if block`, () => {
+            assert.strictEqual(renderTemplate(`<{{#if a}}${text}{{/if}}>`, { a: 1 }), `<${text}>`);
+        });
+    }
+
+    it('should fill every placeholder and block when they repeat', () => {
+        const template = '{{a}}{{a}}{{#if a}}{{a}}{{/if}}-{{#if a}}{{a}}{{/if}}-{{#if !a}}no{{/if}}';
+        assert.strictEqual(renderTemplate(template, { a: 'A' }), 'AAA-A-');
+    });
 });

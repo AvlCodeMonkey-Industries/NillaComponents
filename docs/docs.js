@@ -114,7 +114,26 @@ function setupFormOutput() {
     }
 }
 
+/**
+ * Lets keyboard users scroll code and tables that are wider than the page.
+ */
+function setupScrolling() {
+    const update = () => {
+        for (const element of document.querySelectorAll('[role="document"] :is(pre, table, figure, [data-docs-scroll])')) {
+            element.toggleAttribute('tabindex', element.scrollWidth > element.clientWidth && getComputedStyle(element).overflowX !== 'visible');
+            if (element.hasAttribute('tabindex')) {
+                element.tabIndex = 0;
+            }
+        }
+    };
+    window.addEventListener('resize', update);
+    // code in a closed demo has no size until it's opened
+    document.addEventListener('toggle', update, { capture: true });
+    update();
+}
+
 renderDemos();
+setupScrolling();
 setupThemeSwitch();
 setupScrollSpy();
 setupFormOutput();

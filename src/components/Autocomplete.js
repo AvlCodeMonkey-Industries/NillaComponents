@@ -91,7 +91,7 @@ class Autocomplete extends BaseComponent {
                 let suggestions;
                 try {
                     const url = new URL(srcUrl, window.location.href);
-                    url.search = new URLSearchParams([['query', query]]).toString();
+                    url.searchParams.set('query', query);
                     suggestions = await fetchJsonArray(url, { timeout });
                 } catch (ex) {
                     console.error(ex);

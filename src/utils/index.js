@@ -8,6 +8,7 @@ export { default as filterArray } from './filterArray.js';
 export { formDataToUrl, formToObject, objectToForm } from './formData.js';
 export { default as indexedCompare } from './indexedCompare.js';
 export { default as isSameOrigin } from './isSameOrigin.js';
+export { getText, setLocale } from './locale.js';
 export { default as registerTabTrap } from './registerTabTrap.js';
 export { default as renderTemplate } from './renderTemplate.js';
 export { getContentType, getResponseBody, isJson } from './response.js';

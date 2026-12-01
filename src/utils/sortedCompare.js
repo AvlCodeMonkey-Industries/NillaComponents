@@ -1,5 +1,6 @@
 import SortDirection from '../constants/SortDirection.js';
 import TableSort from '../models/TableSort.js';
+import pageLanguage from './pageLanguage.js';
 
 /**
  * Collator for the page's language, cached until the language changes.
@@ -13,7 +14,7 @@ let cachedCollator;
  * @returns {Intl.Collator} Collator for the page's `<html lang>`, or the browser's language without one.
  */
 function getCollator() {
-    const lang = (typeof document !== 'undefined' && document.documentElement.lang) || undefined;
+    const lang = pageLanguage();
     if (!cachedCollator || cachedCollator.lang !== lang) {
         cachedCollator = { lang, collator: new Intl.Collator(lang, { numeric: true, sensitivity: 'base' }) };
     }

@@ -22,8 +22,7 @@ function isJson(response) {
  * @returns {Promise<string>} Response content.
  */
 async function getResponseBody(response) {
-    const body = await (getContentType(response).includes('application/json') ? response.json() : response.text());
-    return body;
+    return isJson(response) ? response.json() : response.text();
 }
 
 export { getContentType, isJson, getResponseBody };

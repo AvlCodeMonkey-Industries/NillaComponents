@@ -165,17 +165,6 @@ describe('UnsavedChanges', () => {
         assert.equal(document.querySelector('dialog'), null);
     });
 
-    it('should ignore the inputs of editor popovers', () => {
-        const input = document.createElement('input');
-        input.name = 'wysi-href';
-        input.value = 'https://example.com';
-        document.querySelector('form').appendChild(input);
-        input.dispatchEvent(new window.Event('input', { bubbles: true }));
-
-        assert.equal(unload(), false);
-        assert.equal(document.querySelector('[data-unsaved-indicator]').hidden, true);
-    });
-
     it('should ignore white space between tags', async () => {
         document.body.innerHTML = html.replace('value="Original"', 'value="&lt;p&gt;a&lt;/p&gt; &lt;p&gt;b&lt;/p&gt; "');
         await isRendered(getComponent);
@@ -266,8 +255,26 @@ describe('UnsavedChanges without dialog text', () => {
         navigate();
 
         const dialog = document.querySelector('dialog');
-        assert.equal(dialog.querySelector('p').textContent, 'You have unsaved changes. Leave anyway?');
+        assert.equal(dialog.querySelector('p').textContent, 'Leave without saving?');
         assert.deepEqual([...dialog.querySelectorAll('button')].map(x => x.textContent), ['Stay', 'Leave']);
+        document.body.innerHTML = '';
+        HTMLDialogElement.prototype.showModal = originalShowModal;
+    });
+});
+
+describe('UnsavedChanges language', () => {
+    it('should ask in the language of the page', async () => {
+        await import('../../src/locales/es.js');
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        document.body.innerHTML = '<div lang="es"><nilla-unsaved-changes data-unsaved="true"><form><input name="a"></form></nilla-unsaved-changes></div>';
+        await tick();
+
+        navigate();
+
+        const dialog = document.querySelector('dialog');
+        assert.equal(dialog.querySelector('p').textContent, '¿Salir sin guardar?');
+        assert.deepEqual([...dialog.querySelectorAll('button')].map(x => x.textContent), ['Quedarse', 'Salir']);
         document.body.innerHTML = '';
         HTMLDialogElement.prototype.showModal = originalShowModal;
     });
