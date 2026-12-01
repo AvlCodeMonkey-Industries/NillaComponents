@@ -145,6 +145,13 @@ import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/ut
 /* or */
 @import url("@avlcodemonkey/nilla-components/css/tokens.css");
 @import url("@avlcodemonkey/nilla-components/css/table.css");</code></pre>
+                <h3>Browsers</h3>
+                <p>The components work in current Chrome, Edge, Firefox, and Safari. They rely on ES modules, custom elements, <code>&lt;dialog&gt;</code>, <code>URL.canParse</code>, <code>AbortSignal.timeout</code>, <code>AbortSignal.any</code>, and, in the CSS, nesting, <code>:has()</code>, and <code>light-dark()</code>. Copying to the clipboard, the HTML editor's paste button, and the share sheet work only on pages served over HTTPS or from <code>localhost</code>.</p>
+                <h3>Markup comes first</h3>
+                <p>Most components find their parts once, when they're created, so the markup inside must already be there. It is when the page is server-rendered, when a module script loads the components, and when HTML is inserted with <code>innerHTML</code> or by PJax. Making an element with <code>document.createElement</code> and adding its parts afterward doesn't work; insert the whole thing as HTML instead.</p>
+                <h3>Constants and errors</h3>
+                <p>The names the components use are exported too, one module each and without <code>.js</code>: <code>constants/HttpHeaders</code> (PJax's headers), <code>constants/HttpMethods</code>, <code>constants/SortDirection</code>, <code>constants/TableElements</code>, <code>constants/TableSettings</code>, <code>constants/DialogText</code> (default dialog text), <code>constants/Fetch</code> (the default timeout), and <code>errors/FetchError</code>. Each is the module's default export.</p>
+                <pre><code>import HttpHeaders from '@avlcodemonkey/nilla-components/constants/HttpHeaders';</code></pre>
                 <h3>Optional dependencies</h3>
                 <ul>
                     <li><strong>DOMPurify</strong> is installed with the package, and used only by the HTML editor.</li>
@@ -168,8 +175,8 @@ import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/ut
     --nilla-radius: .5rem;
 }
 
-nilla-table {
-    --nilla-highlight: rgb(124 58 237 / 15%);
+nilla-alert {
+    --nilla-radius: 0;
 }</code></pre>
                 <p>To match a CSS framework, point the tokens at its variables. For example, with chota:</p>
                 <pre><code>:root {
@@ -185,9 +192,9 @@ nilla-table {
                         <thead><tr><th>Token</th><th>Used for</th></tr></thead>
                         <tbody>
                             <tr><td><code>--nilla-primary</code>, <code>--nilla-primary-hover</code>, <code>--nilla-primary-inverse</code></td><td>Accents, progress bar, text on the accent color</td></tr>
-                            <tr><td><code>--nilla-highlight</code></td><td>Selected and hovered rows and menu items</td></tr>
+                            <tr><td><code>--nilla-highlight</code></td><td>Selected and hovered menu items, and pressed editor buttons</td></tr>
                             <tr><td><code>--nilla-background</code></td><td>Menus, dialogs, editors</td></tr>
-                            <tr><td><code>--nilla-surface</code></td><td>Alerts, toolbars, stripes</td></tr>
+                            <tr><td><code>--nilla-surface</code></td><td>Alerts, toolbars, code</td></tr>
                             <tr><td><code>--nilla-color</code>, <code>--nilla-muted</code></td><td>Text</td></tr>
                             <tr><td><code>--nilla-border</code></td><td>Borders</td></tr>
                             <tr><td><code>--nilla-error</code>, <code>--nilla-success</code>, <code>--nilla-warning</code></td><td>States</td></tr>
@@ -212,7 +219,8 @@ nilla-table {
                     <tbody>
                         <tr><td><code>data-table-toolbar</code>, <code>data-table-pager</code></td><td>Optional wrappers inside a table component that lay out the search box and the paging controls in a row</td></tr>
                         <tr><td><code>data-html-actions</code></td><td>Optional wrapper inside the HTML editor that places buttons above the editor's top right corner</td></tr>
-                        <tr><td><code>.autocomplete</code></td><td>The suggestion menu, which is added to the end of <code>&lt;body&gt;</code></td></tr>
+                        <tr><td><code>.autocomplete</code></td><td>The suggestion menu. It's added to the end of <code>&lt;body&gt;</code>, so set tokens for it on <code>:root</code> or on this class rather than on <code>nilla-autocomplete</code></td></tr>
+                        <tr><td><code>.is-dragging</code></td><td>The list item being dragged</td></tr>
                         <tr><td><code>dialog[data-nilla-dialog]</code></td><td>The dialogs opened by the info, confirm, and unsaved changes components</td></tr>
                     </tbody>
                 </table>
@@ -229,7 +237,7 @@ nilla-table {
                         <thead><tr><th>Component</th><th>Request</th><th>Response</th></tr></thead>
                         <tbody>
                             <tr><td>Table</td><td><code>GET data-src-url</code>, or the <code>data-src-form</code> form's method and action with its fields</td><td>JSON array of row objects</td></tr>
-                            <tr><td>Autocomplete</td><td><code>GET data-src-url?query=…</code></td><td>JSON array of <code>{ "label": "…", "value": "…" }</code></td></tr>
+                            <tr><td>Autocomplete</td><td><code>GET data-src-url</code>, with the typed text as <code>query</code> in its query string</td><td>JSON array of <code>{ "label": "…", "value": "…" }</code></td></tr>
                             <tr><td>PJax</td><td>Link or form request with <code>x-pjax: true</code> and <code>x-pjax-version</code></td><td>HTML for the <code>[data-pjax-target]</code> element, not a full page</td></tr>
                         </tbody>
                     </table>
@@ -248,6 +256,17 @@ nilla-table {
                         </tbody>
                     </table>
                 </figure>
+                <p>Headers can only be relied on to carry ASCII, so a title or description with other characters may arrive garbled.</p>
+                <h3>Caching PJax responses</h3>
+                <p>A PJax response is part of a page, at the same address as the whole page. PJax asks the browser not to use or fill its cache (<code>cache: 'no-store'</code>). A CDN or proxy that caches by address alone could still mix the two up, so have the server send <code>Vary: X-PJax</code>.</p>
+                <h3>Security</h3>
+                <ul>
+                    <li>Sanitize the HTML editor's content again on the server, since a client can send anything.</li>
+                    <li>Return only trusted markup to PJax, since it's inserted as HTML.</li>
+                    <li>In templates, put quotes around attributes, as in <code>class="{{style}}"</code>. Escaping can't protect one without them.</li>
+                    <li>Check addresses before putting them in <code>href="{{url}}"</code>. Escaping leaves <code>javascript:</code> links as they are.</li>
+                    <li>HTML-encode the JSON inside <code>nilla-json</code>, as you would any text.</li>
+                </ul>
             </section>
 
             <!-- ============================== feedback ============================== -->
@@ -297,10 +316,11 @@ nilla-table {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-dialog-content</code></td><td>On the link or button: the message, shown as plain text. Line breaks in the value start new lines.</td></tr>
-                        <tr><td><code>data-dialog-ok</code></td><td>On the link or button: the close button label.</td></tr>
+                        <tr><td><code>data-dialog-ok</code></td><td>On the link or button: the close button label. The default is "OK".</td></tr>
                     </tbody>
                 </table>
-                <p>Set <code>data-dialog-content</code> and <code>data-dialog-ok</code> on the component itself to open it from script with <code>element.show()</code>. PJax does this to report errors.</p>
+                <p>Links and buttons added inside later work too. One without <code>data-dialog-content</code> does what it normally does.</p>
+                <p>Set <code>data-dialog-content</code>, and optionally <code>data-dialog-ok</code>, on the component itself to open it from script with <code>element.show()</code>. PJax does this to report errors.</p>
             </section>
 
             <section id="confirm-dialog">
@@ -308,7 +328,7 @@ nilla-table {
                     <h2>Confirm dialog</h2>
                     <p><code>&lt;nilla-confirm&gt;</code> asks before a link or button inside it does its normal thing.</p>
                 </hgroup>
-                <p>When the user picks OK, the link or button is clicked again, so links navigate and submit buttons submit as usual. That second click is a plain one, without any modifier keys held for the first. Cancel gets focus, since it's the safe choice.</p>
+                <p>When the user picks OK, the link or button is clicked again, so links navigate and submit buttons submit as usual. That second click is a plain one, without any modifier keys held for the first. Cancel gets focus, since it's the safe choice. Links and buttons added inside later are covered too, and the question comes before any other listener gets the click.</p>
                 <figure data-demo>
                     <template>
                         <form data-demo-form>
@@ -322,8 +342,8 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-dialog-content</code></td><td>The question, shown as plain text.</td></tr>
-                        <tr><td><code>data-dialog-ok</code> / <code>data-dialog-cancel</code></td><td>Button labels. All three are needed, or the click goes through without asking.</td></tr>
+                        <tr><td><code>data-dialog-content</code></td><td>On the link or button: the question, shown as plain text. Without it, the click goes through without asking.</td></tr>
+                        <tr><td><code>data-dialog-ok</code> / <code>data-dialog-cancel</code></td><td>On the link or button: button labels. The defaults are "OK" and "Cancel".</td></tr>
                     </tbody>
                 </table>
             </section>
@@ -389,14 +409,14 @@ nilla-table {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-src-url</code></td><td>URL on the same site that returns the rows as a JSON array. URLs on other sites aren't requested.</td></tr>
-                        <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. GET forms send their fields in the query string; other methods send them as the body. The fields are saved and restored.</td></tr>
+                        <tr><td><code>data-src-form</code></td><td>ID of a form to submit instead, such as a filter form. It must be in the page before the table. GET forms send their fields in the query string, and POST forms send them as the body. The fields are saved and restored.</td></tr>
                         <tr><td><code>data-key</code></td><td>Name to save the table's settings under, for the rest of the browser tab's session. Use a different one for each table. Without it, settings aren't saved.</td></tr>
                         <tr><td><code>data-sort-property</code></td><td>Column to sort by until the user picks a sort. It must match a <code>th[data-property]</code>, so the user can click that heading to change or remove the sort.</td></tr>
                         <tr><td><code>data-sort-direction</code></td><td><code>desc</code> for descending. Anything else, or leaving it out, sorts ascending.</td></tr>
                         <tr><td><code>data-page-size</code></td><td>Rows per page until the user picks another number. The default is 10. With a <code>[data-table-per-page]</code> select, use one of its values.</td></tr>
                         <tr><td><code>data-timeout</code></td><td>Request timeout in seconds. The default is 5.</td></tr>
                         <tr><td><code>data-search-autofocus</code></td><td>Set to <code>true</code> to focus the search box when the table loads. Off by default, since focusing scrolls the page to it.</td></tr>
-                        <tr><td><code>data-max-results</code></td><td>Most rows to show. The limit applies after searching and before sorting, so it keeps the first matches in the order the server sent them. <code>[data-table-max-results]</code> is shown when the server returns more rows than this.</td></tr>
+                        <tr><td><code>data-max-results</code></td><td>Most rows to show, as a whole number. Without it, all of them. The limit applies after searching and before sorting, so it keeps the first matches in the order the server sent them. <code>[data-table-max-results]</code> is shown when the server returns more rows than this.</td></tr>
                         <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click. A sorted heading gets <code>aria-sort</code>, and the CSS draws an arrow from it; restyle it with <code>th[aria-sort] &gt; button::after</code>.</td></tr>
                         <tr><td><code>data-table-search</code>, <code>-per-page</code>, <code>-first-page</code>, <code>-previous-page</code>, <code>-next-page</code>, <code>-last-page</code>, <code>-retry</code></td><td>Controls.</td></tr>
                         <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts.</td></tr>
@@ -404,7 +424,7 @@ nilla-table {
                     </tbody>
                 </table>
                 <h3>Row templates</h3>
-                <p><code>{{property}}</code> shows a value. <code>{{#if property}}…{{/if}}</code> keeps its content when the value is truthy, and <code>{{#if !property}}…{{/if}}</code> when it isn't, so <code>false</code>, <code>0</code>, empty text, and <code>null</code> count as no. Blocks can't be nested, have no else, and take one property name without dots.</p>
+                <p><code>{{property}}</code> shows a value. <code>{{#if property}}…{{/if}}</code> keeps its content when the value is truthy, and <code>{{#if !property}}…{{/if}}</code> when it isn't, so <code>false</code>, <code>0</code>, empty text, and <code>null</code> count as no. Blocks can't be nested, have no else, and take one property name of letters, digits, and underscores, without dots. Put quotes around attributes that have placeholders; see <a href="#server">security</a>.</p>
                 <p>The browser parses the template as HTML first, so put a block inside a cell, or around a whole row. A block around single cells, or inside a tag such as <code>&lt;button {{#if locked}}disabled{{/if}}&gt;</code>, is rearranged and won't work.</p>
                 <pre><code>&lt;tr&gt;
     &lt;td&gt;{{name}}&lt;/td&gt;
@@ -412,6 +432,7 @@ nilla-table {
 &lt;/tr&gt;</code></pre>
                 <h3>Filter forms</h3>
                 <p>With <code>data-src-form</code>, the table loads using the form's fields, and submitting the form loads again without leaving the page. With a <code>data-key</code>, the fields are saved when sent and put back the next time the table loads in the same tab. A hidden field is saved only if its value changed from what the page was rendered with, such as an autocomplete choice, so a fresh antiforgery token is never overwritten. Don't put passwords or other secrets in a filter form.</p>
+                <p>Restored fields fire <code>input</code> and <code>change</code>, so display toggles, sliders, and other components in the form follow. To restore an autocomplete's text along with its value, give its display input a <code>name</code>. Once a table is removed, it stops answering the form.</p>
             </section>
 
             <section id="json-formatter">
@@ -424,6 +445,7 @@ nilla-table {
                         <nilla-json>{"name":"weekly-report","enabled":true,"copies":25,"tags":[{"type":"color","value":"blue"}],"owner":null}</nilla-json>
                     </template>
                 </figure>
+                <p>HTML-encode the JSON, so markup in its values stays text. Text that isn't valid JSON is left as it is. The component has no attributes; change its colors with <a href="#theming">tokens</a>. It formats once, so insert a new element to show other JSON.</p>
             </section>
 
             <section id="date-formatter">
@@ -444,7 +466,7 @@ nilla-table {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-date-format</code></td><td>Format for the date, using the tokens below. Without one, <code>toLocaleString()</code> is used.</td></tr>
-                        <tr><td><code>data-date-value</code></td><td>Date to show when the element is empty. Changing it updates the text. Dates without a time zone are read as UTC.</td></tr>
+                        <tr><td><code>data-date-value</code></td><td>Date to show, instead of any text inside. Changing it updates the text. Dates without a time zone are read as UTC, whether they come from this attribute or the text, so a date alone, such as <code>2026-01-01</code>, shows as the day before in the Americas. One that can't be read leaves the text as it is.</td></tr>
                     </tbody>
                 </table>
                 <p>Dates show in the reader's local time. Month and day names are always English; leave the format off to use the browser's language. Put other text in square brackets or quotation marks, such as <code>[at]</code> or <code>'at'</code>. The tokens, for 4 March 2026 at 15:06:07.089:</p>
@@ -489,15 +511,17 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-src-url</code></td><td>URL on the same site, called with <code>?query=</code> once enough characters are typed.</td></tr>
+                        <tr><td><code>data-src-url</code></td><td>URL on the same site, called once enough characters are typed, with the text as <code>query</code> added to any query string it has. URLs on other sites aren't requested.</td></tr>
                         <tr><td><code>data-min-length</code></td><td>Characters needed before searching. The default is 2.</td></tr>
                         <tr><td><code>data-delay</code></td><td>Milliseconds to wait after typing stops before searching. The default is 250.</td></tr>
                         <tr><td><code>data-timeout</code></td><td>Request timeout in seconds. The default is 5.</td></tr>
                         <tr><td><code>data-empty-message</code></td><td>Shown when nothing matches.</td></tr>
                         <tr><td><code>data-autocomplete-display</code> / <code>data-autocomplete-value</code></td><td>The text input the user types in, and the hidden input that's submitted.</td></tr>
+                        <tr><td><code>data-label</code></td><td>On the display input: the label of the starting value. Set it, along with <code>value</code>, when the page is rendered with a value chosen, so editing and then undoing the edit keeps it. The component keeps it up to date after that.</td></tr>
                     </tbody>
                 </table>
                 <p>The value is only set by choosing a suggestion. If the search text is edited and left without choosing one, both inputs are cleared. Pressing Enter on a highlighted suggestion chooses it without submitting the form.</p>
+                <p>The menu is added to the end of <code>&lt;body&gt;</code>, so it opens behind a modal <code>&lt;dialog&gt;</code> and can't be used there.</p>
             </section>
 
             <section id="datetime-input">
@@ -522,8 +546,8 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-datetime-local</code></td><td>The <code>datetime-local</code> input the user edits. If it's empty when the page loads, it's filled from the hidden input, in the reader's time.</td></tr>
-                        <tr><td><code>data-datetime-hidden</code></td><td>The hidden input that's submitted. Changing the local input sets it to UTC, such as <code>2026-12-01T14:00:00.000Z</code>, and clearing the local input clears it. A starting value without <code>Z</code> or an offset is read as UTC, as the date formatter does.</td></tr>
+                        <tr><td><code>data-datetime-local</code></td><td>The <code>datetime-local</code> input the user edits. If it's empty when the page loads, it's filled from the hidden input, in the reader's time. If that time has seconds and the input has no <code>step</code>, it gets <code>step="any"</code>, since the browser otherwise accepts only whole minutes.</td></tr>
+                        <tr><td><code>data-datetime-hidden</code></td><td>The hidden input that's submitted. Changing the local input sets it to UTC, such as <code>2026-12-01T14:00:00.000Z</code>, and clearing the local input clears it. A starting value without <code>Z</code> or an offset is read as UTC, as the date formatter does. After changing it from a script, fire <code>change</code> on it to update the local input.</td></tr>
                     </tbody>
                 </table>
             </section>
@@ -577,7 +601,13 @@ nilla-table {
                         </nilla-time-offset>
                     </template>
                 </figure>
-                <p>Any other value, including the empty string some server frameworks render for a null attribute, leaves the select as rendered.</p>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-browser-default</code></td><td><code>true</code> selects the browser's offset. Any other value, including the empty string some server frameworks render for a null attribute, leaves the select as rendered.</td></tr>
+                        <tr><td><code>option</code></td><td>Each <code>value</code> is an offset in minutes east of UTC, such as <code>-300</code> for UTC−05:00. If none matches the browser's offset now, the select is left as rendered.</td></tr>
+                    </tbody>
+                </table>
             </section>
 
             <section id="display-toggle">
@@ -605,11 +635,12 @@ nilla-table {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-display-toggle-trigger</code></td><td>The select that controls what's shown.</td></tr>
+                        <tr><td><code>data-display-toggle-trigger</code></td><td>The select that controls what's shown. Use one for each component; put another toggle in a component of its own.</td></tr>
                         <tr><td><code>data-display-toggle-target</code></td><td>On an option: the name of the content to show.</td></tr>
                         <tr><td><code>data-display-toggle</code></td><td>On content: comma-separated names it's shown for.</td></tr>
                     </tbody>
                 </table>
+                <p>Hidden fields still belong to the form, so they're submitted and validated. Ignore the ones that don't apply on the server, and don't make them <code>required</code>.</p>
             </section>
 
             <section id="list">
@@ -643,6 +674,11 @@ nilla-table {
                 </table>
                 <pre><code>// reordering needs SortableJS: npm install sortablejs
 import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
+                <p>To supply your own copy of SortableJS, such as one from a script tag, register it instead. Lists already in the page are included.</p>
+                <pre><code>import List from '@avlcodemonkey/nilla-components/list';
+
+List.useSortable(window.Sortable);</code></pre>
+                <p>A list enables reordering when it's added to the page, if its template or an item has a drag handle. If you add the first drag handle later, call <code>enableSorting()</code> on the list; calling it again does nothing. The item being dragged has the <code>is-dragging</code> class.</p>
             </section>
 
             <section id="file-to-textarea">
@@ -662,7 +698,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-max-bytes</code></td><td>Largest file accepted, in bytes. Without it, there's no limit.</td></tr>
+                        <tr><td><code>data-max-bytes</code></td><td>Largest file accepted, in bytes, as a plain number such as <code>20000</code>. Without it, or with anything else, there's no limit.</td></tr>
                         <tr><td><code>data-too-large</code></td><td>Message for a larger file. The default is "File is too large."</td></tr>
                         <tr><td><code>data-file-input</code></td><td>The file input. A file that's too large is cleared from it.</td></tr>
                         <tr><td><code>data-file-error</code></td><td>Optional element that shows the message.</td></tr>
@@ -676,7 +712,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <h2>HTML editor</h2>
                     <p><code>&lt;nilla-html-editor&gt;</code> turns a textarea into a rich text editor, and sanitizes the HTML with DOMPurify.</p>
                 </hgroup>
-                <p>Built on a modified <a href="https://github.com/mdbassit/Wysi">Wysi</a>, with code, quote, and table tools. The textarea is updated as you type, so the form submits clean HTML. Set <code>maxlength</code> to show a character counter.</p>
+                <p>Built on a modified <a href="https://github.com/mdbassit/Wysi">Wysi</a>, with code, quote, and table tools. The textarea is updated as you type and sanitized before the form submits, but sanitize again on the server, since a client can send anything. The editor takes its accessible name from the textarea's <code>aria-label</code>, or else its <code>&lt;label&gt;</code>. Set <code>maxlength</code> to show a character counter.</p>
                 <figure data-demo>
                     <template>
                         <nilla-html-editor>
@@ -691,15 +727,24 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         <tr><td><code>data-html-input</code></td><td>The textarea to enhance.</td></tr>
                         <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>data-warning</code> at 90% of <code>maxlength</code> and <code>data-over</code> past it. Past it, the textarea and editor also get <code>aria-invalid="true"</code>, with or without a counter.</td></tr>
                         <tr><td><code>data-height</code></td><td>Height of the editing area in pixels, which grows with its content. The default is 400.</td></tr>
-                        <tr><td><code>data-labels</code></td><td>JSON of toolbar label translations.</td></tr>
+                        <tr><td><code>data-labels</code></td><td>JSON of label translations, by tool and then by English label. See below.</td></tr>
                         <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the dialog that confirms deleting a table with the editor's table menu. The defaults are "Delete this table?", "Delete", and "Cancel".</td></tr>
                         <tr><td><code>data-over-text</code></td><td>On the counter: text shown past the limit, with <code>{{count}}</code> for the number of characters over.</td></tr>
                         <tr><td><code>data-html-paste</code></td><td>Optional button that replaces the content with the clipboard's. See below.</td></tr>
                     </tbody>
                 </table>
                 <p>The toolbar's tools are fixed: formats, bold, italic, strikethrough, code, code blocks, quotes, rules, tables, lists, indenting, links, and images. There is no text alignment, which would need inline styles.</p>
+                <p>An image's size and position are inline styles too. A Content Security Policy without <code>'unsafe-inline'</code> for styles blocks them, both in the editor and wherever the HTML is shown, and the image appears at its own size.</p>
+                <h3>Translating labels</h3>
+                <p>The tools are <code>format</code>, <code>bold</code>, <code>italic</code>, <code>strike</code>, <code>code</code>, <code>codeBlock</code>, <code>quote</code>, <code>hr</code>, <code>table</code>, <code>ul</code>, <code>ol</code>, <code>indent</code>, <code>outdent</code>, <code>link</code>, and <code>image</code>, plus <code>popover</code> for the Save and Cancel buttons. Labels you leave out stay in English.</p>
+                <pre><code>&lt;nilla-html-editor data-labels='{
+    "bold": { "Bold": "Gras" },
+    "format": { "Paragraph": "Paragraphe", "Heading": "Titre" },
+    "link": { "Link": "Lien", "Remove link": "Supprimer le lien" },
+    "popover": { "Save": "Enregistrer", "Cancel": "Annuler" }
+}'&gt;</code></pre>
                 <h3>Paste button</h3>
-                <p>A paste button replaces everything in the editor with what's on the clipboard, keeping formatting where the browser allows it, and otherwise making a paragraph for each line. It has to be inside its own <code>nilla-confirm</code>, so the user agrees first; keep other buttons out of that one. It needs HTTPS or <code>localhost</code>.</p>
+                <p>A paste button replaces everything in the editor with what's on the clipboard, keeping formatting where the browser allows it, and otherwise making a paragraph for each line. It has to be inside its own <code>nilla-confirm</code>, which the editor loads, so the user agrees first; keep other buttons out of that one. It needs HTTPS or <code>localhost</code>.</p>
                 <pre><code>&lt;nilla-html-editor&gt;
     &lt;div data-html-actions&gt;
         &lt;nilla-confirm&gt;
@@ -727,7 +772,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         </nilla-unsaved-changes>
                     </template>
                 </figure>
-                <p>Edit the field, then click a link in the <a href="#pjax">PJax</a> demo to see the prompt. Submitting the form turns the warning off, since that saves the changes, until a field changes again. Set <code>data-unsaved="true"</code> to treat the form as changed from the start, such as after a failed save.</p>
+                <p>Edit the field, then click a link in the <a href="#pjax">PJax</a> demo to see the prompt. Submitting the form turns the warning off, since that saves the changes, until a field changes again or PJax reports that the request failed. Set <code>data-unsaved="true"</code> to treat the form as changed from the start, such as after a failed save.</p>
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
@@ -746,7 +791,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <p><code>&lt;nilla-pjax&gt;</code> loads same-origin links and forms with <code>fetch</code>, swaps the response into a target, and keeps history working.</p>
                 </hgroup>
                 <p>Usually it wraps the whole page body. Here it wraps one panel, with <code>data-scroll="target"</code> so loading a page doesn't jump to the top. Links that open new windows, downloads, other origins, and anything marked <code>data-pjax-no-follow</code> are left alone. Errors open the <code>[data-pjax-info-dialog]</code>.</p>
-                <p>Redirects work too, such as after saving a form: the page redirected to loads in place, and its address goes into history. PJax does a full page load instead when the redirect ends at a whole document (one starting with <code>&lt;!doctype&gt;</code> or <code>&lt;html&gt;</code>), an error, another site, something other than HTML, or a response with <code>x-pjax-refresh</code>. A sign-in page sent as a fragment looks like any other page, so have your server send it whole or with <code>x-pjax-refresh</code>, or mark links to it <code>data-pjax-no-follow</code>.</p>
+                <p>Redirects work too, such as after saving a form: the page redirected to loads in place, and its address goes into history. PJax does a full page load instead when the redirect ends at a whole document (one starting with <code>&lt;!doctype&gt;</code> or <code>&lt;html&gt;</code>), an error, another site, something other than HTML, or a response with <code>x-pjax-refresh</code>. A redirect to another site works only if that site allows it with CORS headers; otherwise the request fails, so mark those links and forms <code>data-pjax-no-follow</code>. A sign-in page sent as a fragment looks like any other page, so have your server send it whole or with <code>x-pjax-refresh</code>, or mark links to it <code>data-pjax-no-follow</code>.</p>
                 <figure data-demo>
                     <template>
                         <nilla-pjax data-version="1.0.0" data-scroll="target">
@@ -780,20 +825,21 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         <tr><td><code>data-scroll</code></td><td>Where to scroll after a page loads: <code>top</code> (the default, for a whole page), <code>target</code> (only if the target's top is off screen, for part of a page), or <code>none</code>. With a sticky header, give the target a <code>scroll-margin-top</code> of the header's height.</td></tr>
                         <tr><td><code>data-pjax-target</code></td><td>Element whose content is replaced. It gets <code>aria-busy="true"</code> while loading.</td></tr>
                         <tr><td><code>data-pjax-loading-indicator</code></td><td>Gets <code>aria-busy="true"</code> while loading. The CSS shows a progress bar.</td></tr>
-                        <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails.</td></tr>
+                        <tr><td><code>data-pjax-info-dialog</code></td><td>A <code>nilla-info</code> to show when a request fails. Give it <code>data-dialog-content</code>; without this element, failures only raise <code>nilla:pjax-error</code>.</td></tr>
                         <tr><td><code>data-pjax-no-follow</code></td><td>On a link or form: let the browser handle it.</td></tr>
                         <tr><td><code>data-pjax-method</code></td><td>On a form: HTTP method to use instead of the form's own, such as <code>DELETE</code> or <code>PUT</code>. Links always load with GET; make state changes with a form, so the request carries the form's antiforgery token and back never repeats it.</td></tr>
                         <tr><td><code>data-pjax-timeout</code></td><td>On a form: request timeout in seconds, instead of the element's <code>data-timeout</code>.</td></tr>
                     </tbody>
                 </table>
-                <p>Back and forward return to the scroll position each page had when you left it. After loading, focus moves to the first <code>[autofocus]</code> element in the new content, or else to the target, so keyboard and screen reader users start at the new content.</p>
-                <p>Before navigating, PJax dispatches a cancelable <code>nilla:pjax-navigating</code> event on <code>document</code>, which <a href="#unsaved-changes">unsaved changes</a> uses. GET forms put their fields in the query string, like a normal form submit.</p>
+                <p>Back and forward return to the scroll position each page had when you left it, and don't load the page again when only the hash changes. A link to another page with a hash scrolls to that element, unless <code>data-scroll</code> is <code>none</code>. Entries your own code adds with <code>pushState</code> are left to it. After loading, focus moves to the first <code>[autofocus]</code> element in the new content, or else to the target, so keyboard and screen reader users start at the new content.</p>
+                <p>Before navigating, PJax dispatches a cancelable <code>nilla:pjax-navigating</code> event on <code>document</code>, which <a href="#unsaved-changes">unsaved changes</a> uses. GET forms put their fields in the query string, like a normal form submit. When a request fails, it dispatches <code>nilla:pjax-error</code>. See <a href="#events">events</a>.</p>
+                <p>A new link or form stops the request before it, as it does without PJax. That doesn't undo what the server has already done.</p>
                 <h3>What the browser still handles</h3>
-                <p>PJax leaves these alone: clicks with a modifier key or other than the main button; links with a <code>target</code> or <code>download</code>; links and forms to another site; links to a spot on the current page; links inside editable content; and links to files ending in <code>pdf</code>, <code>doc</code>, <code>docx</code>, <code>zip</code>, <code>rar</code>, <code>7z</code>, <code>gif</code>, <code>jpeg</code>, <code>jpg</code>, <code>png</code>. A link to the exact address already showing does nothing.</p>
+                <p>PJax leaves these alone: clicks and submits another listener has canceled with <code>preventDefault()</code>; clicks with a modifier key or other than the main button; links with a <code>target</code> or <code>download</code>; links and forms to another site; links to a spot on the current page, or to its top with <code>#</code>; links inside editable content; and links to files ending in <code>pdf</code>, <code>doc</code>, <code>docx</code>, <code>zip</code>, <code>rar</code>, <code>7z</code>, <code>gif</code>, <code>jpeg</code>, <code>jpg</code>, <code>png</code>. A link to the exact address already showing does nothing.</p>
                 <h3>Requests and responses</h3>
-                <p>GET requests carry a <code>_t</code> parameter with the time, to get past caches. It's left out of the address in history, so ignore it on the server.</p>
-                <p>A form submits as it would without PJax: the button used sends its name and value, and its <code>formaction</code> and <code>formmethod</code> override the form's. Forms and buttons that target another window, and <code>method="dialog"</code> forms, are left to the browser.</p>
-                <p>The response is inserted as HTML. Components in it start up, but <code>&lt;script&gt;</code> elements don't run, so load scripts with the page. An error status, a JSON response, a timeout, or a failed request opens the info dialog and leaves the current page showing.</p>
+                <p>Requests bypass the browser's cache. See <a href="#server">caching</a> for CDNs.</p>
+                <p>A form submits as it would without PJax: the button used sends its name and value, and its <code>formaction</code> and <code>formmethod</code> override the form's. Forms and buttons that target another window, and <code>method="dialog"</code> forms, are left to the browser. Forms with a body are always sent as <code>multipart/form-data</code>, whatever their <code>enctype</code>.</p>
+                <p>The response is inserted as HTML. Components in it start up, but <code>&lt;script&gt;</code> elements don't run, so load scripts with the page. Only <code>text/html</code> is inserted. Anything else a link or GET form gets, such as a CSV file, is loaded or downloaded by the browser, which requests it again; link to files with <code>download</code> or <code>data-pjax-no-follow</code> to avoid that. A 204 response changes nothing. An error status, a JSON response, something other than HTML after another method, a timeout, or a failed request opens the info dialog and leaves the current page showing.</p>
             </section>
 
             <section id="nav-toggle">
@@ -801,7 +847,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <h2>Nav toggle</h2>
                     <p><code>&lt;nilla-nav-toggle&gt;</code> collapses a side nav to icons on wide screens, and slides it in on narrow ones.</p>
                 </hgroup>
-                <p>The button's <code>data-nav-toggle-target</code> is the nav's ID. On wide screens the nav gets <code>data-minimized</code>, and the choice is saved in <code>localStorage</code> under the nav's ID. If the browser blocks storage, the nav still works but isn't remembered. At 1024px and below it gets <code>data-open</code> instead, and closes when a link in it is clicked. The button's <code>aria-expanded</code> says whether the nav is showing in full. Style those attributes, not classes, so your own classes on links (like <code>.active</code> for the current page) are left alone.</p>
+                <p>The button's <code>data-nav-toggle-target</code> is the nav's ID. On wide screens the nav gets <code>data-minimized</code>, and the choice is saved in <code>localStorage</code> under the nav's ID. If the browser blocks storage, the nav still works but isn't remembered. At 1024px and below it gets <code>data-open</code> instead, and closes when a link in it is clicked, other than <code>href="#"</code>. The nav can be anywhere in the page, but the package CSS styles it only inside <code>nilla-nav-toggle</code>. The button's <code>aria-expanded</code> says whether the nav is showing in full. Style those attributes, not classes, so your own classes on links (like <code>.active</code> for the current page) are left alone.</p>
                 <figure data-demo>
                     <template>
                         <nilla-nav-toggle>
@@ -835,6 +881,14 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         </nilla-copy-to-clipboard>
                     </template>
                 </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>data-copy-button</code></td><td>The button that copies.</td></tr>
+                        <tr><td><code>data-copy-content</code></td><td>What to copy: its value, or else its text, without white space around it.</td></tr>
+                    </tbody>
+                </table>
+                <p>It needs HTTPS or <code>localhost</code>. If the browser doesn't allow copying, nothing happens.</p>
             </section>
 
             <section id="share">
@@ -849,7 +903,7 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                         </nilla-share>
                     </template>
                 </figure>
-                <p>The link's <code>title</code> (or its text) is shared with its <code>href</code>. Without the Web Share API, it's an ordinary link that goes to its <code>href</code>.</p>
+                <p>The component wraps one link, and has no attributes of its own. The link's <code>title</code>, or else its text, is shared with its <code>href</code>. Without the Web Share API, which needs HTTPS or <code>localhost</code>, it's an ordinary link that goes to its <code>href</code>.</p>
             </section>
 
             <section id="events">
@@ -861,11 +915,12 @@ import '@avlcodemonkey/nilla-components/list-sortable';</code></pre>
                     <thead><tr><th>Event</th><th>Dispatched</th><th>Details</th></tr></thead>
                     <tbody>
                         <tr><td><code>nilla:pjax-navigating</code><br><code>PJaxNavigatingEvent</code></td><td>On <code>document</code>, before PJax follows a link, sends a GET form, or goes back or forward. Not for other form methods.</td><td>Cancelable. <code>url</code> is where it's going. After calling <code>preventDefault()</code>, call <code>proceed()</code> to go anyway or <code>cancel()</code> to stay.</td></tr>
+                        <tr><td><code>nilla:pjax-error</code><br><code>PJaxErrorEvent</code></td><td>On the form that was sent, or else on <code>nilla-pjax</code>, when a request fails and before the dialog opens. Not for a request replaced by a newer one. Bubbles.</td><td><code>url</code> is what was requested.</td></tr>
                         <tr><td><code>nilla:list-reorder</code><br><code>ListReorderEvent</code></td><td>On <code>nilla-list</code>, after an item is dragged. Bubbles.</td><td>No extra data. Read the new order from the page.</td></tr>
-                        <tr><td><code>input</code>, <code>change</code></td><td>When a component changes form content: choosing a suggestion, loading a file, adding, removing, or reordering list items, and pasting with the editor's paste button.</td><td>The browser's own events, so form listeners need nothing special.</td></tr>
+                        <tr><td><code>input</code>, <code>change</code></td><td>When a component changes form content: choosing a suggestion, loading a file, adding, removing, or reordering list items, pasting with the editor's paste button, and restoring a table's filter form.</td><td>The browser's own events, so form listeners need nothing special.</td></tr>
                     </tbody>
                 </table>
-                <pre><code>import PJaxNavigatingEvent from '@avlcodemonkey/nilla-components/events/PJaxNavigatingEvent.js';
+                <pre><code>import PJaxNavigatingEvent from '@avlcodemonkey/nilla-components/events/PJaxNavigatingEvent';
 
 document.addEventListener(PJaxNavigatingEvent.Name, (event) =&gt; {
     if (uploadInProgress) {
@@ -895,6 +950,29 @@ class Counter extends BaseComponent {
 }
 
 defineElement('my-counter', Counter);</code></pre>
+                <h3>Base dialog</h3>
+                <p><code>BaseDialog</code> extends it for components that open a dialog. Its messages and labels are shown as plain text.</p>
+                <table>
+                    <thead><tr><th>Method</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>showDialog(content, ok, cancel, onClose)</code></td><td>Opens a modal dialog, unless this component already has one open. <code>cancel</code> and <code>onClose</code> are optional. <code>onClose</code> gets <code>"ok"</code>, <code>"cancel"</code>, or an empty string if the user pressed Escape.</td></tr>
+                        <tr><td><code>interceptClicks(onClick)</code></td><td>Call it in the constructor. Stops clicks on links and buttons inside that have <code>data-dialog-content</code>, and calls <code>onClick(element, data)</code> with the element and its <code>dataset</code>.</td></tr>
+                        <tr><td><code>clickThrough(element)</code></td><td>Clicks a link or button without it being stopped again.</td></tr>
+                    </tbody>
+                </table>
+                <pre><code>import BaseDialog from '@avlcodemonkey/nilla-components/base-dialog';
+import { defineElement } from '@avlcodemonkey/nilla-components/utils';
+
+class AgreeDialog extends BaseDialog {
+    constructor() {
+        super();
+        this.interceptClicks((element, { dialogContent }) =&gt; {
+            this.showDialog(dialogContent, 'I agree', 'Back', answer =&gt; answer === 'ok' &amp;&amp; this.clickThrough(element));
+        });
+    }
+}
+
+defineElement('my-agree', AgreeDialog);</code></pre>
             </section>
 
             <section id="utils">
@@ -905,20 +983,20 @@ defineElement('my-counter', Counter);</code></pre>
                 <table>
                     <thead><tr><th>Function</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>ajaxHeaders(extra)</code></td><td>Headers that mark a fetch as an ajax request.</td></tr>
-                        <tr><td><code>autocomplete(settings)</code></td><td>The autocomplete behind <code>nilla-autocomplete</code>.</td></tr>
+                        <tr><td><code>ajaxHeaders(extra)</code></td><td>Headers that mark a fetch as an ajax request, with any extra ones you pass.</td></tr>
+                        <tr><td><code>autocomplete(settings)</code></td><td>The autocomplete behind <code>nilla-autocomplete</code>. Settings include <code>input</code>, <code>fetch(text, update)</code>, <code>onSelect(item, input)</code>, <code>render(item, value, index)</code>, <code>minLength</code>, <code>debounceWaitMs</code>, <code>emptyMsg</code>, <code>className</code>, <code>container</code>, and <code>showOnFocus</code>. Returns <code>destroy()</code> and <code>fetch()</code>.</td></tr>
                         <tr><td><code>defineElement(name, ctor)</code></td><td>Defines a custom element once, and does nothing without a DOM.</td></tr>
                         <tr><td><code>escape(string)</code></td><td>Escapes HTML special characters.</td></tr>
-                        <tr><td><code>filterArray(search, properties, obj)</code></td><td>True when every word of the search is found in at least one of the given properties, ignoring case. Words can match different properties.</td></tr>
-                        <tr><td><code>formatDate(date, format)</code></td><td>Formats a date with the <a href="#date-formatter">date format tokens</a>.</td></tr>
-                        <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, and fills a form from one.</td></tr>
+                        <tr><td><code>filterArray(search, properties, obj)</code></td><td>True when every word of the search is found in at least one of the given properties, ignoring case. Words can match different properties. Pass <code>null</code> to search every property whose name doesn't start with <code>_</code>.</td></tr>
+                        <tr><td><code>formatDate(date, format)</code></td><td>Formats a <code>Date</code> or a timestamp with the <a href="#date-formatter">date format tokens</a>. Throws if the date is invalid.</td></tr>
+                        <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, with an array for a name that has several values, and fills a form from one. Checkboxes and radio buttons that aren't in the data are cleared. Filling fires no events.</td></tr>
                         <tr><td><code>formDataToUrl(action, formData)</code></td><td>URL a GET form submits to, with the fields as its query string.</td></tr>
-                        <tr><td><code>getContentType</code>, <code>isJson</code>, <code>getResponseBody</code></td><td>Helpers for fetch responses.</td></tr>
-                        <tr><td><code>indexedCompare</code> / <code>sortedCompare</code></td><td>Comparers for sorting rows.</td></tr>
+                        <tr><td><code>getContentType(response)</code> / <code>isJson(response)</code> / <code>getResponseBody(response)</code></td><td>The content type in lower case, whether it's JSON, and a promise for the body: parsed if it's JSON, or else text.</td></tr>
+                        <tr><td><code>indexedCompare(a, b)</code> / <code>sortedCompare(sorts, a, b)</code></td><td>Compare rows by their <code>_index</code>, or by a list of <code>{ property, direction }</code> with <code>asc</code> or <code>desc</code>, as the table does.</td></tr>
                         <tr><td><code>isSameOrigin(url)</code></td><td>True when a URL is on the page's own site.</td></tr>
-                        <tr><td><code>prettyPrintJson.toHtml(data)</code></td><td>JSON as highlighted HTML.</td></tr>
+                        <tr><td><code>prettyPrintJson.toHtml(data, options)</code></td><td>JSON as highlighted HTML, escaped. Options are <code>indent</code> (4), <code>quoteKeys</code> (<code>true</code>), and <code>trailingCommas</code> (<code>false</code>).</td></tr>
                         <tr><td><code>registerTabTrap(dialog)</code></td><td>Keeps keyboard focus inside a dialog, and returns a cleanup function.</td></tr>
-                        <tr><td><code>renderTemplate(template, data, escape)</code></td><td>Fills <code>{{name}}</code> placeholders, escaping values by default.</td></tr>
+                        <tr><td><code>renderTemplate(template, data, escape)</code></td><td>Fills a <a href="#table">row template</a>. Values are escaped unless <code>escape</code> is <code>false</code>.</td></tr>
                     </tbody>
                 </table>
             </section>

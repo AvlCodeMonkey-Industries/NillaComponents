@@ -18,10 +18,14 @@ week. Once a fix is released, the advisory is published with credit to you, unle
 - **Dialog messages are plain text.** `data-dialog-content` on `nilla-info` and `nilla-confirm`, and the messages of
   `nilla-unsaved-changes`, are shown as text and never parsed as HTML. That matters because browsers decode entities in
   attribute values, so escaping a value on the server wouldn't stop markup in it from running if it were parsed.
-- **Table templates escape values.** `{{property}}` placeholders are HTML-escaped by `renderTemplate`.
+- **Table templates escape values.** `{{property}}` placeholders are HTML-escaped by `renderTemplate`. Escaping can't protect
+  an attribute without quotes, and leaves `javascript:` addresses as they are, so quote attributes and check addresses before
+  putting them in `href="{{url}}"`.
+- **JSON must be encoded.** HTML-encode the text inside `nilla-json`, as you would any text.
 - **The HTML editor sanitizes with DOMPurify**, and adds `rel="noopener noreferrer"` to links that open in a new tab. Always
   sanitize again on the server, since a client can send anything.
-- **PJax only follows same-origin links and forms**, and inserts the server's response as HTML into the target. Only return
-  trusted markup from PJax responses.
+- **PJax only follows same-origin links and forms**, and inserts the server's response as HTML into the target, if it's
+  `text/html`. Only return trusted markup from PJax responses.
 - **Content Security Policy.** The components don't use inline scripts or `eval`. The HTML editor leaves out text alignment
-  tools because they need inline styles.
+  tools because they need inline styles. Its image size and position also use them, and have no effect where a policy blocks
+  inline styles.

@@ -44,4 +44,15 @@ describe('package exports', () => {
             await assert.doesNotReject(readFile(new URL(`../${value}`, import.meta.url)), value);
         }
     });
+
+    for (const file of ['README.md', 'docs/index.html']) {
+        it(`should resolve every import shown in ${file}`, async () => {
+            const text = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+            const specifiers = new Set(text.match(/(?<=['"])@avlcodemonkey\/nilla-components[\w./-]*(?=['"])/g));
+            assert.ok(specifiers.size > 0);
+            for (const specifier of specifiers) {
+                await assert.doesNotReject(readFile(new URL(import.meta.resolve(specifier))), specifier);
+            }
+        });
+    }
 });

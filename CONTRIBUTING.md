@@ -22,7 +22,7 @@ npm run docs   # http://localhost:8080/
 
 ## Guidelines
 
-- **Plain JavaScript.** ES modules with JSDoc types and `@ts-check`. No TypeScript, framework, or consumer build step.
+- **Plain JavaScript.** ES modules with JSDoc types, checked through `jsconfig.json`. No TypeScript, framework, or consumer build step.
 - **Progressive enhancement.** Components wrap working HTML and find their parts with `data-*` attributes.
 - **Semantic HTML and CSS.** Prefer native elements and attributes (`<dialog>`, `hidden`, `aria-busy`) over classes. Style
   with the `--nilla-*` tokens in `css/tokens.css`.

@@ -176,7 +176,7 @@ tests/          unit tests, mirroring src/
 scripts/        docs server, and the script that copies docs/vendor from node_modules
 ```
 
-- Components are plain ES modules with JSDoc types and `@ts-check`, with no compile step.
+- Components are plain ES modules with JSDoc types, which editors check through `jsconfig.json`, with no compile step.
 - Files use CRLF line endings, except the ones Dependabot updates (`package.json`, `package-lock.json`, and GitHub YAML),
   which use LF. `.gitattributes`, `.editorconfig`, and ESLint enforce this.
 - `npm run docs:vendor` refreshes `docs/vendor` (DOMPurify and SortableJS) after updating those packages.
