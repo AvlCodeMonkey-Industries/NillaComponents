@@ -19,6 +19,7 @@ await setupDom(
 
 // Import the custom element after jsdom is set up
 await import('../../src/components/PJax.js');
+const { default: PJaxErrorEvent } = await import('../../src/events/PJaxErrorEvent.js');
 const { default: PJaxNavigatingEvent } = await import('../../src/events/PJaxNavigatingEvent.js');
 
 const pjaxHtml = `
@@ -72,6 +73,15 @@ function getInfoDialog() {
  */
 function cancelAfterPjax(event) {
     window.addEventListener(event.type, x => x.preventDefault(), { once: true });
+}
+
+/**
+ * Simulates going back or forward. The browser changes the address before it fires popstate.
+ * @param {{ url: string }} state State of the history entry.
+ */
+function traverse(state) {
+    window.history.replaceState(state, '', state.url);
+    window.dispatchEvent(new window.PopStateEvent('popstate', { state }));
 }
 
 describe('nilla-pjax', () => {
@@ -230,7 +240,7 @@ describe('nilla-pjax', () => {
         };
 
         // Act: simulate popstate event
-        window.dispatchEvent(new PopStateEvent('popstate', { state: { url: 'https://localhost' } }));
+        traverse({ url: 'https://localhost/earlier' });
 
         // Wait for PJax to process the event and update the DOM
         await tick();
@@ -299,31 +309,6 @@ describe('nilla-pjax', () => {
         global.fetch = originalFetch;
     });
 
-    it('should not request a page if popstate event state url is invalid', async () => {
-        const target = getTarget();
-        target.innerHTML = 'Initial Content';
-
-        // Patch fetch to fail if called
-        const originalFetch = global.fetch;
-        let fetchCalled = false;
-        global.fetch = async () => {
-            fetchCalled = true;
-            return new Response('<span>Should not be called</span>', { status: 200 });
-        };
-
-        // Act: simulate popstate event with invalid url
-        window.dispatchEvent(new PopStateEvent('popstate', { state: { url: 'https://[invalid-url]' } }));
-
-        // Wait for PJax to process
-        await tick();
-
-        // Assert: fetch should not be called, content should not change
-        assert.strictEqual(target.innerHTML, 'Initial Content', 'Content should not change');
-        assert.ok(!fetchCalled, 'fetch should not be called');
-
-        global.fetch = originalFetch;
-    });
-
     it('should show error dialog if fetch fails during onPopState', async () => {
         // Arrange: mock fetch to throw an error
         const originalFetch = global.fetch;
@@ -340,7 +325,7 @@ describe('nilla-pjax', () => {
         };
 
         // Act: simulate popstate event with new url
-        window.dispatchEvent(new PopStateEvent('popstate', { state: { url: 'https://localhost/abc' } }));
+        traverse({ url: 'https://localhost/abc' });
         // Wait for PJax to process
         await tick();
 
@@ -454,7 +439,7 @@ describe('nilla-pjax', () => {
          * @returns {Promise<void>} Resolves once PJax has handled the event.
          */
         async function goBack() {
-            window.dispatchEvent(new PopStateEvent('popstate', { state: { url: 'https://localhost/previous' } }));
+            traverse({ url: 'https://localhost/previous' });
             await tick();
         }
 
@@ -841,7 +826,7 @@ describe('nilla-pjax', () => {
         assert.deepEqual(request.url.searchParams.getAll('field'), ['a b'], 'the fields replace the action query');
         assert.equal(request.url.searchParams.get('page'), null);
         assert.ok(target.innerHTML.includes('Search Results'));
-        assert.ok(pushedUrl.includes('field=a+b') && !pushedUrl.includes('_t='), 'history should keep the query without the cache buster');
+        assert.ok(pushedUrl.includes('field=a+b'), 'history should keep the query');
 
         global.fetch = originalFetch;
         window.history.pushState = originalPushState;
@@ -1363,42 +1348,6 @@ describe('nilla-pjax', () => {
         global.fetch = originalFetch;
         window.history.pushState = originalPushState;
     });
-
-    it('should not include _t cache-busting param in history URL', async () => {
-        // Arrange
-        const originalFetch = global.fetch;
-        let pushStateCalled = false;
-        let pushedUrl = null;
-        const originalPushState = window.history.pushState;
-        window.history.pushState = function(state, unused, url) {
-            pushStateCalled = true;
-            pushedUrl = url;
-            return originalPushState.apply(this, arguments);
-        };
-
-        global.fetch = async () => {
-            return new Response('<span>Cache Bust Content</span>', {
-                status: 200,
-                headers: { 'Content-Type': 'text/html' },
-            });
-        };
-
-        // Act: simulate link click (PJax adds _t internally)
-        const link = document.getElementById('test-link');
-        link.href = 'https://localhost/blog?page=3';
-        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-
-        await tick();
-
-        // Assert: pushed URL should not contain _t
-        assert.ok(pushStateCalled, 'pushState should be called');
-        assert.ok(!pushedUrl.includes('_t='), 'pushState URL should not include _t param');
-        assert.ok(pushedUrl.includes('page=3'), 'pushState URL should include other query params');
-
-        // Cleanup
-        global.fetch = originalFetch;
-        window.history.pushState = originalPushState;
-    });
 });
 
 describe('nilla-pjax form submitters', () => {
@@ -1681,5 +1630,269 @@ describe('nilla-pjax overlapping requests', () => {
         await tick();
 
         assert.equal(getTarget().hasAttribute('aria-busy'), false);
+    });
+});
+
+describe('nilla-pjax history', () => {
+    const originalFetch = global.fetch;
+    const originalScrollTo = window.scrollTo;
+    let requests;
+    let options;
+    let body;
+    let scrolls;
+
+    beforeEach(async () => {
+        window.history.pushState(null, '', '/a');
+        requests = [];
+        scrolls = [];
+        body = url => `From ${url.pathname}`;
+        global.fetch = async (value, init) => {
+            const url = new URL(value);
+            requests.push(url.pathname + url.search);
+            options = init;
+            return new Response(body(url), { headers: { 'Content-Type': 'text/html' } });
+        };
+        window.scrollTo = (_x, y) => scrolls.push(y);
+        window.Element.prototype.scrollIntoView = function() {
+            scrolls.push(this.id);
+        };
+        document.body.innerHTML = `<nilla-pjax>
+            <a id="hash" href="#part">Part</a><a id="top" href="#">Top</a><a id="b" href="/b">B</a>
+            <div data-pjax-target>First <input id="typed"></div><p id="part"></p>
+        </nilla-pjax>`;
+        await isRendered(getPjax);
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        window.scrollTo = originalScrollTo;
+        delete window.Element.prototype.scrollIntoView;
+        Object.defineProperty(window, 'scrollY', { value: 0, configurable: true, writable: true });
+    });
+
+    /**
+     * Clicks a link and lets it load.
+     * @param {string} id Link ID.
+     */
+    async function follow(id) {
+        document.getElementById(id).click();
+        await tick();
+        await tick();
+    }
+
+    /**
+     * Goes back for real, and lets the page load.
+     */
+    async function back() {
+        const popped = new Promise((resolve) => {
+            window.addEventListener('popstate', resolve, { once: true });
+        });
+        window.history.back();
+        await popped;
+        await tick();
+        await tick();
+    }
+
+    it('should show the page of the address when going back to a hash entry', async () => {
+        await follow('hash');
+        await follow('b');
+        assert.equal(getTarget().textContent, 'From /b');
+
+        await back();
+
+        assert.equal(window.location.pathname + window.location.hash, '/a#part');
+        assert.equal(getTarget().textContent, 'From /a');
+        assert.equal(scrolls.at(-1), 'part');
+    });
+
+    it('should show the page of the address when going back to an empty hash entry', async () => {
+        await follow('top');
+        assert.deepEqual(requests, [], 'the browser handles a link to the top of the page');
+        await follow('b');
+
+        await back();
+
+        assert.equal(getTarget().textContent, 'From /a');
+    });
+
+    it('should keep what was typed and return to the scroll position when only the hash changes', async () => {
+        document.getElementById('typed').value = 'draft';
+        window.scrollY = 320;
+        await follow('hash');
+        window.scrollY = 900;
+        scrolls = [];
+
+        await back();
+
+        assert.deepEqual(requests, []);
+        assert.equal(document.getElementById('typed').value, 'draft');
+        assert.deepEqual(scrolls, [320]);
+    });
+
+    it('should leave entries the page added alone', async () => {
+        window.history.pushState({ mine: true }, '', '/a?tab=2');
+        window.history.pushState(null, '', '/a?tab=3');
+        window.history.pushState(null, '', '/a?tab=4');
+
+        await back();
+        await back();
+
+        assert.deepEqual(requests, []);
+    });
+
+    it('should stop loading the previous page when going forward again', async () => {
+        await follow('b');
+        let answer;
+        global.fetch = (url, { signal }) => new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason));
+            answer = () => resolve(new Response('Late', { headers: { 'Content-Type': 'text/html' } }));
+        });
+        const { state } = window.history;
+
+        await back();
+        traverse(state);
+        answer();
+        await tick();
+
+        assert.equal(getTarget().textContent, 'From /b');
+        assert.equal(getTarget().hasAttribute('aria-busy'), false);
+    });
+
+    it('should not load a page the user left again while being asked', async () => {
+        await follow('b');
+        const { state } = window.history;
+        let asked;
+        const ask = (event) => {
+            event.preventDefault();
+            asked = event;
+        };
+        document.addEventListener(PJaxNavigatingEvent.Name, ask);
+        await back();
+        traverse(state);
+        requests = [];
+
+        await asked.proceed();
+        document.removeEventListener(PJaxNavigatingEvent.Name, ask);
+
+        assert.deepEqual(requests, []);
+    });
+
+    it('should keep the hash and scroll to it when a link to another page has one', async () => {
+        body = () => '<p id="caf\u00e9">There</p>';
+        document.getElementById('b').href = '/b#caf%C3%A9';
+
+        await follow('b');
+
+        assert.equal(window.location.pathname + window.location.hash, '/b#caf%C3%A9');
+        assert.deepEqual(scrolls, ['caf\u00e9']);
+    });
+
+    it('should scroll to the top when the hash matches nothing or cannot be decoded', async () => {
+        document.getElementById('b').href = '/b#%E0%A4%A';
+
+        await follow('b');
+
+        assert.equal(getTarget().textContent, 'From /b');
+        assert.deepEqual(scrolls, [0]);
+    });
+
+    it('should load a link with a hash when its query differs', async () => {
+        document.getElementById('b').href = '/a?page=2#part';
+
+        await follow('b');
+
+        assert.deepEqual(requests, ['/a?page=2']);
+    });
+
+    it('should bypass the cache without changing the address', async () => {
+        await follow('b');
+
+        assert.deepEqual(requests, ['/b']);
+        assert.equal(options.cache, 'no-store');
+    });
+});
+
+describe('nilla-pjax errors', () => {
+    const originalFetch = global.fetch;
+    let events;
+    const onError = event => events.push([event.target.id, event.url.pathname]);
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        events = [];
+        document.addEventListener(PJaxErrorEvent.Name, onError);
+        document.body.innerHTML = pjaxHtml.replace('<nilla-pjax', '<nilla-pjax id="pjax"');
+        await isRendered(getPjax);
+    });
+
+    afterEach(() => {
+        document.removeEventListener(PJaxErrorEvent.Name, onError);
+        global.fetch = originalFetch;
+    });
+
+    const failures = [
+        ['an error status', async () => new Response('No', { status: 500, headers: { 'Content-Type': 'text/html' } })],
+        ['JSON', async () => new Response('{}', { headers: { 'Content-Type': 'application/json' } })],
+        ['no response', async () => {
+            throw new Error('offline');
+        }],
+    ];
+    for (const [description, fetch] of failures) {
+        it(`should raise an error event from the form when it gets ${description}`, async () => {
+            global.fetch = fetch;
+
+            document.getElementById('test-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+            await tick();
+            await tick();
+
+            assert.deepEqual(events, [['test-form', '/form']]);
+        });
+    }
+
+    it('should raise an error event from the PJax element when a link fails', async () => {
+        global.fetch = async () => new Response('No', { status: 500 });
+
+        document.getElementById('test-link').click();
+        await tick();
+        await tick();
+
+        assert.deepEqual(events, [['pjax', '/test-link']]);
+    });
+
+    it('should raise no error event when the request succeeds', async () => {
+        global.fetch = async () => new Response('Yes', { headers: { 'Content-Type': 'text/html' } });
+
+        document.getElementById('test-link').click();
+        await tick();
+        await tick();
+
+        assert.deepEqual(events, []);
+    });
+
+    it('should warn about unsaved changes again when saving fails', async () => {
+        await import('../../src/components/UnsavedChanges.js');
+        document.body.innerHTML = `<nilla-pjax><nilla-unsaved-changes>
+            <form action="/save" method="post"><input name="title" value="old"></form>
+        </nilla-unsaved-changes><div data-pjax-target></div></nilla-pjax>`;
+        await tick();
+        const warns = () => {
+            const event = new window.Event('beforeunload', { cancelable: true });
+            window.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+        let fail;
+        global.fetch = () => new Promise((_resolve, reject) => {
+            fail = () => reject(new Error('offline'));
+        });
+        document.querySelector('input').value = 'new';
+        document.querySelector('input').dispatchEvent(new window.Event('input', { bubbles: true }));
+        assert.equal(warns(), true);
+
+        document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        assert.equal(warns(), false, 'while saving');
+        fail();
+        await tick();
+
+        assert.equal(warns(), true);
     });
 });

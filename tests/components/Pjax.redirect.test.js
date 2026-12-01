@@ -42,7 +42,7 @@ const getTarget = () => document.querySelector('nilla-pjax [data-pjax-target]');
  * @param {number} [options.status] Status code.
  * @param {Record<string, string>} [options.headers] Headers besides the content type.
  */
-function redirectTo({ url = 'https://localhost/final?tab=2&_t=123', body = '<p>Final</p>', status = 200, headers = {} } = {}) {
+function redirectTo({ url = 'https://localhost/final?tab=2', body = '<p>Final</p>', status = 200, headers = {} } = {}) {
     global.fetch = async () => {
         const response = new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers } });
         Object.defineProperties(response, { redirected: { value: true }, url: { value: url } });
@@ -159,14 +159,21 @@ describe('nilla-pjax refresh responses', () => {
         assert.equal(getTarget().textContent, 'Initial Content');
     });
 
-    it('should load the requested address without the cache buster when a GET is told to refresh', async () => {
-        window.dispatchEvent(new window.PopStateEvent('popstate', { state: { url: '/#requested', key: 'r' } }));
+    it('should load the requested address when a link is told to refresh', async () => {
+        document.getElementById('link').click();
         await tick();
         await tick();
 
-        // an address differing only by its hash can be followed by jsdom, so it shows no cache buster was added
-        assert.equal(window.location.hash, '#requested');
-        assert.equal(window.location.search, '');
-        assert.equal(fullLoads, 0);
+        assert.equal(fullLoads, 1);
+        assert.equal(getTarget().textContent, 'Initial Content');
+    });
+
+    it('should load the whole page when going back to a hash is told to refresh', async () => {
+        window.history.pushState(null, '', '/requested#part');
+        window.dispatchEvent(new window.PopStateEvent('popstate', { state: null }));
+        await tick();
+        await tick();
+
+        assert.equal(fullLoads, 1);
     });
 });

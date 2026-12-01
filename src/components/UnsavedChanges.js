@@ -1,4 +1,5 @@
 import DialogText from '../constants/DialogText.js';
+import PJaxErrorEvent from '../events/PJaxErrorEvent.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import BaseDialog from './BaseDialog.js';
 import defineElement from '../utils/defineElement.js';
@@ -36,7 +37,8 @@ class UnsavedChanges extends BaseDialog {
     #pendingNavigation;
 
     /**
-     * Whether the form was submitted since its last change. Submitting saves the changes, so leaving shouldn't warn.
+     * Whether the form was submitted since its last change. Submitting saves the changes, so leaving shouldn't warn, unless
+     * PJax reports that it failed.
      * @type {boolean}
      */
     #submitted = false;
@@ -61,6 +63,10 @@ class UnsavedChanges extends BaseDialog {
         this.#form.addEventListener('change', () => this.#onChange());
         this.#form.addEventListener('submit', () => {
             this.#submitted = true;
+        });
+        // the changes weren't saved after all
+        this.#form.addEventListener(PJaxErrorEvent.Name, () => {
+            this.#submitted = false;
         });
 
         // let other components finish setting up their fields, since that can change values, before capturing them

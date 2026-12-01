@@ -1,6 +1,7 @@
 import HttpHeaders from '../constants/HttpHeaders.js';
 import HttpMethods from '../constants/HttpMethods.js';
 import FetchError from '../errors/FetchError.js';
+import PJaxErrorEvent from '../events/PJaxErrorEvent.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import ajaxHeaders from '../utils/ajaxHeaders.js';
 import formActionUrl from '../utils/formActionUrl.js';
@@ -45,6 +46,11 @@ const ScrollModes = Object.freeze({
     /** Leave the scroll position alone. */
     None: 'none',
 });
+
+/**
+ * History entry PJax created.
+ * @typedef {{ urlForHistory: string, key: string }} HistoryEntry
+ */
 
 /**
  * Web component for pushState + ajax support.
@@ -131,12 +137,6 @@ class PJax extends BaseComponent {
     #previousScrollRestoration;
 
     /**
-     * History entry that back or forward is loading. It becomes the current entry only once its content loads.
-     * @type {{ urlForHistory: string, key: string }|undefined}
-     */
-    #pendingEntry;
-
-    /**
      * Aborts the latest request.
      * @type {AbortController|undefined}
      */
@@ -210,27 +210,61 @@ class PJax extends BaseComponent {
      * @param {PopStateEvent} event PopState event
      */
     async #onPopState(event) {
-        // entries without state, such as those from following a hash link, aren't PJax's to load
-        if (event.state) {
-            // stop if url is missing from state
-            if (!(event.state.url && URL.canParse(event.state.url, this.#origin))) {
-                return;
-            }
+        // entries added by the page itself aren't PJax's to load, but those from following a hash link, which have no state, are
+        if (event.state ? !event.state.url : !window.location.href.includes('#')) {
+            return;
+        }
 
-            // If there is a state object, handle it as a page load.
-            // history is only designed to work with GET requests.  don't want to try to store/rebuild request body for other methods like POST/PUT
-            const url = new URL(event.state.url, this.#origin);
-            const previousUrlForHistory = this.#currentUrlForHistory;
-            const previousKey = this.#currentKey;
-            this.#saveScrollPosition();
-            await this.#navigate(url, async () => {
+        // the browser has already changed the address
+        const url = new URL(window.location.href);
+        if (this.#isShowing(url)) {
+            this.#showEntry(url, event.state?.key);
+            return;
+        }
+
+        // history only holds GET requests, since the body of other methods isn't kept
+        const previousUrlForHistory = this.#currentUrlForHistory;
+        const previousKey = this.#currentKey;
+        this.#saveScrollPosition();
+        await this.#navigate(url, async () => {
+            // the user may have moved on before a listener let this proceed
+            if (window.location.href === url.href) {
                 // if the request fails, the page that's still showing stays the current entry
-                this.#pendingEntry = { urlForHistory: this.#getUrlForHistory(url), key: event.state.key ?? PJax.#newKey() };
-                await this.#requestPage(url, HttpMethods.GET, false);
-            }, () => {
-                // browser already changed the url, so put back the url of the page that's still showing
-                window.history.pushState({ url: previousUrlForHistory, title: document.title, key: previousKey }, '', previousUrlForHistory);
-            });
+                const entry = { urlForHistory: this.#getUrlForHistory(url), key: event.state?.key ?? PJax.#newKey() };
+                await this.#send(url, HttpMethods.GET, { entry });
+            }
+        }, () => {
+            // browser already changed the url, so put back the url of the page that's still showing
+            window.history.pushState({ url: previousUrlForHistory, title: document.title, key: previousKey }, '', previousUrlForHistory);
+        });
+    }
+
+    /**
+     * Checks whether a URL is for the page that's showing, whatever its hash.
+     * @param {URL} url URL to check.
+     * @returns {boolean} True if the URL's content is showing.
+     */
+    #isShowing(url) {
+        const current = new URL(this.#currentUrlForHistory, this.#origin);
+        return url.pathname === current.pathname && url.search === current.search;
+    }
+
+    /**
+     * Goes to a history entry for the page that's showing, without loading it again.
+     * @param {URL} url URL of the entry.
+     * @param {string|undefined} key Key of the entry, if it has one.
+     */
+    #showEntry(url, key) {
+        // stop loading another entry, as the browser does
+        this.#request?.abort();
+        this.#currentUrlForHistory = this.#getUrlForHistory(url);
+        this.#currentKey = key ?? this.#currentKey;
+
+        const position = key ? this.#scrollPositions.get(key) : undefined;
+        if (position) {
+            window.scrollTo(position.x, position.y);
+        } else {
+            PJax.#findAnchor(url)?.scrollIntoView();
         }
     }
 
@@ -305,7 +339,11 @@ class PJax extends BaseComponent {
         }
 
         // Ignore anchors on the same page
-        if (url.pathname === window.location.pathname && url.hash.length > 0) {
+        if (url.pathname === window.location.pathname && url.search === window.location.search && url.href.includes('#')) {
+            // PJax restores the position on the way back, since it turns off the browser's own restoration
+            if (!window.location.hash) {
+                this.#saveScrollPosition();
+            }
             return;
         }
 
@@ -323,7 +361,7 @@ class PJax extends BaseComponent {
         }
 
         // links only ever GET: state changes belong in forms, which carry antiforgery tokens and aren't replayed by back
-        await this.#navigate(url, () => this.#requestPage(url, HttpMethods.GET, true));
+        await this.#navigate(url, () => this.#send(url, HttpMethods.GET));
     }
 
     /**
@@ -379,36 +417,11 @@ class PJax extends BaseComponent {
             // GET can't have a body, so the fields go in the query string; GET forms load a new page like a link,
             // so listeners such as unsaved changes can stop them
             const getUrl = formDataToUrl(url, formData);
-            await this.#navigate(getUrl, () => this.#requestPage(getUrl, HttpMethods.GET, true, timeout));
+            await this.#navigate(getUrl, () => this.#send(getUrl, HttpMethods.GET, { timeout, form: target }));
             return;
         }
 
-        await this.#submitForm(url, method, formData, timeout);
-    }
-
-    /**
-     * Performs request to load content from server and handles the result.
-     * @param {URL} url Url to request.
-     * @param {string} method Http method to use for request.
-     * @param {boolean} updateHistory Update browser history if true.
-     * @param {number} [timeout] Request timeout in milliseconds.
-     */
-    async #requestPage(url, method, updateHistory, timeout = this.#timeout) {
-        // keep browser from caching requests by tacking milliseconds to end of url
-        url.searchParams.set('_t', `${Date.now()}`);
-
-        await this.#send(url, method, updateHistory, undefined, timeout);
-    }
-
-    /**
-     * Performs form submission to server and handles the result.
-     * @param {URL} url Url to request.
-     * @param {string} method Http method to use for request.
-     * @param {FormData} formData Form element to submit.
-     * @param {number} [timeout] Request timeout in milliseconds.
-     */
-    async #submitForm(url, method, formData, timeout = this.#timeout) {
-        await this.#send(url, method, true, formData, timeout);
+        await this.#send(url, method, { body: formData, timeout, form: target });
     }
 
     /**
@@ -416,11 +429,14 @@ class PJax extends BaseComponent {
      * navigation, it stops the one before.
      * @param {URL} url Url to request.
      * @param {string} method Http method to use for request.
-     * @param {boolean} updateHistory Update browser history if true.
-     * @param {FormData} [body] Form data to send, if any.
-     * @param {number} [timeout] Request timeout in milliseconds.
+     * @param {object} [options] Options for the request.
+     * @param {HistoryEntry} [options.entry] History entry that back or forward is loading. It becomes the current entry only
+     *   once its content loads. Without one, a new entry is added.
+     * @param {FormData} [options.body] Form data to send, if any.
+     * @param {number} [options.timeout] Request timeout in milliseconds.
+     * @param {HTMLFormElement} [options.form] Form being sent, if any.
      */
-    async #send(url, method, updateHistory, body = undefined, timeout = this.#timeout) {
+    async #send(url, method, { entry, body, timeout = this.#timeout, form } = {}) {
         this.#request?.abort();
         const request = new AbortController();
         this.#request = request;
@@ -429,6 +445,8 @@ class PJax extends BaseComponent {
         try {
             const response = await fetch(url, {
                 method,
+                // the same address can also be a whole page, so neither use nor fill the browser's cache
+                cache: 'no-store',
                 signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeout)]),
                 headers: this.#buildRequestHeaders(),
                 body,
@@ -437,7 +455,7 @@ class PJax extends BaseComponent {
             request.signal.throwIfAborted();
 
             // a redirect is followed by fetch, so show what it led to, unless that needs a full load, such as a sign-in page
-            if (response.status === 302 || (response.redirected && !(await PJax.#isFragment(response)))) {
+            if (response.redirected && !(await PJax.#isFragment(response))) {
                 window.location.assign(response.url);
                 return;
             }
@@ -447,15 +465,14 @@ class PJax extends BaseComponent {
             }
 
             const pageUrl = response.redirected ? new URL(response.url) : url;
-            await this.#processResponse(pageUrl, updateHistory, response, method);
+            await this.#processResponse(pageUrl, response, method, entry);
         } catch (error) {
             if (!request.signal.aborted) {
-                await this.#handleResponseError(error);
+                this.#handleError(error, url, form);
             }
         } finally {
-            // a newer request still needs these
+            // a newer request is still loading
             if (this.#request === request) {
-                this.#pendingEntry = undefined;
                 this.#hideLoadingIndicator();
             }
         }
@@ -487,11 +504,11 @@ class PJax extends BaseComponent {
     /**
      * Process a response from the server.
      * @param {URL} requestUrl Requested url, or the one the request was redirected to.
-     * @param {boolean} updateHistory Update browser history if true.
      * @param {Response} response Fetch response.
      * @param {string} method Http method the request used.
+     * @param {HistoryEntry} [entry] History entry that was loaded, if it was back or forward.
      */
-    async #processResponse(requestUrl, updateHistory, response, method) {
+    async #processResponse(requestUrl, response, method, entry) {
         if (response.headers.has(HttpHeaders.PJaxRefresh)) {
             PJax.#loadAfresh(requestUrl, method);
             return;
@@ -504,21 +521,20 @@ class PJax extends BaseComponent {
 
         // only HTML belongs in the page. the browser can show or download other content, but only by asking again with a GET
         if (!getContentType(response).includes('text/html')) {
-            if (method === HttpMethods.GET && !isJson(response)) {
-                PJax.#loadAfresh(requestUrl, method);
-            } else {
-                this.#showErrorDialog();
+            if (method !== HttpMethods.GET || isJson(response)) {
+                throw new FetchError(`Response from '${requestUrl}' isn't HTML.`);
             }
+            PJax.#loadAfresh(requestUrl, method);
             return;
         }
 
         const body = await response.text();
 
-        if (!updateHistory && this.#pendingEntry) {
-            this.#currentUrlForHistory = this.#pendingEntry.urlForHistory;
-            this.#currentKey = this.#pendingEntry.key;
+        if (entry) {
+            this.#currentUrlForHistory = entry.urlForHistory;
+            this.#currentKey = entry.key;
         }
-        this.#updateHistory(requestUrl, updateHistory, response);
+        this.#updateHistory(requestUrl, !entry, response);
         const targetElement = await this.#updateTarget(body);
         this.#updateTitle(response);
         this.#updateDescription(response);
@@ -526,14 +542,15 @@ class PJax extends BaseComponent {
         this.#updateOgType(response);
 
         // new pages follow the scroll mode, and back or forward returns to where the reader was
-        const savedPosition = updateHistory ? undefined : this.#scrollPositions.get(this.#currentKey);
+        const savedPosition = entry ? this.#scrollPositions.get(this.#currentKey) : undefined;
+        const anchor = PJax.#findAnchor(requestUrl);
         if (savedPosition) {
             window.scrollTo(savedPosition.x, savedPosition.y);
         } else {
-            this.#scrollAfterLoad(targetElement);
+            this.#scrollAfterLoad(targetElement, anchor);
         }
 
-        this.#focusNewContent(targetElement, !!savedPosition || this.#scrollMode === ScrollModes.None);
+        this.#focusNewContent(targetElement, !!savedPosition || !!anchor || this.#scrollMode === ScrollModes.None);
     }
 
     /**
@@ -543,21 +560,40 @@ class PJax extends BaseComponent {
      * @param {string} method Http method the request used.
      */
     static #loadAfresh(requestUrl, method) {
-        if (method !== HttpMethods.GET) {
+        // visiting the address that's showing only scrolls when it has a hash
+        if (method !== HttpMethods.GET || requestUrl.href === window.location.href) {
             window.location.reload();
             return;
         }
-        const url = new URL(requestUrl);
-        url.searchParams.delete('_t');
-        window.location.assign(url);
+        window.location.assign(requestUrl);
+    }
+
+    /**
+     * Finds the element a URL's hash points to, as the browser does for a full page load.
+     * @param {URL} url URL with or without a hash.
+     * @returns {HTMLElement|null} Element, or null if there isn't one.
+     */
+    static #findAnchor(url) {
+        const id = url.hash.slice(1);
+        try {
+            return document.getElementById(id) ?? document.getElementById(decodeURIComponent(id));
+        } catch {
+            // not a valid encoding
+            return null;
+        }
     }
 
     /**
      * Scrolls the page after new content loads, as `data-scroll` says.
      * @param {HTMLElement|undefined} targetElement Element the content was loaded into.
+     * @param {HTMLElement|null} anchor Element the address's hash points to, which is scrolled to instead.
      */
-    #scrollAfterLoad(targetElement) {
+    #scrollAfterLoad(targetElement, anchor) {
         if (this.#scrollMode === ScrollModes.None) {
+            return;
+        }
+        if (anchor) {
+            anchor.scrollIntoView();
             return;
         }
         if (this.#scrollMode === ScrollModes.Target) {
@@ -774,15 +810,12 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Builds a URL string for history, excluding the cache-busting _t parameter.
+     * Builds a URL string for history.
      * @param {URL} url URL to build from.
-     * @returns {string} URL string with pathname and search params (excluding _t).
+     * @returns {string} The URL without its origin.
      */
     #getUrlForHistory(url) {
-        const params = new URLSearchParams(url.searchParams);
-        params.delete('_t');
-        const search = params.toString();
-        return search ? `${url.pathname}?${search}` : url.pathname;
+        return url.pathname + url.search + url.hash;
     }
 
     /**
@@ -804,18 +837,15 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Handle response errors.
-     * @param {FetchError} error Error from fetch.
+     * Handles a failed request, by raising an event and showing the error dialog.
+     * @param {Error} error Error from fetch.
+     * @param {URL} url Url that was requested.
+     * @param {HTMLFormElement} [form] Form that was sent, if any.
      */
-    async #handleResponseError(error) {
+    #handleError(error, url, form) {
         console.error(error.message);
-        this.#showErrorDialog();
-    }
+        (form ?? this).dispatchEvent(new PJaxErrorEvent(url));
 
-    /**
-     * Shows the error dialog.
-     */
-    #showErrorDialog() {
         const element = /** @type {NillaInfo} */ (this.getElement(Elements.InfoDialog));
         element?.show();
     }
