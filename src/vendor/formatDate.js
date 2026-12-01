@@ -164,10 +164,10 @@ const formatFlags = {
         return pad(dateObj.getSeconds());
     },
     S: function(dateObj) {
-        return String(Math.round(dateObj.getMilliseconds() / 100));
+        return String(Math.floor(dateObj.getMilliseconds() / 100));
     },
     SS: function(dateObj) {
-        return pad(Math.round(dateObj.getMilliseconds() / 10), 2);
+        return pad(Math.floor(dateObj.getMilliseconds() / 10), 2);
     },
     SSS: function(dateObj) {
         return pad(dateObj.getMilliseconds(), 3);

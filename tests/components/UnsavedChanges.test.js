@@ -165,17 +165,6 @@ describe('UnsavedChanges', () => {
         assert.equal(document.querySelector('dialog'), null);
     });
 
-    it('should ignore the inputs of editor popovers', () => {
-        const input = document.createElement('input');
-        input.name = 'wysi-href';
-        input.value = 'https://example.com';
-        document.querySelector('form').appendChild(input);
-        input.dispatchEvent(new window.Event('input', { bubbles: true }));
-
-        assert.equal(unload(), false);
-        assert.equal(document.querySelector('[data-unsaved-indicator]').hidden, true);
-    });
-
     it('should ignore white space between tags', async () => {
         document.body.innerHTML = html.replace('value="Original"', 'value="&lt;p&gt;a&lt;/p&gt; &lt;p&gt;b&lt;/p&gt; "');
         await isRendered(getComponent);

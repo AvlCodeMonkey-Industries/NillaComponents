@@ -143,3 +143,10 @@ describe('formatDate quoted text', () => {
         assert.strictEqual(formatDate(date, '"" D'), ' 4');
     });
 });
+
+describe('formatDate fractions', () => {
+    it('should not round up when showing part of a second', () => {
+        const date = new Date(2023, 3, 5, 14, 23, 45, 996);
+        assert.strictEqual(formatDate(date, 'S SS SSS'), '9 99 996');
+    });
+});

@@ -14,6 +14,7 @@ import defineElement from '../utils/defineElement.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
 import fetchJsonArray from '../utils/fetchJsonArray.js';
 import formActionUrl from '../utils/formActionUrl.js';
+import notifyChange from '../utils/notifyChange.js';
 import numberSetting from '../utils/numberSetting.js';
 import requestTimeout from '../utils/requestTimeout.js';
 
@@ -307,6 +308,16 @@ class Table extends BaseComponent {
     }
 
     /**
+     * Tells components in the form, such as display toggles, that its values changed.
+     * @param {HTMLFormElement} formElement Form that was restored.
+     */
+    static #notifyFields(formElement) {
+        const fields = /** @type {HTMLInputElement[]} */ ([...formElement.elements]);
+        // an autocomplete takes a change to its display input as the user typing something it doesn't know
+        fields.filter(x => x.name && !x.hasAttribute('data-autocomplete-display')).forEach(notifyChange);
+    }
+
+    /**
      * Finds the form and restores its saved values.
      */
     #setupForm() {
@@ -329,6 +340,8 @@ class Table extends BaseComponent {
                 const data = JSON.parse(json);
                 if (data) {
                     objectToForm(data, formElement);
+                    // wait until the data is loading, so a page that submits the form on change doesn't load it twice
+                    queueMicrotask(() => Table.#notifyFields(formElement));
                 }
             } catch {
                 /* empty */

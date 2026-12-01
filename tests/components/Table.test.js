@@ -3,7 +3,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import isRendered from '../testUtils/isRendered.js';
 import setupDom from '../testUtils/setupDom.js';
 import tick from '../testUtils/tick.js';
@@ -1465,5 +1465,89 @@ describe('nilla-table replaced while its filter form stays', () => {
         await tick();
 
         assert.strictEqual(loads, 1);
+    });
+});
+
+describe('nilla-table restored filters', () => {
+    const tableHtml = `<nilla-table data-key="restored" data-src-form="restoredFilter">
+        <table><thead><tr><th data-property="name">Name</th></tr></thead>
+        <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+    </nilla-table>`;
+    let loads;
+
+    beforeEach(async () => {
+        for (const name of ['Autocomplete', 'DateTimeInput', 'DisplayToggle', 'SliderInput']) {
+            await import(`../../src/components/${name}.js`);
+        }
+        loads = 0;
+        global.fetch = async () => {
+            loads += 1;
+            return { ok: true, json: async () => [{ name: 'Fig' }] };
+        };
+        document.body.innerHTML = '';
+        sessionStorage.setItem('restored_formData', JSON.stringify({
+            kind: 'b',
+            when: '2025-01-02T03:04:00.000Z',
+            volume: '80',
+            user: '7',
+            userLabel: 'Ada',
+        }));
+        document.body.innerHTML = `<form id="restoredFilter">
+            <nilla-display-toggle>
+                <select name="kind" data-display-toggle-trigger>
+                    <option value="a" data-display-toggle-target="a">A</option><option value="b" data-display-toggle-target="b">B</option>
+                </select>
+                <p id="a" data-display-toggle="a"></p><p id="b" data-display-toggle="b"></p>
+            </nilla-display-toggle>
+            <nilla-datetime-input>
+                <input type="datetime-local" data-datetime-local>
+                <input type="hidden" name="when" data-datetime-hidden>
+            </nilla-datetime-input>
+            <nilla-slider-input>
+                <input type="range" value="10" data-slider-range>
+                <input type="number" name="volume" value="10" data-slider-text>
+            </nilla-slider-input>
+            <nilla-autocomplete data-src-url="/users">
+                <input name="userLabel" data-autocomplete-display>
+                <input type="hidden" name="user" data-autocomplete-value>
+            </nilla-autocomplete>
+        </form>`;
+    });
+
+    afterEach(() => {
+        sessionStorage.clear();
+        document.body.innerHTML = '';
+    });
+
+    it('should update the components in the form when its values are restored', async () => {
+        document.body.insertAdjacentHTML('beforeend', tableHtml);
+        await isRendered(() => document.querySelector('tbody td'));
+
+        assert.deepStrictEqual([document.getElementById('a').hidden, document.getElementById('b').hidden], [true, false]);
+        assert.strictEqual(new Date(document.querySelector('[data-datetime-local]').value).getTime(), Date.parse('2025-01-02T03:04:00Z'));
+        assert.strictEqual(document.querySelector('[data-slider-range]').value, '80');
+    });
+
+    it('should keep an autocomplete choice when its display input is restored too', async () => {
+        document.body.insertAdjacentHTML('beforeend', tableHtml);
+        await isRendered(() => document.querySelector('tbody td'));
+
+        assert.strictEqual(document.querySelector('[data-autocomplete-value]').value, '7');
+        assert.strictEqual(document.querySelector('[data-autocomplete-display]').value, 'Ada');
+    });
+
+    it('should load once when the page submits the form on change', async () => {
+        const form = document.getElementById('restoredFilter');
+        let submitted = 0;
+        form.addEventListener('change', () => {
+            const event = new window.Event('submit', { cancelable: true });
+            submitted += form.dispatchEvent(event) ? 1 : 0;
+        });
+
+        document.body.insertAdjacentHTML('beforeend', tableHtml);
+        await isRendered(() => document.querySelector('tbody td'));
+
+        assert.strictEqual(loads, 1);
+        assert.strictEqual(submitted, 0, 'the page must not navigate');
     });
 });

@@ -1,6 +1,7 @@
 /* eslint-disable */
 // Modified for nilla-components: code, quote and table tools (in ./editor), H5 and H6, keeping more tags and attributes,
-// wrapping rather than re-parsing top level content, indenting only in lists, and escaping link and image attributes.
+// wrapping rather than re-parsing top level content, indenting only in lists, escaping link and image attributes,
+// keeping popover fields out of the form, and naming the editor by aria-label.
 /*!
  * Copyright (c) 2023 Momo Bassit.
  * Licensed under the MIT License (MIT)
@@ -484,6 +485,9 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      * @return {string} The textarea element's label or an empty string.
      */
     function getTextAreaLabel(textarea) {
+        if (textarea.hasAttribute('aria-label')) {
+            return textarea.getAttribute('aria-label');
+        }
         const parent = textarea.parentNode;
         const id = textarea.id;
         let labelElement;
@@ -898,6 +902,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                 });
                 const input = createElement('input', {
                     type: 'text',
+                    form: 'wysi-detached',
                     name: `wysi-${field.name}`,
                     'data-attribute': field.name
                 });
@@ -986,6 +991,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                 id: `wysi-seg-${segmentId}`,
                 name: `wysi-${field.toolName}-${field.name}-${fieldId}`,
                 type: 'radio',
+                form: 'wysi-detached',
                 'data-attribute': field.name,
                 value: option.value
             }));

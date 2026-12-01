@@ -89,6 +89,24 @@ describe('autocomplete requests', () => {
         assert.equal(requestedUrl.searchParams.get('query'), 'ap');
     });
 
+    it('should keep the query string when the address already has one', async () => {
+        const originalFetch = globalThis.fetch;
+        let requestedUrl;
+        globalThis.fetch = async (url) => {
+            requestedUrl = new URL(url);
+            return { ok: true, json: async () => [] };
+        };
+        document.body.innerHTML = autocompleteHtml.replace('/AuditLog/UserList', '/AuditLog/UserList?type=a&type=b&query=old');
+        await isRendered(getAutocomplete);
+
+        type('ap');
+        await isRendered(() => requestedUrl);
+        getAutocomplete().remove();
+        globalThis.fetch = originalFetch;
+
+        assert.equal(requestedUrl.search, '?type=a&type=b&query=ap');
+    });
+
     it('should not request suggestions from another site', async () => {
         const originalFetch = globalThis.fetch;
         let requested = false;

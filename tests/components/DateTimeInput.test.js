@@ -107,3 +107,45 @@ describe('DateTimeInput with a hidden value that has no time zone', () => {
         assert.equal(new Date(local.value).getTime(), expected.getTime());
     });
 });
+
+describe('DateTimeInput steps', () => {
+    /**
+     * Renders a date input.
+     * @param {string} value Hidden value.
+     * @param {string} [attributes] Attributes for the date input.
+     * @returns {HTMLInputElement} Date input.
+     */
+    function render(value, attributes = '') {
+        document.body.innerHTML = html.replace('2024-06-01T12:34:56Z', value).replace('data-datetime-local', `data-datetime-local ${attributes}`);
+        return document.querySelector('[data-datetime-local]');
+    }
+
+    it('should accept any step when the stored time has seconds', () => {
+        assert.equal(render('2024-06-01T12:34:56Z').step, 'any');
+    });
+
+    it('should leave the step alone when the stored time is a whole minute', () => {
+        assert.equal(render('2024-06-01T12:34:00Z').hasAttribute('step'), false);
+    });
+
+    it('should leave the step alone when the page sets one', () => {
+        assert.equal(render('2024-06-01T12:34:56Z', 'step="2"').step, '2');
+    });
+});
+
+describe('DateTimeInput changed from code', () => {
+    it('should show the hidden value when it changes', () => {
+        document.body.innerHTML = html;
+        const local = document.querySelector('[data-datetime-local]');
+        const hidden = document.querySelector('[data-datetime-hidden]');
+
+        hidden.value = '2025-01-02T03:04:00Z';
+        hidden.dispatchEvent(new window.Event('change'));
+        assert.equal(new Date(local.value).getTime(), Date.parse('2025-01-02T03:04:00Z'));
+
+        hidden.value = '';
+        hidden.dispatchEvent(new window.Event('change'));
+        assert.equal(local.value, '');
+        assert.equal(hidden.value, '');
+    });
+});

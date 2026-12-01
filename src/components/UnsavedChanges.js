@@ -132,9 +132,7 @@ class UnsavedChanges extends BaseDialog {
      */
     #serialize() {
         // files can't be compared by value, so use their metadata
-        // editor popovers have their own inputs, which aren't part of the content
         const entries = [...new FormData(this.#form)]
-            .filter(([name]) => !name.startsWith('wysi-'))
             // editor drops white space between tags, which doesn't count as a change
             .map(([name, value]) => (typeof value === 'string' ? [name, value.replace(/>\s+(?=<|$)/g, '>')] : [name, value.name, value.size]));
         return JSON.stringify(entries);

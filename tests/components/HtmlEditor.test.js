@@ -424,6 +424,33 @@ describe('HtmlEditor confirmation', () => {
     });
 });
 
+describe('HtmlEditor fields', () => {
+    it('should submit only the textarea when the editor is in a form', async () => {
+        document.body.innerHTML = htmlWithForm.replace('<textarea', '<textarea name="body"');
+        await isRendered(getEditor);
+
+        document.querySelectorAll('.wysi-popover input[type="radio"]').forEach((x) => {
+            x.checked = true;
+        });
+
+        assert.deepStrictEqual([...new FormData(document.querySelector('form')).keys()], ['body']);
+    });
+
+    it('should name the editable area when the textarea has an aria-label', async () => {
+        document.body.innerHTML = htmlWithForm.replace('<textarea', '<textarea aria-label="Post body"');
+        await isRendered(getEditor);
+
+        assert.strictEqual(getEditor().getAttribute('aria-label'), 'Post body');
+    });
+
+    it('should name the editable area when the textarea has a label', async () => {
+        document.body.innerHTML = htmlWithForm.replace('<form>', '<form><label for="body">Post body</label>').replace('<textarea', '<textarea id="body"');
+        await isRendered(getEditor);
+
+        assert.strictEqual(getEditor().getAttribute('aria-label'), 'Post body');
+    });
+});
+
 describe('HtmlEditor paste events', () => {
     it('should fire change as well as input when content is pasted', async () => {
         HTMLDialogElement.prototype.showModal = () => {
