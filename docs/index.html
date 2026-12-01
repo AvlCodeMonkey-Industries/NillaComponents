@@ -152,11 +152,28 @@ import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/ut
                 <h3>Constants and errors</h3>
                 <p>The names the components use are exported too, one module each and without <code>.js</code>: <code>constants/HttpHeaders</code> (PJax's headers), <code>constants/HttpMethods</code>, <code>constants/SortDirection</code>, <code>constants/TableElements</code>, <code>constants/TableSettings</code>, <code>constants/DialogText</code> (default dialog text), <code>constants/Fetch</code> (the default timeout), and <code>errors/FetchError</code>. Each is the module's default export.</p>
                 <pre><code>import HttpHeaders from '@avlcodemonkey/nilla-components/constants/HttpHeaders';</code></pre>
-                <h3>Optional dependencies</h3>
+                <h3>What's included</h3>
                 <ul>
-                    <li><strong>DOMPurify</strong> is installed with the package, and used only by the HTML editor.</li>
-                    <li><strong>SortableJS</strong> is needed only for list reordering. Install <code>sortablejs</code> and import <code>@avlcodemonkey/nilla-components/list-sortable</code>.</li>
+                    <li><strong>Inside the package:</strong> a modified Wysi, and parts of autocomplete, fecha, and pretty-print-json. There's nothing to install. See the <a href="https://github.com/AvlCodeMonkey-Industries/NillaComponents/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.</li>
+                    <li><strong>Installed with it:</strong> DOMPurify. Only the HTML editor uses it, but it's loaded too if you register everything.</li>
+                    <li><strong>Installed by you, if you want it:</strong> SortableJS, for dragging list items. Install <code>sortablejs</code> and import <code>@avlcodemonkey/nilla-components/list-sortable</code>.</li>
                 </ul>
+                <h3>Without a bundler</h3>
+                <p>The package is plain ES modules, so browsers can load it as it is. Copy it, DOMPurify, and SortableJS if you use it, from <code>node_modules</code> to your site, and add an import map before any module script. Use your own paths.</p>
+                <pre><code>&lt;link rel="stylesheet" href="/lib/nilla-components/css/nilla.css"&gt;
+&lt;script type="importmap"&gt;
+{
+    "imports": {
+        "@avlcodemonkey/nilla-components": "/lib/nilla-components/src/index.js",
+        "@avlcodemonkey/nilla-components/table": "/lib/nilla-components/src/components/Table.js",
+        "dompurify": "/lib/dompurify/dist/purify.es.mjs",
+        "sortablejs": "/lib/sortablejs/modular/sortable.esm.js"
+    }
+}
+&lt;/script&gt;
+&lt;script type="module"&gt;
+    import '@avlcodemonkey/nilla-components/table';
+&lt;/script&gt;</code></pre>
             </section>
 
             <section id="theming">

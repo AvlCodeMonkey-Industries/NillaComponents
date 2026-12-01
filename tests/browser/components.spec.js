@@ -61,6 +61,15 @@ for (const [name, screen] of [['small phone', Screens.Small], ['phone', Screens.
             });
         }
 
+        it('should have an icon for every editor button that shows one', async () => {
+            const icons = await docs.run(() => [...document.querySelectorAll('#html-editor use')].map((x) => {
+                const path = document.querySelector(`symbol${x.getAttribute('href')} path`);
+                return [x.getAttribute('href'), !!path?.getAttribute('d')];
+            }));
+            assert.ok(icons.length > 10);
+            assert.deepEqual(icons.filter(([, found]) => !found), []);
+        });
+
         it('should name the dialog and return focus when it closes', async () => {
             await docs.press('#confirm-dialog nilla-confirm button');
             assert.equal(await docs.run(() => {

@@ -50,10 +50,15 @@ Works in current Chrome, Edge, Firefox, and Safari. It relies on ES modules, cus
 Some browser features work only on pages served over HTTPS or from `localhost`: copy to clipboard, the HTML editor's paste
 button, and the share sheet.
 
-### Optional dependencies
+### What's included
 
-- **DOMPurify** is installed with the package. Only the HTML editor uses it.
-- **SortableJS** is needed only for list reordering: `npm install sortablejs`.
+- **Inside the package:** a modified [Wysi](https://github.com/mdbassit/Wysi), and parts of autocomplete, fecha, and
+  pretty-print-json. There's nothing to install. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Installed with it:** DOMPurify. Only the HTML editor uses it.
+- **Installed by you, if you want it:** SortableJS, for dragging list items: `npm install sortablejs`.
+
+Without a bundler, the page needs an import map for DOMPurify and SortableJS.
+[The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#installation) have an example.
 
 ## Usage
 
