@@ -17,7 +17,7 @@ before(async () => {
     site = await start();
 });
 
-after(() => site.close());
+after(() => site?.close());
 
 for (const [name, screen] of [['small phone', Screens.Small], ['phone', Screens.Phone], ['desktop', Screens.Desktop]]) {
     describe(`on a ${name}`, () => {
@@ -186,7 +186,26 @@ for (const [name, screen] of [['small phone', Screens.Small], ['phone', Screens.
                     return document.activeElement === link;
                 }), false, 'a closed drawer takes no focus');
             });
+
+            it('should open the nav drawer on the screen when the page positions its nav and is scrolled', async () => {
+                const style = await docs.page.addStyleTag({ content: 'nilla-nav-toggle > nav { position: sticky; top: 4rem; }' });
+                await docs.press(Menu);
+                const { left, top, height } = await docs.run(() => document.getElementById('demo-side-nav').getBoundingClientRect().toJSON());
+                await docs.keys('Escape');
+                await style.evaluate(x => x.remove());
+
+                assert.ok(await docs.run(() => scrollY > 0));
+                assert.deepEqual([left, top, height], [0, 0, screen.height]);
+            });
         } else {
+            it('should leave the nav its own size when the page positions it', async () => {
+                const style = await docs.page.addStyleTag({ content: 'nilla-nav-toggle > nav { position: fixed; top: 4rem; }' });
+                const { width, bottom } = await docs.run(() => document.getElementById('demo-side-nav').getBoundingClientRect().toJSON());
+                await style.evaluate(x => x.remove());
+
+                assert.ok(width < screen.width / 2 && bottom < screen.height / 2, `${width} ${bottom}`);
+            });
+
             it('should collapse the nav, keeping its links\' names', async () => {
                 await docs.press(Collapse);
                 assert.equal(await docs.run(x => document.querySelector(x).ariaExpanded, Collapse), 'false');

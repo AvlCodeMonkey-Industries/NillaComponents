@@ -401,6 +401,14 @@ describe('List keyboard use', () => {
         assert.equal(order(), 'abc');
     });
 
+    it('should leave arrow keys to a field inside a handle', () => {
+        const row = document.querySelector('#a');
+        row.setAttribute('data-list-drag-handle', '');
+
+        assert.equal(press(row.querySelector('input'), 'ArrowDown'), false);
+        assert.equal(order(), 'abc');
+    });
+
     it('should move only the nested item when lists are nested', () => {
         const items = ['x', 'y', 'z'].map(item).join('');
         document.querySelector('#a').insertAdjacentHTML('beforeend', `<nilla-list><div data-list-container>${items}</div></nilla-list>`);
@@ -424,6 +432,17 @@ describe('List keyboard use', () => {
         assert.equal(focused(), 'a Remove');
         remove('a');
         assert.equal(focused(), 'Add');
+    });
+
+    it('should focus the next item\'s own remove button when a list is nested before it', () => {
+        const nested = `<nilla-list><div data-list-container>${item('x')}</div></nilla-list>`;
+        document.querySelector('#b').insertAdjacentHTML('afterbegin', nested);
+        const button = document.querySelector('#a [data-list-remove-button]');
+        button.focus();
+
+        button.click();
+
+        assert.equal(focused(), 'b Remove');
     });
 
     it('should leave focus alone when it is outside the removed item', () => {

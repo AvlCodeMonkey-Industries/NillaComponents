@@ -24,7 +24,7 @@ const literal = /\[([^]*?)\]/gm;
 const formatters = new Map();
 
 /**
- * Gets a formatter.
+ * Gets a formatter. Its calendar is the one the numbers use, which isn't the usual one in every language.
  * @param {string} lang - Language tag.
  * @param {Intl.DateTimeFormatOptions} options - What to format.
  * @returns {Intl.DateTimeFormat} Formatter.
@@ -32,7 +32,7 @@ const formatters = new Map();
 const formatter = function(lang, options) {
     const key = lang + JSON.stringify(options);
     if (!formatters.has(key)) {
-        formatters.set(key, new Intl.DateTimeFormat(lang, options));
+        formatters.set(key, new Intl.DateTimeFormat(lang, { ...options, calendar: 'gregory' }));
     }
     return formatters.get(key);
 };

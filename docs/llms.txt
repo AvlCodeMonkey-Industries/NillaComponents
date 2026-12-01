@@ -310,7 +310,7 @@ Warns before leaving a changed form. `data-unsaved="true"` treats it as changed 
 ## Events
 
 - `nilla:pjax-navigating` on `document`, before PJax navigates. Cancelable: after `preventDefault()`, call the event's `proceed()` or `cancel()`.
-- `nilla:pjax-error` on the form that was sent, or else on `nilla-pjax`, when a request fails. Bubbles.
+- `nilla:pjax-error` on the form that was sent, or else on `nilla-pjax`, when a request fails. Bubbles. `event.aborted` is true for a form whose request was stopped by another.
 - `nilla:list-reorder` on `nilla-list`, after an item moves. Bubbles.
 - `input` and `change`, whenever a component changes form content.
 

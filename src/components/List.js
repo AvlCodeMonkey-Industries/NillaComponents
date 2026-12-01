@@ -112,8 +112,8 @@ class List extends BaseComponent {
     #moveFocusFrom(item) {
         if (item.contains(document.activeElement)) {
             const neighbor = item.nextElementSibling ?? item.previousElementSibling;
-            const target = neighbor?.querySelector(`[data-list-${Elements.RemoveButton}]`) ?? this.getElement(Elements.AddButton);
-            /** @type {HTMLElement|null|undefined} */ (target)?.focus();
+            const target = this.getElements(Elements.RemoveButton).find(x => neighbor?.contains(x)) ?? this.getElement(Elements.AddButton);
+            target?.focus();
         }
     }
 
@@ -122,8 +122,9 @@ class List extends BaseComponent {
      * @param {KeyboardEvent} event Key down event.
      */
     #onHandleKey(event) {
-        const handle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (event.target).closest(`[data-list-${Elements.DragHandle}]`));
-        const item = handle?.closest(`[data-list-${Elements.Item}]`);
+        // a handle can be a whole row, with fields that use the arrow keys themselves
+        const handle = /** @type {HTMLElement} */ (event.target);
+        const item = handle.matches(`[data-list-${Elements.DragHandle}]`) ? handle.closest(`[data-list-${Elements.Item}]`) : null;
         if (item?.parentElement !== event.currentTarget || !['ArrowUp', 'ArrowDown'].includes(event.key)) {
             return;
         }

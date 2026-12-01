@@ -143,6 +143,12 @@ class PJax extends BaseComponent {
     #request;
 
     /**
+     * Address that back or forward changed to, until its content loads.
+     * @type {string|undefined}
+     */
+    #unloadedUrl;
+
+    /**
      * Number of history keys created, to keep keys unique.
      * @type {number}
      */
@@ -230,13 +236,23 @@ class PJax extends BaseComponent {
             // the user may have moved on before a listener let this proceed
             if (window.location.href === url.href) {
                 // if the request fails, the page that's still showing stays the current entry
-                const entry = { urlForHistory: this.#getUrlForHistory(url), key: event.state?.key ?? PJax.#newKey() };
-                await this.#send(url, HttpMethods.GET, { entry });
+                await this.#loadEntry(url, event.state?.key);
             }
         }, () => {
             // browser already changed the url, so put back the url of the page that's still showing
             window.history.pushState({ url: previousUrlForHistory, title: document.title, key: previousKey }, '', previousUrlForHistory);
         });
+    }
+
+    /**
+     * Loads the history entry the browser is on.
+     * @param {URL} url URL of the entry.
+     * @param {string|undefined} key Key of the entry, if it has one.
+     */
+    async #loadEntry(url, key) {
+        this.#unloadedUrl = url.href;
+        const entry = { urlForHistory: this.#getUrlForHistory(url), key: key ?? PJax.#newKey() };
+        await this.#send(url, HttpMethods.GET, { entry });
     }
 
     /**
@@ -258,7 +274,15 @@ class PJax extends BaseComponent {
         // stop loading another entry, as the browser does
         this.#request?.abort();
         this.#currentUrlForHistory = this.#getUrlForHistory(url);
-        this.#currentKey = key ?? this.#currentKey;
+
+        if (key) {
+            this.#saveScrollPosition();
+            this.#currentKey = key;
+        } else {
+            // the browser added the entry for a hash link, so it needs a key to remember its own position by
+            this.#currentKey = PJax.#newKey();
+            window.history.replaceState({ url: this.#currentUrlForHistory, title: document.title, key: this.#currentKey }, '');
+        }
 
         const position = key ? this.#scrollPositions.get(key) : undefined;
         if (position) {
@@ -338,12 +362,13 @@ class PJax extends BaseComponent {
             return;
         }
 
+        // back or forward changed the address, but the content it's for didn't load
+        const unloaded = window.location.href === this.#unloadedUrl;
+
         // Ignore anchors on the same page
-        if (url.pathname === window.location.pathname && url.search === window.location.search && url.href.includes('#')) {
+        if (!unloaded && url.pathname === window.location.pathname && url.search === window.location.search && url.href.includes('#')) {
             // PJax restores the position on the way back, since it turns off the browser's own restoration
-            if (!window.location.hash) {
-                this.#saveScrollPosition();
-            }
+            this.#saveScrollPosition();
             return;
         }
 
@@ -357,6 +382,9 @@ class PJax extends BaseComponent {
 
         // Take no action if we are already on requested page
         if (window.location.href === target.href) {
+            if (unloaded) {
+                await this.#navigate(url, () => this.#loadEntry(url, window.history.state?.key));
+            }
             return;
         }
 
@@ -437,7 +465,8 @@ class PJax extends BaseComponent {
      * @param {HTMLFormElement} [options.form] Form being sent, if any.
      */
     async #send(url, method, { entry, body, timeout = this.#timeout, form } = {}) {
-        this.#request?.abort();
+        // the form is the reason, so the stopped request can tell whether the same form replaced it
+        this.#request?.abort(form);
         const request = new AbortController();
         this.#request = request;
         this.#showLoadingIndicator();
@@ -469,6 +498,8 @@ class PJax extends BaseComponent {
         } catch (error) {
             if (!request.signal.aborted) {
                 this.#handleError(error, url, form);
+            } else if (request.signal.reason !== form) {
+                form?.dispatchEvent(new PJaxErrorEvent(url, { aborted: true }));
             }
         } finally {
             // a newer request is still loading
@@ -530,6 +561,7 @@ class PJax extends BaseComponent {
 
         const body = await response.text();
 
+        this.#unloadedUrl = undefined;
         if (entry) {
             this.#currentUrlForHistory = entry.urlForHistory;
             this.#currentKey = entry.key;

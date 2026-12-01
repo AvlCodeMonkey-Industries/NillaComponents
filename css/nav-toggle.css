@@ -37,6 +37,7 @@ nilla-nav-toggle {
         }
 
         & nav[popover] {
+            position: fixed;
             inset-block: 0;
             inset-inline: calc(var(--nilla-nav-width, 16rem) * -1) auto;
             width: var(--nilla-nav-width, 16rem);
@@ -78,6 +79,7 @@ nilla-nav-toggle {
     :where(nilla-nav-toggle nav[popover]) {
         display: block;
         position: static;
+        inset: auto;
         width: auto;
         height: auto;
         margin: 0;

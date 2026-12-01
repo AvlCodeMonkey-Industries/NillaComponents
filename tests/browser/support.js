@@ -22,13 +22,6 @@ export const Screens = Object.freeze({
 });
 
 /**
- * Waits.
- * @param {number} ms Milliseconds.
- * @returns {Promise<void>} Resolves afterward.
- */
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-/**
  * Finds a port that's free.
  * @returns {Promise<number>} Port.
  */
@@ -48,12 +41,22 @@ async function freePort() {
 export async function start() {
     const port = await freePort();
     const server = spawn(process.execPath, [join(root, 'scripts', 'serve-docs.mjs')], { env: { ...process.env, PORT: `${port}` } });
-    await once(server.stdout, 'data');
-    const browser = await puppeteer.launch({
-        ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
-        // CI containers don't allow the sandbox, and only this repository's own pages are opened
-        args: process.env.CI ? ['--no-sandbox'] : [],
-    });
+    let browser;
+    try {
+        const exit = once(server, 'exit').then(() => {
+            throw new Error('The docs server stopped.');
+        });
+        await Promise.race([once(server.stdout, 'data'), exit]);
+        browser = await puppeteer.launch({
+            ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+            // CI containers don't allow the sandbox, and only this repository's own pages are opened
+            args: process.env.CI ? ['--no-sandbox'] : [],
+        });
+    } catch (error) {
+        // a server left running would keep the tests from ending
+        server.kill();
+        throw error;
+    }
 
     return {
         async open(screen, { theme = 'light' } = {}) {
@@ -113,6 +116,29 @@ export class DocsPage {
     }
 
     /**
+     * Waits until nothing is animating or moving, including PJax's view transition, when the browser ignores clicks.
+     * @param {string} [selector] Element that has to stay in place.
+     */
+    async settle(selector) {
+        await this.run(async (s) => {
+            const frame = () => new Promise(requestAnimationFrame);
+            const place = () => {
+                const rect = s ? document.querySelector(s).getBoundingClientRect() : {};
+                return `${rect.x} ${rect.y} ${scrollY}`;
+            };
+            let previous;
+            let still = 0;
+            while (still < 3) {
+                const ending = document.getAnimations().filter(x => Number.isFinite(x.effect.getComputedTiming().endTime));
+                await Promise.allSettled(ending.map(x => x.finished));
+                await frame();
+                still = place() === previous ? still + 1 : 0;
+                previous = place();
+            }
+        }, selector);
+    }
+
+    /**
      * Clicks or taps the middle of an element, failing if something covers it.
      * @param {string} selector Element.
      * @param {boolean} [scroll] Whether to scroll to it first.
@@ -120,9 +146,8 @@ export class DocsPage {
     async press(selector, scroll = true) {
         if (scroll) {
             await this.run(x => document.querySelector(x).scrollIntoView({ block: 'center' }), selector);
-            // content above can still be moving
-            await wait(300);
         }
+        await this.settle(selector);
         const { x, y, covered } = await this.run((s) => {
             const element = document.querySelector(s);
             const rect = element.getBoundingClientRect();
@@ -143,7 +168,7 @@ export class DocsPage {
      */
     async pressAt(x, y) {
         await (this.touch ? this.page.touchscreen.tap(x, y) : this.page.mouse.click(x, y));
-        await wait(300);
+        await this.settle();
     }
 
     /**
@@ -152,7 +177,6 @@ export class DocsPage {
      * @param {string} text Text to type.
      */
     async replaceText(selector, text) {
-        // waits out PJax's view transition, when the browser ignores clicks
         await this.press(selector);
         await this.run(x => document.querySelector(x).select(), selector);
         await this.page.keyboard.type(text);
@@ -166,7 +190,7 @@ export class DocsPage {
         for (const key of keys) {
             await this.page.keyboard.press(key);
         }
-        await wait(100);
+        await this.settle();
     }
 
     /**

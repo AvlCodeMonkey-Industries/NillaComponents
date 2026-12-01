@@ -168,6 +168,10 @@ describe('formatDate languages', () => {
         assert.strictEqual(formatDate(date, 'h A', 'en-GB'), '3 PM');
     });
 
+    it('should use the calendar of the numbers when the language usually uses another', () => {
+        assert.strictEqual(formatDate(date, 'MMM MMMM', 'fa'), 'مارس مارس');
+    });
+
     it('should add endings to days of the month in English only', () => {
         const days = [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(x => formatDate(new Date(2026, 0, x), 'Do', 'en-US'));
         assert.deepStrictEqual(days, ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th']);

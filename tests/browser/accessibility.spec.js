@@ -67,7 +67,7 @@ describe('accessibility', () => {
         site = await start();
     });
 
-    after(() => site.close());
+    after(() => site?.close());
 
     /**
      * Scans part of the page.

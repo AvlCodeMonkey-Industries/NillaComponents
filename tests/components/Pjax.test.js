@@ -171,9 +171,9 @@ describe('nilla-pjax', () => {
         const pjax = getPjax();
         let popStateRemoved = false;
         const originalRemoveEventListener = window.removeEventListener;
-        // eslint-disable-next-line no-unused-vars
         window.removeEventListener = (type, fn) => {
             if (type === 'popstate') popStateRemoved = true;
+            originalRemoveEventListener.call(window, type, fn);
         };
         // Remove PJax from DOM
         pjax.remove();
@@ -1695,6 +1695,7 @@ describe('nilla-pjax history', () => {
 
     it('should show the page of the address when going back to a hash entry', async () => {
         await follow('hash');
+        window.scrollY = 900;
         await follow('b');
         assert.equal(getTarget().textContent, 'From /b');
 
@@ -1702,7 +1703,67 @@ describe('nilla-pjax history', () => {
 
         assert.equal(window.location.pathname + window.location.hash, '/a#part');
         assert.equal(getTarget().textContent, 'From /a');
-        assert.equal(scrolls.at(-1), 'part');
+        assert.equal(scrolls.at(-1), 900);
+    });
+
+    it('should keep the page\'s scroll position apart from its hash entries\'', async () => {
+        window.scrollY = 320;
+        await follow('hash');
+        window.scrollY = 900;
+        await follow('b');
+
+        await back();
+        window.scrollY = 900;
+        await back();
+
+        assert.equal(window.location.href.endsWith('/a'), true);
+        assert.equal(scrolls.at(-1), 320);
+    });
+
+    it('should scroll to the hash when nothing remembers the position of its entry', async () => {
+        await follow('b');
+        scrolls = [];
+        window.history.replaceState(null, '', '/a#part');
+        window.dispatchEvent(new window.PopStateEvent('popstate', { state: null }));
+        await tick();
+        await tick();
+
+        assert.equal(getTarget().textContent, 'From /a');
+        assert.deepEqual(scrolls, ['part']);
+    });
+
+    it('should try again, without a new history entry, when a link goes to the page that back failed to load', async () => {
+        await follow('b');
+        const { fetch } = global;
+        global.fetch = async () => new Response('No', { status: 500 });
+        await back();
+        assert.equal(window.location.pathname, '/a');
+        assert.equal(getTarget().textContent, 'From /b');
+        global.fetch = fetch;
+        const { length } = window.history;
+
+        document.getElementById('b').href = '/a';
+        await follow('b');
+        assert.equal(getTarget().textContent, 'From /a');
+        assert.equal(window.history.length, length);
+
+        requests = [];
+        await follow('b');
+        assert.deepEqual(requests, [], 'the page is showing now');
+    });
+
+    it('should load a link with a hash when back failed to load its page', async () => {
+        await follow('b');
+        const { fetch } = global;
+        global.fetch = async () => new Response('No', { status: 500 });
+        await back();
+        global.fetch = fetch;
+
+        document.getElementById('b').href = '/a#part';
+        await follow('b');
+
+        assert.equal(getTarget().textContent, 'From /a');
+        assert.equal(window.location.hash, '#part');
     });
 
     it('should show the page of the address when going back to an empty hash entry', async () => {
@@ -1867,6 +1928,52 @@ describe('nilla-pjax errors', () => {
         await tick();
 
         assert.deepEqual(events, []);
+    });
+
+    it('should tell a form that a link stopped it, but not when it is sent again', async () => {
+        global.fetch = (_url, { signal }) => new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason));
+        });
+        const aborted = [];
+        const form = document.getElementById('test-form');
+        form.addEventListener(PJaxErrorEvent.Name, event => aborted.push(event.aborted));
+        let shown = 0;
+        getInfoDialog().show = () => {
+            shown += 1;
+        };
+
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await tick();
+        assert.deepEqual(aborted, []);
+
+        document.getElementById('test-link').click();
+        await tick();
+        assert.deepEqual(aborted, [true]);
+        assert.equal(shown, 0);
+    });
+
+    it('should warn about unsaved changes again when a failing link stops saving', async () => {
+        await import('../../src/components/UnsavedChanges.js');
+        document.body.innerHTML = `<nilla-pjax><a href="/bad">Bad</a><nilla-unsaved-changes>
+            <form action="/save" method="post"><input name="title" value="old"></form>
+        </nilla-unsaved-changes><div data-pjax-target></div></nilla-pjax>`;
+        await tick();
+        global.fetch = (url, { signal }) => new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason));
+            if (new URL(url).pathname === '/bad') {
+                resolve(new Response('No', { status: 500 }));
+            }
+        });
+        document.querySelector('input').value = 'new';
+        document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        document.querySelector('a').click();
+        await tick();
+        await tick();
+
+        const event = new window.Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        assert.equal(event.defaultPrevented, true);
     });
 
     it('should warn about unsaved changes again when saving fails', async () => {
