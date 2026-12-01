@@ -21,10 +21,10 @@ const State = Object.freeze({
 const KeyPrefix = 'navToggle_minimized_';
 
 /**
- * Widths at or below this are narrow screens, where the nav is a drawer. Matches the breakpoint in nav-toggle.css.
- * @type {number}
+ * Matches narrow screens, where the nav is a drawer. Same as in nav-toggle.css.
+ * @type {string}
  */
-const MobileBreakpointWidth = 1024;
+const NarrowQuery = '(width <= 1024px)';
 
 /**
  * Collapses a side nav to icons on wide screens, and slides it in and out as a drawer on narrow screens.
@@ -33,58 +33,75 @@ const MobileBreakpointWidth = 1024;
  */
 class NavToggle extends BaseComponent {
     /**
-     * Updates the buttons when the window is resized, since narrow and wide screens show the nav differently.
+     * Whether the screen is narrow.
+     * @type {MediaQueryList}
      */
-    #resizeListener = () => {
+    #narrow = window.matchMedia(NarrowQuery);
+
+    /**
+     * Updates the buttons when the screen becomes narrow or wide, since they show the nav differently.
+     */
+    #narrowListener = () => {
         this.#updateExpanded();
     };
 
     /**
-     * Set up the toggle buttons and restore the collapsed state.
+     * Restore the collapsed state.
      */
     constructor() {
         super('nav-toggle');
 
-        for (const toggle of this.#toggles()) {
-            toggle.addEventListener('click', this);
-            const nav = this.#navFor(toggle);
-            if (nav) {
-                const minimized = readStorage('localStorage', KeyPrefix + nav.id) === 'true';
-                nav.toggleAttribute(State.Minimized, minimized && !this.#isNarrow());
-                nav.addEventListener('click', event => this.#onNavClick(event, nav));
-            }
+        for (const nav of this.#navs()) {
+            const minimized = readStorage('localStorage', KeyPrefix + nav.id) === 'true';
+            nav.toggleAttribute(State.Minimized, minimized && !this.#narrow.matches);
         }
-        this.#updateExpanded();
     }
 
     /**
-     * Watch the window's size while the element is in the page.
+     * Listen while the element is in the page. The nav may be outside the element, so clicks are watched on the document.
      */
     connectedCallback() {
-        window.addEventListener('resize', this.#resizeListener);
+        document.addEventListener('click', this);
+        this.#narrow.addEventListener('change', this.#narrowListener);
         this.#updateExpanded();
     }
 
     /**
-     * Stop watching the window's size.
+     * Stop listening.
      */
     disconnectedCallback() {
-        window.removeEventListener('resize', this.#resizeListener);
+        document.removeEventListener('click', this);
+        this.#narrow.removeEventListener('change', this.#narrowListener);
         super.disconnectedCallback();
     }
 
     /**
-     * Toggles the nav named by the clicked button.
+     * Toggles the nav when its button is clicked, and closes the drawer when a link in it is followed.
      * @param {Event} event Click event.
      */
     handleEvent(event) {
-        const toggle = event.target instanceof Element ? event.target.closest('[data-nav-toggle-target]') : null;
-        const nav = toggle ? this.#navFor(/** @type {HTMLElement} */ (toggle)) : null;
+        const target = /** @type {Element} */ (event.target);
+        const toggle = this.#toggles().find(x => x.contains(target));
+        if (toggle) {
+            this.#toggle(this.#navFor(toggle));
+        } else if (this.#narrow.matches && target.closest?.('a:not([href="#"])')) {
+            this.#navs().find(x => x.contains(target))?.removeAttribute(State.Open);
+        } else {
+            return;
+        }
+        this.#updateExpanded();
+    }
+
+    /**
+     * Opens or closes the drawer on a narrow screen, and collapses or expands the nav on a wide one.
+     * @param {HTMLElement|null} nav Nav to toggle.
+     */
+    #toggle(nav) {
         if (!nav) {
             return;
         }
 
-        if (this.#isNarrow()) {
+        if (this.#narrow.matches) {
             // collapsing doesn't apply to the drawer, so forget it
             writeStorage('localStorage', KeyPrefix + nav.id, null);
             nav.removeAttribute(State.Minimized);
@@ -95,20 +112,6 @@ class NavToggle extends BaseComponent {
             nav.removeAttribute(State.Open);
             nav.toggleAttribute(State.Minimized, minimized);
         }
-        this.#updateExpanded();
-    }
-
-    /**
-     * Closes the drawer when a link in it is followed on a narrow screen.
-     * @param {Event} event Click event inside the nav.
-     * @param {HTMLElement} nav Nav that was clicked.
-     */
-    #onNavClick(event, nav) {
-        if (!this.#isNarrow() || !(event.target instanceof Element) || !event.target.closest('a:not([href="#"])')) {
-            return;
-        }
-        nav.removeAttribute(State.Open);
-        this.#updateExpanded();
     }
 
     /**
@@ -118,7 +121,7 @@ class NavToggle extends BaseComponent {
         for (const toggle of this.#toggles()) {
             const nav = this.#navFor(toggle);
             if (nav) {
-                const expanded = this.#isNarrow() ? nav.hasAttribute(State.Open) : !nav.hasAttribute(State.Minimized);
+                const expanded = this.#narrow.matches ? nav.hasAttribute(State.Open) : !nav.hasAttribute(State.Minimized);
                 toggle.setAttribute('aria-expanded', `${expanded}`);
             }
         }
@@ -143,11 +146,11 @@ class NavToggle extends BaseComponent {
     }
 
     /**
-     * Checks whether the screen is narrow, where the nav is a drawer.
-     * @returns {boolean} True on narrow screens.
+     * Gets the navs the buttons control.
+     * @returns {HTMLElement[]} Navs.
      */
-    #isNarrow() {
-        return window.innerWidth <= MobileBreakpointWidth;
+    #navs() {
+        return this.#toggles().map(x => this.#navFor(x)).filter(x => x !== null);
     }
 }
 

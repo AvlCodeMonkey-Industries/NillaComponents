@@ -11,6 +11,21 @@ import tick from '../testUtils/tick.js';
 // Setup jsdom first
 await setupDom();
 
+// jsdom doesn't have matchMedia, so make one that follows the window's width
+window.matchMedia = (query) => {
+    const max = Number(/^\(width <= (\d+)px\)$/.exec(query)[1]);
+    const list = new window.EventTarget();
+    let previous = window.innerWidth <= max;
+    Object.defineProperty(list, 'matches', { get: () => window.innerWidth <= max });
+    window.addEventListener('resize', () => {
+        if (list.matches !== previous) {
+            previous = list.matches;
+            list.dispatchEvent(new window.Event('change'));
+        }
+    });
+    return list;
+};
+
 // Import the custom element after jsdom is set up
 await import('../../src/components/NavToggle.js');
 
@@ -338,5 +353,101 @@ describe('NavToggle when the screen size changes', () => {
         assert.equal(button.getAttribute('aria-expanded'), 'false', 'it catches up when added back');
         resize(1200);
         assert.equal(button.getAttribute('aria-expanded'), 'true');
+    });
+});
+
+describe('NavToggle listeners', () => {
+    const html = `<nilla-nav-toggle>
+        <button id="outer" data-nav-toggle-target="outside"><span>Toggle</span></button>
+        <nilla-nav-toggle><button id="inner" data-nav-toggle-target="inside">Toggle</button><nav id="inside"></nav></nilla-nav-toggle>
+    </nilla-nav-toggle>
+    <nav id="outside"><a href="#page"><b>Page</b></a></nav>`;
+    const open = () => ['outside', 'inside'].map(x => document.getElementById(x).hasAttribute('data-open'));
+
+    beforeEach(async () => {
+        localStorage.clear();
+        window.innerWidth = 500;
+        document.body.innerHTML = html;
+        await isRendered(getNavToggle);
+    });
+
+    it('should toggle and close the nav when it is outside the component', () => {
+        document.querySelector('#outer span').click();
+        assert.deepStrictEqual(open(), [true, false]);
+
+        document.querySelector('#outside b').click();
+        assert.deepStrictEqual(open(), [false, false]);
+        assert.equal(document.getElementById('outer').getAttribute('aria-expanded'), 'false');
+    });
+
+    it('should toggle once when a nested component\'s button is clicked', () => {
+        document.getElementById('inner').click();
+
+        assert.deepStrictEqual(open(), [false, true]);
+    });
+
+    it('should leave the nav alone when the component was removed', () => {
+        document.getElementById('outer').click();
+        getNavToggle().remove();
+
+        document.querySelector('#outside b').click();
+
+        assert.ok(document.getElementById('outside').hasAttribute('data-open'));
+    });
+
+    it('should leave the button alone when the component was removed and the screen changes', () => {
+        const button = document.getElementById('outer');
+        assert.equal(button.getAttribute('aria-expanded'), 'false');
+        getNavToggle().remove();
+
+        window.innerWidth = 1200;
+        window.dispatchEvent(new window.Event('resize'));
+
+        assert.equal(button.getAttribute('aria-expanded'), 'false');
+    });
+
+    it('should close only the nav with the link when there are several', () => {
+        getNavToggle().insertAdjacentHTML('beforeend', '<button data-nav-toggle-target="second">Second</button>');
+        document.body.insertAdjacentHTML('beforeend', '<nav id="second" data-open><a href="#x">X</a></nav>');
+        document.getElementById('outer').click();
+
+        document.querySelector('#second a').click();
+
+        assert.deepStrictEqual(open(), [true, false]);
+        assert.ok(!document.getElementById('second').hasAttribute('data-open'));
+    });
+
+    it('should not collapse the drawer when the nav was collapsed on a wide screen', async () => {
+        localStorage.setItem('navToggle_minimized_outside', 'true');
+        // the nav has to be in the page first
+        document.body.innerHTML = '<nav id="outside"></nav><nilla-nav-toggle><button data-nav-toggle-target="outside">Toggle</button></nilla-nav-toggle>';
+        await isRendered(getNavToggle);
+
+        assert.ok(!document.getElementById('outside').hasAttribute('data-minimized'));
+    });
+
+    it('should ignore a click on the document itself', () => {
+        document.getElementById('outer').click();
+
+        const errors = [];
+        const onError = (event) => {
+            event.preventDefault();
+            errors.push(event.message);
+        };
+        window.addEventListener('error', onError);
+
+        document.dispatchEvent(new window.Event('click'));
+        window.removeEventListener('error', onError);
+
+        assert.deepStrictEqual(errors, []);
+        assert.deepStrictEqual(open(), [true, false]);
+    });
+
+    it('should toggle the nav when its button is added later', () => {
+        getNavToggle().insertAdjacentHTML('beforeend', '<button id="late" data-nav-toggle-target="outside">Late</button>');
+
+        document.getElementById('late').click();
+
+        assert.deepStrictEqual(open(), [true, false]);
     });
 });

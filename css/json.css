@@ -1,4 +1,4 @@
-/* nilla-json: syntax-highlighted JSON. Line styles adapted from pretty-print-json ~ MIT License. */
+/* nilla-json: syntax-highlighted JSON. Styles adapted from pretty-print-json ~ MIT License. */
 nilla-json {
     display: block;
     overflow-x: auto;
@@ -16,33 +16,6 @@ nilla-json {
         font-family: inherit;
         line-height: 1.5;
         white-space: pre;
-    }
-
-    /* when prettyPrintJson is called with lineNumbers: true */
-    & ol.json-lines {
-        margin: 0;
-        padding-inline-start: 3em;
-        white-space: normal;
-
-        > li {
-            padding: 0;
-            line-height: 1.5;
-            text-indent: .7em;
-            white-space: pre;
-            list-style: decimal;
-
-            &::marker {
-                color: var(--nilla-muted);
-            }
-
-            &:nth-child(odd) {
-                background: var(--nilla-surface);
-            }
-
-            &:hover {
-                background: var(--nilla-highlight);
-            }
-        }
     }
 
     & .json-key {

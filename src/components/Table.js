@@ -47,10 +47,10 @@ class Table extends BaseComponent {
     #srcForm = '';
 
     /**
-     * Max number of results to display.
-     * @type {number|undefined}
+     * Max number of results to display, or 0 for all of them.
+     * @type {number}
      */
-    #maxResults = undefined;
+    #maxResults = 0;
 
     /**
      * Values the filter form's hidden fields were rendered with, by name, as JSON. Unchanged ones aren't saved, so a
@@ -154,10 +154,7 @@ class Table extends BaseComponent {
         this.#srcUrl = this.dataset.srcUrl;
         this.#srcForm = this.dataset.srcForm;
 
-        this.#maxResults = Number(this.dataset.maxResults);
-        if (Number.isNaN(this.#maxResults)) {
-            this.#maxResults = undefined;
-        }
+        this.#maxResults = numberSetting(this.dataset.maxResults, 0, { integer: true });
 
         // check sessionStorage for saved settings
         const pageSize = numberSetting(this.dataset.pageSize, 10, { integer: true });
