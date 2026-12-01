@@ -70,6 +70,13 @@ for (const [name, screen] of [['small phone', Screens.Small], ['phone', Screens.
             assert.deepEqual(icons.filter(([, found]) => !found), []);
         });
 
+        it('should use Spanish where the page does', async () => {
+            await docs.press('#languages nilla-confirm button');
+            assert.deepEqual(await docs.run(() => [...document.querySelectorAll('dialog[open] button')].map(x => x.textContent)), ['Cancelar', 'Aceptar']);
+            await docs.keys('Escape');
+            assert.equal(await docs.run(() => document.querySelector('#languages nilla-date').textContent), 'miércoles 4 de marzo');
+        });
+
         it('should name the dialog and return focus when it closes', async () => {
             await docs.press('#confirm-dialog nilla-confirm button');
             assert.equal(await docs.run(() => {

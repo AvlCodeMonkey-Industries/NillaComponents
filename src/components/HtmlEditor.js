@@ -1,12 +1,13 @@
 import '../vendor/wyzi.js';
 import DOMPurify from 'dompurify';
-import DialogText from '../constants/DialogText.js';
 import renderTemplate from '../utils/renderTemplate.js';
 import BaseComponent from './BaseComponent.js';
 import './ConfirmDialog.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 import notifyChange from '../utils/notifyChange.js';
 import numberSetting from '../utils/numberSetting.js';
+import pageLanguage from '../utils/pageLanguage.js';
 
 /**
  * Enum for identifiers to query DOM elements.
@@ -180,11 +181,12 @@ class HtmlEditor extends BaseComponent {
         this.#form = this.closest('form');
         this.#form?.addEventListener('submit', this.#submitListener);
 
+        const labels = JSON.parse(this.dataset.labels || '{}');
         window.Wysi({
             el: this.#textarea,
             tools: Tools,
             customTags: CustomTags,
-            translations: JSON.parse(this.dataset.labels || '{}'),
+            translate: key => labels[key] ?? getText(key, this),
             height: numberSetting(this.dataset.height, 400),
             autoGrow: true,
             autoHide: false,
@@ -245,9 +247,10 @@ class HtmlEditor extends BaseComponent {
         if (!counter) {
             return;
         }
-        this.getElement(Elements.Count).textContent = count.toLocaleString();
-        this.getElement(Elements.Max).textContent = max.toLocaleString();
-        this.getElement(Elements.Over).textContent = over ? renderTemplate(counter.dataset.overText, { count: over.toLocaleString() }) : '';
+        const lang = pageLanguage(this);
+        this.getElement(Elements.Count).textContent = count.toLocaleString(lang);
+        this.getElement(Elements.Max).textContent = max.toLocaleString(lang);
+        this.getElement(Elements.Over).textContent = over ? renderTemplate(counter.dataset.overText, { count: over.toLocaleString(lang) }) : '';
         counter.toggleAttribute('data-over', over > 0);
         counter.toggleAttribute('data-warning', !over && count >= max * WarningThreshold);
     }
@@ -280,9 +283,9 @@ class HtmlEditor extends BaseComponent {
         if (button) {
             const { deleteTableContent, deleteTableOk, deleteTableCancel } = this.dataset;
             Object.assign(button.dataset, {
-                dialogContent: deleteTableContent || DialogText.DeleteTable.content,
-                dialogOk: deleteTableOk || DialogText.DeleteTable.ok,
-                dialogCancel: deleteTableCancel || DialogText.DeleteTable.cancel,
+                dialogContent: deleteTableContent || getText('editor.deleteTableConfirm', this),
+                dialogOk: deleteTableOk || getText('delete', this),
+                dialogCancel: deleteTableCancel || getText('cancel', this),
             });
         }
     }

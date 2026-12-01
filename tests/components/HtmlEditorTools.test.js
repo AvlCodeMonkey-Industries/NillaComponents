@@ -150,12 +150,40 @@ describe('HtmlEditor markdown content', () => {
 
 describe('HtmlEditor labels and cleanup', () => {
     it('translates the toolbar and table menu', async () => {
-        const labels = JSON.stringify({ bold: { Bold: 'Negrita' }, table: { 'Insert table': 'Insertar tabla' } });
+        const labels = JSON.stringify({ 'editor.bold': 'Strong', 'editor.insertTable': 'Add table' });
         document.body.innerHTML = `<nilla-html-editor data-labels='${labels}'><textarea data-html-input></textarea></nilla-html-editor>`;
         await isRendered(() => document.querySelector('.wysi-editor'));
 
+        assert.equal(getToolbarButton('bold').title, 'Strong');
+        assert.equal(getTableButton('insert').textContent, 'Add table');
+        assert.equal(getToolbarButton('italic').title, 'Italic', 'the rest stays as it is');
+    });
+
+    it('should use the language of the page when it has one', async () => {
+        await import('../../src/locales/es.js');
+        document.body.innerHTML = `<div lang="es-MX"><nilla-html-editor data-labels='{ "editor.italic": "Itálica" }'>
+            <textarea data-html-input></textarea></nilla-html-editor></div>`;
+        await isRendered(() => document.querySelector('.wysi-editor'));
+
         assert.equal(getToolbarButton('bold').title, 'Negrita');
+        assert.equal(getToolbarButton('italic').title, 'Itálica', 'the editor\'s own label comes first');
         assert.equal(getTableButton('insert').textContent, 'Insertar tabla');
+        assert.equal(document.querySelector('.wysi-format [data-option="h2"]').textContent, 'Título 2');
+        assert.deepEqual({ ...getTableButton('deleteTable').dataset }.dialogContent, '¿Eliminar esta tabla?');
+    });
+
+    it('should show no keys when the language is English or unknown', async () => {
+        for (const lang of ['en', 'xx']) {
+            document.body.innerHTML = `<div lang="${lang}"><nilla-html-editor><textarea data-html-input></textarea></nilla-html-editor></div>`;
+            await isRendered(() => document.querySelector('.wysi-editor'));
+
+            const toolbar = document.querySelector('.wysi-toolbar');
+            const titles = [...toolbar.querySelectorAll('[title]')].map(x => x.title);
+            const names = [...toolbar.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label'));
+            const texts = [toolbar.textContent, ...titles, ...names];
+            assert.ok(texts.length > 15);
+            assert.deepEqual(texts.filter(x => /editor\.|undefined/.test(x)), []);
+        }
     });
 
     it('removes the editor when the component is removed', async () => {

@@ -255,8 +255,26 @@ describe('UnsavedChanges without dialog text', () => {
         navigate();
 
         const dialog = document.querySelector('dialog');
-        assert.equal(dialog.querySelector('p').textContent, 'You have unsaved changes. Leave anyway?');
+        assert.equal(dialog.querySelector('p').textContent, 'Leave without saving?');
         assert.deepEqual([...dialog.querySelectorAll('button')].map(x => x.textContent), ['Stay', 'Leave']);
+        document.body.innerHTML = '';
+        HTMLDialogElement.prototype.showModal = originalShowModal;
+    });
+});
+
+describe('UnsavedChanges language', () => {
+    it('should ask in the language of the page', async () => {
+        await import('../../src/locales/es.js');
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        document.body.innerHTML = '<div lang="es"><nilla-unsaved-changes data-unsaved="true"><form><input name="a"></form></nilla-unsaved-changes></div>';
+        await tick();
+
+        navigate();
+
+        const dialog = document.querySelector('dialog');
+        assert.equal(dialog.querySelector('p').textContent, '¿Salir sin guardar?');
+        assert.deepEqual([...dialog.querySelectorAll('button')].map(x => x.textContent), ['Quedarse', 'Salir']);
         document.body.innerHTML = '';
         HTMLDialogElement.prototype.showModal = originalShowModal;
     });

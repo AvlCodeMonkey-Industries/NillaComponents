@@ -221,3 +221,34 @@ describe('date formatter edge cases', () => {
         });
     }
 });
+
+describe('date formatter with a date alone', () => {
+    const show = (html, lang = '') => {
+        document.body.innerHTML = `<div ${lang && `lang="${lang}"`}>${html}</div>`;
+        return getDateFormatter().textContent;
+    };
+
+    it('should show that day wherever the reader is', () => {
+        assert.strictEqual(show('<nilla-date data-date-format="YYYY-MM-DD HH:mm">2026-01-01</nilla-date>'), '2026-01-01 00:00');
+        assert.strictEqual(show('<nilla-date data-date-format="YYYY-MM-DD" data-date-value=" 2026-01-01 "></nilla-date>'), '2026-01-01');
+    });
+
+    it('should show no time when there is no format', () => {
+        assert.strictEqual(show('<nilla-date>2026-01-02</nilla-date>', 'en-GB'), '02/01/2026');
+    });
+
+    it('should show the text when there is no such day', () => {
+        assert.strictEqual(show('<nilla-date data-date-format="YYYY">2026-13-45</nilla-date>'), '2026-13-45');
+    });
+});
+
+describe('date formatter language', () => {
+    it('should follow the nearest language, with a format and without', () => {
+        document.body.innerHTML = `<div lang="es"><nilla-date data-date-format="dddd D [de] MMMM">2026-03-04</nilla-date></div>
+            <div lang="de"><nilla-date>2026-03-04T12:00:00Z</nilla-date></div>`;
+
+        const [spanish, german] = document.querySelectorAll('nilla-date');
+        assert.strictEqual(spanish.textContent, 'miércoles 4 de marzo');
+        assert.strictEqual(german.textContent, new Date('2026-03-04T12:00:00Z').toLocaleString('de'));
+    });
+});

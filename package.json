@@ -34,6 +34,7 @@
         "./src/index.js",
         "./src/components/*.js",
         "./src/vendor/wyzi.js",
+        "./src/locales/*.js",
         "./css/*.css"
     ],
     "main": "./src/index.js",
@@ -65,6 +66,8 @@
         "./constants/*": "./src/constants/*.js",
         "./events/*": "./src/events/*.js",
         "./errors/*": "./src/errors/*.js",
+        "./locales/*.json": "./src/locales/*.json",
+        "./locales/*": "./src/locales/*.js",
         "./css": "./css/nilla.css",
         "./css/*": "./css/*",
         "./package.json": "./package.json"

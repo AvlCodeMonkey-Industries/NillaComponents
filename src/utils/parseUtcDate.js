@@ -9,7 +9,7 @@ const TimeZonePattern = /(?:z|gmt|utc|[+-]\d{2}:?\d{2}|\))$/i;
  * Matches a date without a time, which is already read as UTC.
  * @type {RegExp}
  */
-const DateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
+export const DateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Parses a date from the server. One without a time zone is UTC, where `new Date` would read it as local time.

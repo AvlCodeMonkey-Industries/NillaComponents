@@ -202,6 +202,13 @@ describe('HtmlEditor counter', () => {
         assert.ok(!getCounter().hasAttribute('data-warning'));
     });
 
+    it('should write numbers in the language of the page', async () => {
+        document.body.innerHTML = `<div lang="de">${htmlWithCounter().replace('maxlength="20"', 'maxlength="20000"')}</div>`;
+        await isRendered(getEditor);
+
+        assert.strictEqual(getComponent().querySelector('[data-html-max]').textContent, '20.000');
+    });
+
     it('warns when close to the maximum', async () => {
         document.body.innerHTML = htmlWithCounter('<p>Hello you!!</p>');
         await isRendered(getComponent);

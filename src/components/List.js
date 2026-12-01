@@ -1,8 +1,11 @@
 import ListReorderEvent from '../events/ListReorderEvent.js';
 import BaseComponent from './BaseComponent.js';
+import announce from '../utils/announce.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 import notifyChange from '../utils/notifyChange.js';
 import randomId from '../utils/randomId.js';
+import renderTemplate from '../utils/renderTemplate.js';
 
 /**
  * Enum for identifiers to query DOM elements.
@@ -133,6 +136,8 @@ class List extends BaseComponent {
             // moving an element takes focus off it
             handle.focus();
             this.#reordered();
+            const items = [...item.parentElement.children];
+            announce(renderTemplate(getText('list.moved', this), { position: items.indexOf(item) + 1, count: items.length }));
         }
     }
 

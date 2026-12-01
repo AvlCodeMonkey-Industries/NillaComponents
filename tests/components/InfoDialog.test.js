@@ -242,3 +242,20 @@ describe('info dialog default button', () => {
         assert.equal(getOkayButton()?.textContent, 'OK');
     });
 });
+
+describe('info dialog language', () => {
+    it('should use the language of the page for default button text', async () => {
+        await import('../../src/locales/es.js');
+        const original = HTMLDialogElement.prototype.showModal;
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        document.body.innerHTML = '<div lang="es"><nilla-info><button type="button" data-dialog-content="x">x</button></nilla-info></div>';
+
+        document.querySelector('button').click();
+
+        const dialog = document.querySelector('dialog');
+        assert.equal(dialog.querySelector('[value="ok"]').textContent, 'Aceptar');
+        dialog.remove();
+        HTMLDialogElement.prototype.showModal = original;
+    });
+});

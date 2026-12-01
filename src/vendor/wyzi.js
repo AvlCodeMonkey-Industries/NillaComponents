@@ -1,7 +1,8 @@
 /* eslint-disable */
 // Modified for nilla-components: code, quote and table tools (in ./editor), H5 and H6, keeping more tags and attributes,
 // wrapping rather than re-parsing top level content, indenting only in lists, escaping link and image attributes,
-// keeping popover fields out of the form, naming the editor by aria-label, and drawing the bold, italic, and delete icons.
+// keeping popover fields out of the form, naming the editor by aria-label, drawing the bold, italic, and delete icons, leaving out
+// tools the editor doesn't use, and getting text by key.
 /*!
  * Copyright (c) 2023 Momo Bassit.
  * Licensed under the MIT License (MIT)
@@ -20,10 +21,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         // Default selector
         el: '[data-wysi], .wysi-field',
         // Default tools in the toolbar
-        tools: ['format', '|', 'bold', 'italic', '|', {
-            label: 'Text alignment',
-            items: ['alignLeft', 'alignCenter', 'alignRight', 'alignJustify']
-        }, '|', 'ul', 'ol', '|', 'indent', 'outdent', '|', 'link', 'image'],
+        tools: ['format', '|', 'bold', 'italic', '|', 'ul', 'ol', '|', 'indent', 'outdent', '|', 'link', 'image'],
         // Enable dark mode (toolbar only)
         darkMode: false,
         // Height of the editable region
@@ -64,68 +62,48 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         format: {
             tags: ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
             styles: ['text-align'],
-            label: 'Select block format',
-            paragraph: 'Paragraph',
-            heading: 'Heading'
+            label: 'editor.format',
+            paragraph: 'editor.paragraph',
+            heading: 'editor.heading'
         },
         quote: {
             tags: ['blockquote'],
-            label: 'Quote'
+            label: 'editor.quote'
         },
         bold: {
             tags: ['strong'],
             alias: ['b'],
-            label: 'Bold'
+            label: 'editor.bold'
         },
         italic: {
             tags: ['em'],
             alias: ['i'],
-            label: 'Italic'
+            label: 'editor.italic'
         },
         code: {
             tags: ['code'],
-            label: 'Inline code'
+            label: 'editor.code'
         },
         codeBlock: {
             tags: ['pre'],
-            label: 'Code block (Ctrl+Enter to leave)'
+            label: 'editor.codeBlock'
         },
         table: {
             tags: ['table'],
             extraTags: ['thead', 'tbody', 'tfoot', 'tr'],
-            label: 'Table'
-        },
-        underline: {
-            tags: ['u'],
-            label: 'Underline'
+            label: 'editor.table'
         },
         strike: {
             tags: ['s'],
             alias: ['del', 'strike'],
-            label: 'Strike-through',
+            label: 'editor.strike',
             command: 'strikeThrough'
-        },
-        alignLeft: {
-            label: 'Align left',
-            command: 'justifyLeft'
-        },
-        alignCenter: {
-            label: 'Align center',
-            command: 'justifyCenter'
-        },
-        alignRight: {
-            label: 'Align right',
-            command: 'justifyRight'
-        },
-        alignJustify: {
-            label: 'Justify',
-            command: 'justifyFull'
         },
         ul: {
             tags: ['ul'],
             extraTags: ['li'],
             styles: ['text-align'],
-            label: 'Bulleted list',
+            label: 'editor.ul',
             command: 'insertUnorderedList'
         },
         ol: {
@@ -133,45 +111,45 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
             extraTags: ['li'],
             attributes: ['start'],
             styles: ['text-align'],
-            label: 'Numbered list',
+            label: 'editor.ol',
             command: 'insertOrderedList'
         },
         indent: {
-            label: 'Increase indent'
+            label: 'editor.indent'
         },
         outdent: {
-            label: 'Decrease indent'
+            label: 'editor.outdent'
         },
         link: {
             tags: ['a'],
             attributes: ['href', 'target'],
-            attributeLabels: ['URL', 'Open link in'],
+            attributeLabels: ['editor.url', 'editor.openIn'],
             keepAttributes: ['title', 'rel'],
             hasForm: true,
             formOptions: {
                 target: [{
-                    label: 'Current tab',
+                    label: 'editor.currentTab',
                     value: ''
                 }, {
-                    label: 'New tab',
+                    label: 'editor.newTab',
                     value: '_blank'
                 }]
             },
-            label: 'Link'
+            label: 'editor.link'
         },
         image: {
             tags: ['img'],
             attributes: ['src', 'alt'],
-            attributeLabels: ['URL', 'Alternative text'],
+            attributeLabels: ['editor.url', 'editor.alt'],
             keepAttributes: ['title'],
             extraSettings: ['size', 'position'],
-            extraSettingLabels: ['Image size', 'Image position'],
+            extraSettingLabels: ['editor.size', 'editor.position'],
             styles: ['width', 'display', 'margin', 'float'],
             isEmpty: true,
             hasForm: true,
             formOptions: {
                 size: [{
-                    label: 'None',
+                    label: 'editor.sizeNone',
                     value: '',
                     criterion: null
                 }, {
@@ -194,42 +172,39 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                     }
                 }],
                 position: [{
-                    label: 'None',
+                    label: 'editor.positionNone',
                     value: '',
                     criterion: null
                 }, {
-                    label: 'Left',
+                    label: 'editor.left',
                     value: 'left',
                     criterion: {
                         float: 'left'
                     }
                 }, {
-                    label: 'Center',
+                    label: 'editor.center',
                     value: 'center',
                     criterion: {
                         margin: 'auto'
                     }
                 }, {
-                    label: 'Right',
+                    label: 'editor.right',
                     value: 'right',
                     criterion: {
                         float: 'right'
                     }
                 }]
             },
-            label: 'Image'
+            label: 'editor.image'
         },
         hr: {
             tags: ['hr'],
             isEmpty: true,
-            label: 'Horizontal line',
+            label: 'editor.hr',
             command: 'insertHorizontalRule'
         },
-        removeFormat: {
-            label: 'Remove format'
-        },
         unlink: {
-            label: 'Remove link'
+            label: 'editor.removeLink'
         }
     };
 
@@ -261,8 +236,8 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
     // Used to store the current DOM selection for later use
     let currentSelection;
 
-    // For storing translated strings
-    let availableTranslations;
+    // Gets the text for a key, from the editor being set up
+    let translate = key => key;
 
     // Polyfill for Nodelist.forEach
     if (NodeList !== undefined && NodeList.prototype && !NodeList.prototype.forEach) {
@@ -515,19 +490,6 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
     }
 
     /**
-     * Get a translated string if applicable.
-     * @param {string} category The category of the string.
-     * @param {string} str The string to translate.
-     * @return {string} The translated string, or the original string otherwise.
-     */
-    function getTranslation(category, str) {
-        if (availableTranslations[category] && availableTranslations[category][str]) {
-            return availableTranslations[category][str];
-        }
-        return str;
-    }
-
-    /**
      * Restore a previous selection if any.
      */
     function restoreSelection() {
@@ -553,14 +515,6 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         const selection = document.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
-    }
-
-    /**
-     * Store translated strings.
-     * @param {object} translations The translated strings.
-     */
-    function storeTranslations(translations) {
-        availableTranslations = translations;
     }
 
     /**
@@ -874,7 +828,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         const fields = tool.attributes.map((attribute, i) => {
             return {
                 name: attribute,
-                label: getTranslation(toolName, labels[i])
+                label: translate(labels[i])
             };
         });
 
@@ -927,7 +881,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
 
             // The link popover needs an extra "Remove link" button
             const extraTool = 'unlink';
-            const label = getTranslation(toolName, toolset[extraTool].label);
+            const label = translate(toolset[extraTool].label);
             popover.appendChild(createElement('button', {
                 type: 'button',
                 title: label,
@@ -942,7 +896,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
             const imageSettings = tool.extraSettings.map((setting, i) => {
                 return {
                     name: setting,
-                    label: getTranslation(toolName, tool.extraSettingLabels[i])
+                    label: translate(tool.extraSettingLabels[i])
                 };
             });
             imageSettings.forEach(setting => {
@@ -956,12 +910,12 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
         }
         const cancel = createElement('button', {
             type: 'button',
-            _textContent: getTranslation('popover', 'Cancel')
+            _textContent: translate('cancel')
         });
         const save = createElement('button', {
             type: 'button',
             'data-action': toolName,
-            _textContent: getTranslation('popover', 'Save')
+            _textContent: translate('save')
         });
         popover.appendChild(cancel);
         popover.appendChild(save);
@@ -997,7 +951,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
             }));
             segmented.appendChild(createElement('label', {
                 for: `wysi-seg-${segmentId}`,
-                _textContent: getTranslation(field.toolName, option.label)
+                _textContent: translate(option.label)
             }));
         });
         return segmented;
@@ -1270,18 +1224,12 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
 
                 // Tables render as a menu
                 case 'table':
-                    toolbar.appendChild(renderTableMenu(label => getTranslation('table', label)));
+                    toolbar.appendChild(renderTableMenu(translate));
                     break;
 
                 // All the other tools render as buttons
                 default:
-                    if (typeof toolName === 'object') {
-                        if (toolName.items) {
-                            toolbar.appendChild(renderToolGroup(toolName));
-                        }
-                    } else {
-                        renderTool(toolName, toolbar);
-                    }
+                    renderTool(toolName, toolbar);
             }
         });
         return toolbar;
@@ -1294,7 +1242,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      */
     function renderTool(name, toolbar) {
         const tool = toolset[name];
-        const label = getTranslation(name, tool.label);
+        const label = translate(tool.label);
         const button = createElement('button', {
             type: 'button',
             title: label,
@@ -1316,39 +1264,14 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
     }
 
     /**
-     * Render a tool group.
-     * @param {object} details The group's properties.
-     * @return {object} A DOM element containing the tool group.
-     */
-    function renderToolGroup(details) {
-        const label = details.label || getTranslation('toolbar', 'Select an item');
-        const options = details.items;
-        const items = options.map(option => {
-            const tool = toolset[option];
-            const label = getTranslation(option, tool.label);
-            const icon = option;
-            const action = option;
-            return {
-                label,
-                icon,
-                action
-            };
-        });
-        return renderListBox({
-            label,
-            items
-        });
-    }
-
-    /**
      * Render format tool.
      * @return {object} A DOM element containing the format tool.
      */
     function renderFormatTool() {
         const toolName = 'format';
-        const label = getTranslation(toolName, toolset.format.label);
-        const paragraphLabel = getTranslation(toolName, toolset.format.paragraph);
-        const headingLabel = getTranslation(toolName, toolset.format.heading);
+        const label = translate(toolset.format.label);
+        const paragraphLabel = translate(toolset.format.paragraph);
+        const headingLabel = translate(toolset.format.heading);
         const classes = 'wysi-format';
         const items = toolset.format.tags.map(tag => {
             const name = tag;
@@ -1810,11 +1733,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
      * @param {object} options Configuration options.
      */
     function init(options) {
-        const globalTranslations = window.wysiGlobalTranslations || {};
-        const translations = Object.assign({}, globalTranslations, options.translations || {});
-
-        // Store translated strings
-        storeTranslations(translations);
+        translate = options.translate || translate;
         const tools = options.tools || settings.tools;
         const selector = options.el || settings.el;
         const targetEls = getTargetElements(selector);

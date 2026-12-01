@@ -22,6 +22,7 @@
         import './docs.js';
         import './src/index.js';
         import './src/components/ListSortable.js';
+        import './src/locales/es.js';
     </script>
 </head>
 <body>
@@ -52,6 +53,7 @@
                         <li><a href="#introduction">Introduction</a></li>
                         <li><a href="#installation">Installation</a></li>
                         <li><a href="#theming">Theming</a></li>
+                        <li><a href="#languages">Languages</a></li>
                         <li><a href="#server">Server contract</a></li>
                     </ul>
                 </details>
@@ -146,11 +148,11 @@ import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/ut
 @import url("@avlcodemonkey/nilla-components/css/tokens.css");
 @import url("@avlcodemonkey/nilla-components/css/table.css");</code></pre>
                 <h3>Browsers</h3>
-                <p>The components work in current Chrome, Edge, Firefox, and Safari. They rely on ES modules, custom elements, <code>&lt;dialog&gt;</code>, <code>URL.canParse</code>, <code>AbortSignal.timeout</code>, <code>AbortSignal.any</code>, popovers, and, in the CSS, nesting, <code>:has()</code>, and <code>light-dark()</code>. Copying to the clipboard, the HTML editor's paste button, and the share sheet work only on pages served over HTTPS or from <code>localhost</code>.</p>
+                <p>The components work in current Chrome, Edge, Firefox, and Safari. They rely on ES modules, custom elements, <code>&lt;dialog&gt;</code>, <code>URL.canParse</code>, <code>AbortSignal.timeout</code>, <code>AbortSignal.any</code>, popovers, and, in the CSS, nesting, <code>:has()</code>, <code>light-dark()</code>, and container queries, plus JSON modules. Copying to the clipboard, the HTML editor's paste button, and the share sheet work only on pages served over HTTPS or from <code>localhost</code>.</p>
                 <h3>Markup comes first</h3>
                 <p>Most components find their parts once, when they're created, so the markup inside must already be there. It is when the page is server-rendered, when a module script loads the components, and when HTML is inserted with <code>innerHTML</code> or by PJax. Making an element with <code>document.createElement</code> and adding its parts afterward doesn't work; insert the whole thing as HTML instead.</p>
                 <h3>Constants and errors</h3>
-                <p>The names the components use are exported too, one module each and without <code>.js</code>: <code>constants/HttpHeaders</code> (PJax's headers), <code>constants/HttpMethods</code>, <code>constants/SortDirection</code>, <code>constants/TableElements</code>, <code>constants/TableSettings</code>, <code>constants/DialogText</code> (default dialog text), <code>constants/Fetch</code> (the default timeout), and <code>errors/FetchError</code>. Each is the module's default export.</p>
+                <p>The names the components use are exported too, one module each and without <code>.js</code>: <code>constants/HttpHeaders</code> (PJax's headers), <code>constants/HttpMethods</code>, <code>constants/SortDirection</code>, <code>constants/TableElements</code>, <code>constants/TableSettings</code>, <code>constants/Fetch</code> (the default timeout), and <code>errors/FetchError</code>. Each is the module's default export.</p>
                 <pre><code>import HttpHeaders from '@avlcodemonkey/nilla-components/constants/HttpHeaders';</code></pre>
                 <h3>What's included</h3>
                 <ul>
@@ -243,6 +245,30 @@ nilla-alert {
                 </table>
             </section>
 
+            <section id="languages">
+                <hgroup>
+                    <h2>Languages</h2>
+                    <p>The components' own text is in English, or in Spanish with one import.</p>
+                </hgroup>
+                <p>English is built in. For Spanish, import its file once. The components then use it wherever the page's language is Spanish, from the nearest <code>lang</code> attribute, such as <code>&lt;html lang="es"&gt;</code> or <code>es-MX</code>.</p>
+                <pre><code>import '@avlcodemonkey/nilla-components/locales/es';</code></pre>
+                <figure data-demo>
+                    <template>
+                        <div lang="es">
+                            <p><nilla-date data-date-format="dddd D [de] MMMM">2026-03-04</nilla-date></p>
+                            <nilla-confirm>
+                                <button type="button" data-dialog-content="¿Eliminar este archivo?">Eliminar</button>
+                            </nilla-confirm>
+                        </div>
+                    </template>
+                </figure>
+                <p>Text in your own markup is yours to translate, such as a table's messages, and text in an attribute always comes first. To add a language, or change some text, pass it to <code>setLocale</code> before the components are used. The keys are in <a href="https://github.com/AvlCodeMonkey-Industries/NillaComponents/blob/main/src/locales/en.json">en.json</a>, which is also exported as <code>locales/en.json</code>. Text you leave out stays in English.</p>
+                <pre><code>import { setLocale } from '@avlcodemonkey/nilla-components/utils';
+
+setLocale('fr', { ok: 'OK', cancel: 'Annuler', 'editor.bold': 'Gras' });</code></pre>
+                <p>Dates and numbers follow the language too, in any language the browser knows. The text files are JSON modules, which esbuild, Vite, and webpack load as they are. With webpack, your project has to use ES modules.</p>
+            </section>
+
             <section id="server">
                 <hgroup>
                     <h2>Server contract</h2>
@@ -333,7 +359,7 @@ nilla-alert {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-dialog-content</code></td><td>On the link or button: the message, shown as plain text. Line breaks in the value start new lines.</td></tr>
-                        <tr><td><code>data-dialog-ok</code></td><td>On the link or button: the close button label. The default is "OK".</td></tr>
+                        <tr><td><code>data-dialog-ok</code></td><td>On the link or button: the close button label. The default is "OK", in the <a href="#languages">page's language</a>.</td></tr>
                     </tbody>
                 </table>
                 <p>Links and buttons added inside later work too. One without <code>data-dialog-content</code> does what it normally does.</p>
@@ -360,7 +386,7 @@ nilla-alert {
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
                         <tr><td><code>data-dialog-content</code></td><td>On the link or button: the question, shown as plain text. Without it, the click goes through without asking.</td></tr>
-                        <tr><td><code>data-dialog-ok</code> / <code>data-dialog-cancel</code></td><td>On the link or button: button labels. The defaults are "OK" and "Cancel".</td></tr>
+                        <tr><td><code>data-dialog-ok</code> / <code>data-dialog-cancel</code></td><td>On the link or button: button labels. The defaults are "OK" and "Cancel", in the <a href="#languages">page's language</a>.</td></tr>
                     </tbody>
                 </table>
             </section>
@@ -482,17 +508,17 @@ nilla-alert {
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-date-format</code></td><td>Format for the date, using the tokens below. Without one, <code>toLocaleString()</code> is used.</td></tr>
-                        <tr><td><code>data-date-value</code></td><td>Date to show, instead of any text inside. Changing it updates the text. Dates without a time zone are read as UTC, whether they come from this attribute or the text, so a date alone, such as <code>2026-01-01</code>, shows as the day before in the Americas. One that can't be read leaves the text as it is.</td></tr>
+                        <tr><td><code>data-date-format</code></td><td>Format for the date, using the tokens below. Without one, the date is shown as the page's language writes it.</td></tr>
+                        <tr><td><code>data-date-value</code></td><td>Date to show, instead of any text inside. Changing it updates the text. Dates without a time zone are read as UTC, whether they come from this attribute or the text. A date alone, such as <code>2026-01-01</code>, is that day for every reader. One that can't be read leaves the text as it is.</td></tr>
                     </tbody>
                 </table>
-                <p>Dates show in the reader's local time. Month and day names are always English; leave the format off to use the browser's language. Put other text in square brackets or quotation marks, such as <code>[at]</code> or <code>'at'</code>. The tokens, for 4 March 2026 at 15:06:07.089:</p>
+                <p>Times show in the reader's local time. Names follow the <a href="#languages">page's language</a>: English without one, or the browser's without a format. Put other text in square brackets or quotation marks, such as <code>[at]</code> or <code>'at'</code>. The tokens, for 4 March 2026 at 15:06:07.089:</p>
                 <table>
                     <thead><tr><th>Token</th><th>Meaning</th><th>Example</th></tr></thead>
                     <tbody>
                         <tr><td><code>YYYY</code>, <code>YY</code></td><td>Year</td><td>2026, 26</td></tr>
                         <tr><td><code>M</code>, <code>MM</code>, <code>MMM</code>, <code>MMMM</code></td><td>Month</td><td>3, 03, Mar, March</td></tr>
-                        <tr><td><code>D</code>, <code>DD</code>, <code>Do</code></td><td>Day of the month</td><td>4, 04, 4th</td></tr>
+                        <tr><td><code>D</code>, <code>DD</code>, <code>Do</code></td><td>Day of the month. <code>Do</code> adds an ending in English only</td><td>4, 04, 4th</td></tr>
                         <tr><td><code>d</code>, <code>dd</code>, <code>ddd</code>, <code>dddd</code></td><td>Day of the week, counting from Sunday as 0</td><td>3, 03, Wed, Wednesday</td></tr>
                         <tr><td><code>H</code>, <code>HH</code>, <code>h</code>, <code>hh</code></td><td>Hour, 24 or 12 hour</td><td>15, 15, 3, 03</td></tr>
                         <tr><td><code>m</code>, <code>mm</code></td><td>Minute</td><td>6, 06</td></tr>
@@ -686,7 +712,7 @@ nilla-alert {
                     <tbody>
                         <tr><td><code>data-index-placeholder</code></td><td>Text in the template replaced with a unique ID for each new item, for unique field names.</td></tr>
                         <tr><td><code>data-list-template</code>, <code>-container</code>, <code>-item</code>, <code>-add-button</code>, <code>-remove-button</code>, <code>-empty-message</code></td><td>Parts of the list.</td></tr>
-                        <tr><td><code>data-list-drag-handle</code></td><td>Reorders its item: up and down arrow keys move it, and dragging does too when SortableJS is registered. Use a button, so it can be focused. A <code>nilla:list-reorder</code> event fires after each move.</td></tr>
+                        <tr><td><code>data-list-drag-handle</code></td><td>Reorders its item: up and down arrow keys move it, reading out its new position, and dragging does too when SortableJS is registered. Use a button, so it can be focused. A <code>nilla:list-reorder</code> event fires after each move.</td></tr>
                     </tbody>
                 </table>
                 <pre><code>// dragging needs SortableJS: npm install sortablejs
@@ -744,7 +770,7 @@ List.useSortable(window.Sortable);</code></pre>
                         <tr><td><code>data-html-input</code></td><td>The textarea to enhance.</td></tr>
                         <tr><td><code>data-html-counter</code>, <code>-count</code>, <code>-max</code>, <code>-over</code></td><td>Optional counter. Gets <code>data-warning</code> at 90% of <code>maxlength</code> and <code>data-over</code> past it. Past it, the textarea and editor also get <code>aria-invalid="true"</code>, with or without a counter.</td></tr>
                         <tr><td><code>data-height</code></td><td>Height of the editing area in pixels, which grows with its content. The default is 400.</td></tr>
-                        <tr><td><code>data-labels</code></td><td>JSON of label translations, by tool and then by English label. See below.</td></tr>
+                        <tr><td><code>data-labels</code></td><td>JSON of labels to change in this editor, by key. See below.</td></tr>
                         <tr><td><code>data-delete-table-content</code>, <code>-ok</code>, <code>-cancel</code></td><td>Text for the dialog that confirms deleting a table with the editor's table menu. The defaults are "Delete this table?", "Delete", and "Cancel".</td></tr>
                         <tr><td><code>data-over-text</code></td><td>On the counter: text shown past the limit, with <code>{{count}}</code> for the number of characters over.</td></tr>
                         <tr><td><code>data-html-paste</code></td><td>Optional button that replaces the content with the clipboard's. See below.</td></tr>
@@ -752,14 +778,9 @@ List.useSortable(window.Sortable);</code></pre>
                 </table>
                 <p>The toolbar's tools are fixed: formats, bold, italic, strikethrough, code, code blocks, quotes, rules, tables, lists, indenting, links, and images. There is no text alignment, which would need inline styles.</p>
                 <p>An image's size and position are inline styles too. A Content Security Policy without <code>'unsafe-inline'</code> for styles blocks them, both in the editor and wherever the HTML is shown, and the image appears at its own size.</p>
-                <h3>Translating labels</h3>
-                <p>The tools are <code>format</code>, <code>bold</code>, <code>italic</code>, <code>strike</code>, <code>code</code>, <code>codeBlock</code>, <code>quote</code>, <code>hr</code>, <code>table</code>, <code>ul</code>, <code>ol</code>, <code>indent</code>, <code>outdent</code>, <code>link</code>, and <code>image</code>, plus <code>popover</code> for the Save and Cancel buttons. Labels you leave out stay in English.</p>
-                <pre><code>&lt;nilla-html-editor data-labels='{
-    "bold": { "Bold": "Gras" },
-    "format": { "Paragraph": "Paragraphe", "Heading": "Titre" },
-    "link": { "Link": "Lien", "Remove link": "Supprimer le lien" },
-    "popover": { "Save": "Enregistrer", "Cancel": "Annuler" }
-}'&gt;</code></pre>
+                <h3>Changing labels</h3>
+                <p>Labels follow the page's <a href="#languages">language</a>. To change some in one editor, use the same keys.</p>
+                <pre><code>&lt;nilla-html-editor data-labels='{ "editor.bold": "Strong", "editor.openIn": "Open the link in" }'&gt;</code></pre>
                 <h3>Paste button</h3>
                 <p>A paste button replaces everything in the editor with what's on the clipboard, keeping formatting where the browser allows it, and otherwise making a paragraph for each line. It has to be inside its own <code>nilla-confirm</code>, which the editor loads, so the user agrees first; keep other buttons out of that one. It needs HTTPS or <code>localhost</code>.</p>
                 <pre><code>&lt;nilla-html-editor&gt;
@@ -793,7 +814,7 @@ List.useSortable(window.Sortable);</code></pre>
                 <table>
                     <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
                     <tbody>
-                        <tr><td><code>data-message</code>, <code>data-ok</code>, <code>data-cancel</code></td><td>Text for the dialog shown before PJax navigates away. The defaults are "You have unsaved changes. Leave anyway?", "Leave", and "Stay". Reloading or leaving the site shows the browser's own prompt, with its own text.</td></tr>
+                        <tr><td><code>data-message</code>, <code>data-ok</code>, <code>data-cancel</code></td><td>Text for the dialog shown before PJax navigates away. The defaults are "Leave without saving?", "Leave", and "Stay". Reloading or leaving the site shows the browser's own prompt, with its own text.</td></tr>
                         <tr><td><code>data-unsaved</code></td><td><code>true</code> treats the values the page loaded with as unsaved.</td></tr>
                         <tr><td><code>form</code></td><td>The form to watch. Changes are found by comparing its values with what they were when the page loaded; files are compared by name and size.</td></tr>
                         <tr><td><code>data-unsaved-indicator</code></td><td>Optional element shown while there are changes.</td></tr>
@@ -1020,11 +1041,12 @@ defineElement('my-agree', AgreeDialog);</code></pre>
                         <tr><td><code>defineElement(name, ctor)</code></td><td>Defines a custom element once, and does nothing without a DOM.</td></tr>
                         <tr><td><code>escape(string)</code></td><td>Escapes HTML special characters.</td></tr>
                         <tr><td><code>filterArray(search, properties, obj)</code></td><td>True when every word of the search is found in at least one of the given properties, ignoring case. Words can match different properties. Pass <code>null</code> to search every property whose name doesn't start with <code>_</code>.</td></tr>
-                        <tr><td><code>formatDate(date, format)</code></td><td>Formats a <code>Date</code> or a timestamp with the <a href="#date-formatter">date format tokens</a>. Throws if the date is invalid.</td></tr>
+                        <tr><td><code>formatDate(date, format, lang)</code></td><td>Formats a <code>Date</code> or a timestamp with the <a href="#date-formatter">date format tokens</a>, in the page's language unless you pass one. Throws if the date is invalid.</td></tr>
                         <tr><td><code>formToObject(form)</code> / <code>objectToForm(data, form)</code></td><td>Reads a form into a plain object, with an array for a name that has several values, and fills a form from one. Checkboxes and radio buttons that aren't in the data are cleared. Filling fires no events.</td></tr>
                         <tr><td><code>formDataToUrl(action, formData)</code></td><td>URL a GET form submits to, with the fields as its query string.</td></tr>
                         <tr><td><code>getContentType(response)</code> / <code>isJson(response)</code> / <code>getResponseBody(response)</code></td><td>The content type in lower case, whether it's JSON, and a promise for the body: parsed if it's JSON, or else text.</td></tr>
                         <tr><td><code>indexedCompare(a, b)</code> / <code>sortedCompare(sorts, a, b)</code></td><td>Compare rows by their <code>_index</code>, or by a list of <code>{ property, direction }</code> with <code>asc</code> or <code>desc</code>, as the table does.</td></tr>
+                        <tr><td><code>getText(key, element)</code> / <code>setLocale(lang, texts)</code></td><td>Gets the components' text in an element's <a href="#languages">language</a>, and adds or changes text.</td></tr>
                         <tr><td><code>isSameOrigin(url)</code></td><td>True when a URL is on the page's own site.</td></tr>
                         <tr><td><code>prettyPrintJson.toHtml(data, options)</code></td><td>JSON as highlighted HTML, escaped. Options are <code>indent</code> (4), <code>quoteKeys</code> (<code>true</code>), and <code>trailingCommas</code> (<code>false</code>).</td></tr>
                         <tr><td><code>registerTabTrap(dialog)</code></td><td>Keeps keyboard focus inside a dialog, and returns a cleanup function.</td></tr>

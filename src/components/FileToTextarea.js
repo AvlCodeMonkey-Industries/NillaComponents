@@ -1,5 +1,6 @@
 import BaseComponent from './BaseComponent.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 import notifyChange from '../utils/notifyChange.js';
 import numberSetting from '../utils/numberSetting.js';
 
@@ -44,7 +45,7 @@ class FileToTextarea extends BaseComponent {
         this.#setError('');
         if (file.size > numberSetting(this.dataset.maxBytes, Infinity)) {
             input.value = '';
-            this.#setError(this.dataset.tooLarge || 'File is too large.');
+            this.#setError(this.dataset.tooLarge || getText('fileTooLarge', this));
             return;
         }
 

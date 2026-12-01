@@ -1,6 +1,6 @@
-import DialogText from '../constants/DialogText.js';
 import BaseDialog from './BaseDialog.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 
 /**
  * Web component that wraps confirm logic around any links or buttons it contains.
@@ -21,8 +21,7 @@ class ConfirmDialog extends BaseDialog {
      * @param {DOMStringMap} data Dialog text from the clicked element.
      */
     #confirm(element, { dialogContent, dialogOk, dialogCancel }) {
-        const { ok, cancel } = DialogText.Buttons;
-        this.showDialog(dialogContent, dialogOk || ok, dialogCancel || cancel, (returnValue) => {
+        this.showDialog(dialogContent, dialogOk || getText('ok', this), dialogCancel || getText('cancel', this), (returnValue) => {
             if (returnValue === 'ok') {
                 this.clickThrough(element);
             }

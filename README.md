@@ -45,7 +45,8 @@ npm install @avlcodemonkey/nilla-components
 ```
 
 Works in current Chrome, Edge, Firefox, and Safari. It relies on ES modules, custom elements, `<dialog>`, `URL.canParse`,
-`AbortSignal.timeout`, `AbortSignal.any`, popovers, and, in the CSS, nesting, `:has()`, and `light-dark()`.
+`AbortSignal.timeout`, `AbortSignal.any`, popovers, JSON modules, and, in the CSS, nesting, `:has()`,
+`light-dark()`, and container queries.
 
 Some browser features work only on pages served over HTTPS or from `localhost`: copy to clipboard, the HTML editor's paste
 button, and the share sheet.
@@ -59,6 +60,12 @@ button, and the share sheet.
 
 Without a bundler, the page needs an import map for DOMPurify and SortableJS.
 [The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#installation) have an example.
+
+## Languages
+
+The components' own text is in English. For Spanish, import `@avlcodemonkey/nilla-components/locales/es`, and it's used wherever
+the page's `lang` is Spanish. [The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#languages) show how to add
+other languages.
 
 ## Usage
 
@@ -172,6 +179,7 @@ src/
   components/   custom elements, one per file
   utils/        helper functions, exported from ./utils
   constants/    enums shared by components
+  locales/      text, by language
   events/       custom events
   errors/       error types
   models/       data shapes

@@ -58,9 +58,9 @@ describe('editor table tools', () => {
     it('builds a menu with translated labels', () => {
         const menu = renderTableMenu(label => `*${label}`);
 
-        assert.equal(menu.querySelector('.wysi-table-toggle').title, '*Table');
-        assert.equal(menu.querySelector('[data-table-action="rowAbove"]').textContent, '*Add row above');
-        assert.equal(menu.querySelector('.wysi-table-size label').textContent, '*Rows');
+        assert.equal(menu.querySelector('.wysi-table-toggle').title, '*editor.table');
+        assert.equal(menu.querySelector('[data-table-action="rowAbove"]').textContent, '*editor.rowAbove');
+        assert.equal(menu.querySelector('.wysi-table-size label').textContent, '*editor.rows');
         assert.ok(menu.querySelector('nilla-confirm [data-html-delete-table]'));
     });
 });

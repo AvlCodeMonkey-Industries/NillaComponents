@@ -93,3 +93,20 @@ describe('sortedCompare', () => {
         assert.strictEqual(sortedCompare(sorts, b, a), 1);
     });
 });
+
+describe('sortedCompare language', () => {
+    it('should sort as the page\'s language does', () => {
+        const sorts = [{ property: 'name', direction: 'asc' }];
+        const order = (lang) => {
+            globalThis.document = { documentElement: { lang } };
+            try {
+                return [{ name: 'z' }, { name: 'ö' }].sort((a, b) => sortedCompare(sorts, a, b)).map(x => x.name).join('');
+            } finally {
+                delete globalThis.document;
+            }
+        };
+
+        assert.strictEqual(order('de'), 'öz');
+        assert.strictEqual(order('sv'), 'zö');
+    });
+});

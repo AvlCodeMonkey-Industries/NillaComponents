@@ -372,6 +372,16 @@ describe('List keyboard use', () => {
         assert.equal(order(), 'abc');
     });
 
+    it('should read out the new position in the language of the page', async () => {
+        press(handle('a'), 'ArrowDown');
+        await isRendered(() => document.querySelector('body > [role="status"]')?.textContent === 'Position 2 of 3');
+
+        await import('../../src/locales/es.js');
+        document.getElementById('list').lang = 'es';
+        press(handle('a'), 'ArrowDown');
+        await isRendered(() => document.querySelector('body > [role="status"]')?.textContent === 'Posición 3 de 3');
+    });
+
     it('should stay put without an event when the item is at the end', () => {
         let events = 0;
         document.getElementById('list').addEventListener('nilla:list-reorder', () => {

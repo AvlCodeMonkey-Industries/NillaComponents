@@ -2,6 +2,7 @@
  * Editor tools for creating and changing tables, and the toolbar menu that runs them.
  */
 
+import { getText } from '../locale.js';
 import { getSelectedBlocks } from './blockTools.js';
 import { applyEdit, closestInEditor, getEditorRange, placeCaret, placeCaretAtEnd, setRange } from './selection.js';
 
@@ -18,28 +19,16 @@ const MaxSize = 20;
 const DefaultSize = 3;
 
 /**
- * Actions in the table menu, in the order they're shown.
- * @readonly
- * @enum {string}
- */
-const Actions = Object.freeze({
-    rowAbove: 'Add row above',
-    rowBelow: 'Add row below',
-    columnLeft: 'Add column left',
-    columnRight: 'Add column right',
-    alignLeft: 'Align column left',
-    alignCenter: 'Align column center',
-    alignRight: 'Align column right',
-    deleteRow: 'Delete row',
-    deleteColumn: 'Delete column',
-    deleteTable: 'Delete table',
-});
-
-/**
- * Actions that need every row to have the same cells.
+ * Actions in the table menu that need every row to have the same cells, in the order they're shown.
  * @type {string[]}
  */
 const GridActions = ['rowAbove', 'rowBelow', 'columnLeft', 'columnRight', 'alignLeft', 'alignCenter', 'alignRight', 'deleteRow', 'deleteColumn'];
+
+/**
+ * Actions in the table menu that change a table, in the order they're shown.
+ * @type {string[]}
+ */
+const Actions = [...GridActions, 'deleteTable'];
 
 /**
  * Selection each menu was opened with, since using the menu's inputs moves the selection out of the editor.
@@ -334,10 +323,10 @@ export function runTableAction(editor, action) {
 
 /**
  * Build the toolbar button and menu for tables. Wysi copies the toolbar into each editor, so events are handled on the document.
- * @param {(label: string) => string} [translate] Translates an English label.
+ * @param {(key: string) => string} [translate] Gets the text for a key.
  * @returns {HTMLElement} Menu wrapper.
  */
-export function renderTableMenu(translate = label => label) {
+export function renderTableMenu(translate = getText) {
     const createButton = (action, label) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -370,14 +359,14 @@ export function renderTableMenu(translate = label => label) {
             <div class="wysi-table-size"></div>
         </div>`;
     const toggle = wrapper.querySelector('.wysi-table-toggle');
-    toggle.title = translate('Table');
-    toggle.setAttribute('aria-label', translate('Table'));
+    toggle.title = translate('editor.table');
+    toggle.setAttribute('aria-label', translate('editor.table'));
 
     const menu = wrapper.querySelector('.wysi-table-menu');
-    menu.querySelector('.wysi-table-size').append(createSizeInput('rows', 'Rows'), createSizeInput('columns', 'Columns'));
-    menu.appendChild(createButton('insert', 'Insert table'));
-    for (const [action, label] of Object.entries(Actions)) {
-        const button = createButton(action, label);
+    menu.querySelector('.wysi-table-size').append(createSizeInput('rows', 'editor.rows'), createSizeInput('columns', 'editor.columns'));
+    menu.appendChild(createButton('insert', 'editor.insertTable'));
+    for (const action of Actions) {
+        const button = createButton(action, `editor.${action}`);
         if (action === 'deleteTable') {
             // deleting a whole table asks first
             button.setAttribute('data-html-delete-table', '');

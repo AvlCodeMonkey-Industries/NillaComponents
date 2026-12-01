@@ -1,8 +1,8 @@
-import DialogText from '../constants/DialogText.js';
 import PJaxErrorEvent from '../events/PJaxErrorEvent.js';
 import PJaxNavigatingEvent from '../events/PJaxNavigatingEvent.js';
 import BaseDialog from './BaseDialog.js';
 import defineElement from '../utils/defineElement.js';
+import { getText } from '../utils/locale.js';
 
 /**
  * Web component that warns the user before they leave a form that has unsaved changes.
@@ -171,8 +171,8 @@ class UnsavedChanges extends BaseDialog {
         this.#pendingNavigation = event;
 
         const { message, ok, cancel } = this.dataset;
-        const text = DialogText.UnsavedChanges;
-        this.showDialog(message || text.content, ok || text.ok, cancel || text.cancel, (returnValue) => {
+        const text = [message || getText('unsaved', this), ok || getText('leave', this), cancel || getText('stay', this)];
+        this.showDialog(...text, (returnValue) => {
             if (returnValue === 'ok') {
                 this.#pendingNavigation.proceed();
             } else {
