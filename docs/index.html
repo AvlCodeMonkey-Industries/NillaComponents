@@ -146,7 +146,7 @@ import { renderTemplate, formToObject } from '@avlcodemonkey/nilla-components/ut
 @import url("@avlcodemonkey/nilla-components/css/tokens.css");
 @import url("@avlcodemonkey/nilla-components/css/table.css");</code></pre>
                 <h3>Browsers</h3>
-                <p>The components work in current Chrome, Edge, Firefox, and Safari. They rely on ES modules, custom elements, <code>&lt;dialog&gt;</code>, <code>URL.canParse</code>, <code>AbortSignal.timeout</code>, <code>AbortSignal.any</code>, and, in the CSS, nesting, <code>:has()</code>, and <code>light-dark()</code>. Copying to the clipboard, the HTML editor's paste button, and the share sheet work only on pages served over HTTPS or from <code>localhost</code>.</p>
+                <p>The components work in current Chrome, Edge, Firefox, and Safari. They rely on ES modules, custom elements, <code>&lt;dialog&gt;</code>, <code>URL.canParse</code>, <code>AbortSignal.timeout</code>, <code>AbortSignal.any</code>, popovers, and, in the CSS, nesting, <code>:has()</code>, and <code>light-dark()</code>. Copying to the clipboard, the HTML editor's paste button, and the share sheet work only on pages served over HTTPS or from <code>localhost</code>.</p>
                 <h3>Markup comes first</h3>
                 <p>Most components find their parts once, when they're created, so the markup inside must already be there. It is when the page is server-rendered, when a module script loads the components, and when HTML is inserted with <code>innerHTML</code> or by PJax. Making an element with <code>document.createElement</code> and adding its parts afterward doesn't work; insert the whole thing as HTML instead.</p>
                 <h3>Constants and errors</h3>
@@ -847,12 +847,14 @@ List.useSortable(window.Sortable);</code></pre>
                     <h2>Nav toggle</h2>
                     <p><code>&lt;nilla-nav-toggle&gt;</code> collapses a side nav to icons on wide screens, and slides it in on narrow ones.</p>
                 </hgroup>
-                <p>The button's <code>data-nav-toggle-target</code> is the nav's ID. On wide screens the nav gets <code>data-minimized</code>, and the choice is saved in <code>localStorage</code> under the nav's ID. If the browser blocks storage, the nav still works but isn't remembered. At 1024px and below it gets <code>data-open</code> instead, and closes when a link in it is clicked, other than <code>href="#"</code>. The nav can be anywhere in the page, but the package CSS styles it only inside <code>nilla-nav-toggle</code>. The button's <code>aria-expanded</code> says whether the nav is showing in full. Style those attributes, not classes, so your own classes on links (like <code>.active</code> for the current page) are left alone.</p>
+                <p>The nav has an ID and the <code>popover</code> attribute. Above 1024px the CSS shows it in the page. At 1024px and below the browser makes it a drawer, which opens over the page and closes on Escape or a click outside, even without this component. The component also closes it when a link in it is clicked, other than <code>href="#"</code>, and when the screen becomes wide.</p>
                 <figure data-demo>
                     <template>
                         <nilla-nav-toggle>
+                            <button type="button" popovertarget="demo-side-nav" data-nav-toggle-drawer>☰ Menu</button>
                             <button type="button" data-nav-toggle-target="demo-side-nav" aria-controls="demo-side-nav">☰ Menu</button>
-                            <nav id="demo-side-nav" aria-label="Demo">
+                            <nav id="demo-side-nav" aria-label="Demo" popover>
+                                <button type="button" popovertarget="demo-side-nav" popovertargetaction="hide" data-nav-toggle-drawer>Close</button>
                                 <ul>
                                     <li><a href="#nav-toggle"><span aria-hidden="true">⌂</span> <span>Home</span></a></li>
                                     <li><a href="#nav-toggle"><span aria-hidden="true">⚑</span> <span>Reports</span></a></li>
@@ -862,6 +864,17 @@ List.useSortable(window.Sortable);</code></pre>
                         </nilla-nav-toggle>
                     </template>
                 </figure>
+                <table>
+                    <thead><tr><th>Attribute</th><th>Description</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>popover</code></td><td>On the nav, which must be inside <code>nilla-nav-toggle</code>.</td></tr>
+                        <tr><td><code>popovertarget</code></td><td>On a button that opens the drawer: the nav's ID. Add <code>popovertargetaction="hide"</code> for one that closes it. The drawer can cover the page's own buttons, so put a Close button in it.</td></tr>
+                        <tr><td><code>data-nav-toggle-drawer</code></td><td>On those buttons: hides them on wide screens, where there's no drawer.</td></tr>
+                        <tr><td><code>data-nav-toggle-target</code></td><td>On a button that collapses the nav to icons: the nav's ID. It's hidden on narrow screens. Its <code>aria-expanded</code> says whether the nav is showing in full.</td></tr>
+                        <tr><td><code>data-minimized</code></td><td>Set on the nav while it's collapsed, which applies on wide screens only. The choice is saved in <code>localStorage</code> under the nav's ID, unless the browser blocks storage.</td></tr>
+                    </tbody>
+                </table>
+                <p>Use separate buttons for the drawer and for collapsing, as here, so screen readers hear the right state. Style <code>:popover-open</code> and <code>data-minimized</code>, not classes, so your own classes on links (like <code>.active</code> for the current page) are left alone.</p>
                 <p>In a collapsed nav, the CSS hides each <code>&lt;span&gt;</code> except icons, meaning those with <code>aria-hidden="true"</code> or the <code>icon</code> class.</p>
             </section>
 

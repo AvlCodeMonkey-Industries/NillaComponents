@@ -37,6 +37,7 @@ nilla-html-editor {
     }
 
     & .wysi-wrapper {
+        container-type: inline-size;
         outline-color: var(--nilla-border);
         background: var(--nilla-background);
         color: var(--nilla-color);
@@ -113,6 +114,25 @@ nilla-html-editor {
                 width: 4.5rem;
                 margin: 0;
             }
+        }
+    }
+
+    /* where there's no room beside the button, line its menu up with the toolbar */
+    @container (width <= 36rem) {
+        & .wysi-table,
+        & .wysi-popover {
+            position: static;
+        }
+
+        & .wysi-table .wysi-table-menu,
+        & .wysi-popover div {
+            inset-inline-start: 0;
+            max-width: 100%;
+            transform: none;
+        }
+
+        & .wysi-popover div::before {
+            display: none;
         }
     }
 

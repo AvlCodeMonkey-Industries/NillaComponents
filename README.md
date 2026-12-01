@@ -45,7 +45,7 @@ npm install @avlcodemonkey/nilla-components
 ```
 
 Works in current Chrome, Edge, Firefox, and Safari. It relies on ES modules, custom elements, `<dialog>`, `URL.canParse`,
-`AbortSignal.timeout`, `AbortSignal.any`, and, in the CSS, nesting, `:has()`, and `light-dark()`.
+`AbortSignal.timeout`, `AbortSignal.any`, popovers, and, in the CSS, nesting, `:has()`, and `light-dark()`.
 
 Some browser features work only on pages served over HTTPS or from `localhost`: copy to clipboard, the HTML editor's paste
 button, and the share sheet.
