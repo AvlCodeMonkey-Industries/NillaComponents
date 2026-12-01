@@ -66,6 +66,14 @@ function getInfoDialog() {
     return getPjax()?.querySelector('[data-pjax-info-dialog]');
 }
 
+/**
+ * Cancels an event once PJax has seen it, since jsdom can't navigate.
+ * @param {Event} event Event about to be dispatched.
+ */
+function cancelAfterPjax(event) {
+    window.addEventListener(event.type, x => x.preventDefault(), { once: true });
+}
+
 describe('nilla-pjax', () => {
     beforeEach(async () => {
         document.body.innerHTML = pjaxHtml;
@@ -373,7 +381,7 @@ describe('nilla-pjax', () => {
         // Act: simulate click event on valid internal link
         const link = document.getElementById('test-link');
         const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-        event.preventDefault(); // prevent jsdom from trying to navigate since it doesn't support it
+        cancelAfterPjax(event);
         link.dispatchEvent(event);
 
         await tick();
@@ -436,7 +444,7 @@ describe('nilla-pjax', () => {
          */
         async function clickLink() {
             const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-            event.preventDefault(); // prevent jsdom from trying to navigate since it doesn't support it
+            cancelAfterPjax(event);
             document.getElementById('test-link').dispatchEvent(event);
             await tick();
         }
@@ -566,7 +574,7 @@ describe('nilla-pjax', () => {
         };
 
         const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-        event.preventDefault(); // prevent jsdom from trying to navigate since it doesn't support it
+        cancelAfterPjax(event);
         link.dispatchEvent(event);
         await tick();
 
@@ -635,7 +643,7 @@ describe('nilla-pjax', () => {
         };
 
         const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-        event.preventDefault(); // prevent jsdom from trying to navigate since it doesn't support it
+        cancelAfterPjax(event);
         link.dispatchEvent(event);
         await tick();
 
@@ -662,7 +670,7 @@ describe('nilla-pjax', () => {
         };
 
         const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-        event.preventDefault(); // prevent jsdom from trying to navigate since it doesn't support it
+        cancelAfterPjax(event);
         link.dispatchEvent(event);
         await tick();
 
@@ -780,7 +788,7 @@ describe('nilla-pjax', () => {
         // Act: simulate submit event on valid form
         const form = document.getElementById('test-form');
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
-        event.preventDefault(); // prevent jsdom from trying to submit
+        cancelAfterPjax(event);
         form.dispatchEvent(event);
 
         await tick();
@@ -904,7 +912,7 @@ describe('nilla-pjax', () => {
         };
 
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
-        event.preventDefault();
+        cancelAfterPjax(event);
         form.dispatchEvent(event);
         await tick();
 
@@ -931,7 +939,7 @@ describe('nilla-pjax', () => {
         };
 
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
-        event.preventDefault();
+        cancelAfterPjax(event);
         form.dispatchEvent(event);
         await tick();
 
@@ -958,7 +966,7 @@ describe('nilla-pjax', () => {
         };
 
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
-        event.preventDefault();
+        cancelAfterPjax(event);
         form.dispatchEvent(event);
         await tick();
 
@@ -985,7 +993,7 @@ describe('nilla-pjax', () => {
         // Act: simulate submit event on valid form
         const form = document.getElementById('test-form');
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
-        event.preventDefault();
+        cancelAfterPjax(event);
         form.dispatchEvent(event);
 
         // Wait for PJax to process
@@ -1061,7 +1069,7 @@ describe('nilla-pjax', () => {
         // Act
         const form = document.getElementById('test-form');
         const event = new window.Event('submit', { bubbles: true, cancelable: true });
-        event.preventDefault();
+        cancelAfterPjax(event);
         form.dispatchEvent(event);
 
         await tick();
@@ -1478,4 +1486,200 @@ describe('nilla-pjax form submitters', () => {
             assert.equal(requests.length, 0);
         });
     }
+});
+
+describe('nilla-pjax events already handled', () => {
+    const originalFetch = global.fetch;
+    let requests;
+
+    beforeEach(() => {
+        window.history.replaceState(null, '', '/');
+        requests = [];
+        global.fetch = async (url) => {
+            requests.push(new URL(url).pathname);
+            return new Response('<p>Done</p>', { headers: { 'Content-Type': 'text/html' } });
+        };
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    it('should not request a page when the page canceled a click on a link', async () => {
+        document.body.innerHTML = '<nilla-pjax><a href="/a">A</a><div data-pjax-target></div></nilla-pjax>';
+        const link = document.querySelector('a');
+        link.addEventListener('click', event => event.preventDefault());
+
+        link.click();
+        await tick();
+
+        assert.deepEqual(requests, []);
+    });
+
+    it('should not send a form when the page canceled its submit', async () => {
+        document.body.innerHTML = '<nilla-pjax><form action="/a" method="post"></form><div data-pjax-target></div></nilla-pjax>';
+        const form = document.querySelector('form');
+        form.addEventListener('submit', event => event.preventDefault());
+
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await tick();
+
+        assert.deepEqual(requests, []);
+    });
+
+    it('should send one request when a link is inside nested PJax elements', async () => {
+        document.body.innerHTML = `<nilla-pjax><div data-pjax-target>
+            <nilla-pjax><a href="/inner">A</a><div data-pjax-target></div></nilla-pjax>
+        </div></nilla-pjax>`;
+
+        document.querySelector('a').click();
+        await tick();
+
+        assert.deepEqual(requests, ['/inner']);
+    });
+
+    it('should leave the link alone when the share component shares it', async () => {
+        await import('../../src/components/Share.js');
+        let shared = 0;
+        Object.defineProperty(navigator, 'share', {
+            configurable: true,
+            value: async () => {
+                shared += 1;
+            },
+        });
+        document.body.innerHTML = '<nilla-pjax><nilla-share><a href="/post">Share</a></nilla-share><div data-pjax-target></div></nilla-pjax>';
+
+        document.querySelector('a').click();
+        await tick();
+        delete navigator.share;
+
+        assert.equal(shared, 1);
+        assert.deepEqual(requests, []);
+    });
+});
+
+describe('nilla-pjax response types', () => {
+    const originalFetch = global.fetch;
+    let response;
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        global.fetch = async () => response;
+        document.body.innerHTML = pjaxHtml;
+        await isRendered(getPjax);
+        getInfoDialog().show = () => {
+            getInfoDialog().dataset.shown = '';
+        };
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    /**
+     * Submits the test form.
+     */
+    async function submit() {
+        document.getElementById('test-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await tick();
+        await tick();
+    }
+
+    for (const type of ['text/csv', 'text/plain', 'image/svg+xml']) {
+        it(`should not insert the response when a link's content type is ${type}`, async () => {
+            response = new Response('<img src="x" onerror="alert(1)">', { headers: { 'Content-Type': type } });
+
+            document.getElementById('test-link').click();
+            await tick();
+            await tick();
+
+            assert.equal(getTarget().innerHTML, 'Initial Content');
+            assert.equal(window.location.pathname, '/');
+            assert.equal('shown' in getInfoDialog().dataset, false);
+        });
+    }
+
+    it('should show the error dialog when a posted form gets something other than HTML', async () => {
+        response = new Response('<b>a</b>,b', { headers: { 'Content-Type': 'text/csv' } });
+
+        await submit();
+
+        assert.equal(getTarget().innerHTML, 'Initial Content');
+        assert.ok('shown' in getInfoDialog().dataset);
+    });
+
+    it('should leave the page alone when the server has no content to show', async () => {
+        response = new Response(null, { status: 204 });
+
+        await submit();
+
+        assert.equal(getTarget().innerHTML, 'Initial Content');
+        assert.equal('shown' in getInfoDialog().dataset, false);
+    });
+});
+
+describe('nilla-pjax overlapping requests', () => {
+    const originalFetch = global.fetch;
+    let pending;
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        pending = {};
+        global.fetch = (url, { signal }) => new Promise((resolve, reject) => {
+            const { pathname } = new URL(url);
+            signal.addEventListener('abort', () => reject(signal.reason));
+            pending[pathname] = () => resolve(new Response(pathname, { headers: { 'Content-Type': 'text/html' } }));
+        });
+        document.body.innerHTML = `<nilla-pjax>
+            <a id="slow" href="/slow">Slow</a><a id="fast" href="/fast">Fast</a>
+            <div data-pjax-target></div><nilla-info data-pjax-info-dialog></nilla-info>
+        </nilla-pjax>`;
+        await isRendered(getPjax);
+        getInfoDialog().show = () => {
+            getInfoDialog().dataset.shown = '';
+        };
+        document.getElementById('slow').click();
+        document.getElementById('fast').click();
+        await tick();
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    it('should show the last link when an earlier one answers after it', async () => {
+        pending['/fast']();
+        await tick();
+        pending['/slow']();
+        await tick();
+
+        assert.equal(getTarget().textContent, '/fast');
+        assert.equal(window.location.pathname, '/fast');
+    });
+
+    it('should show the last link when fetch is wrapped and ignores the abort', async () => {
+        global.fetch = url => new Promise((resolve) => {
+            const { pathname } = new URL(url);
+            pending[pathname] = () => resolve(new Response(pathname, { headers: { 'Content-Type': 'text/html' } }));
+        });
+        document.getElementById('slow').click();
+        document.getElementById('fast').click();
+        pending['/fast']();
+        await tick();
+        pending['/slow']();
+        await tick();
+
+        assert.equal(getTarget().textContent, '/fast');
+        assert.equal('shown' in getInfoDialog().dataset, false);
+    });
+
+    it('should stay busy without an error when a newer request replaces one', async () => {
+        assert.equal(getTarget().getAttribute('aria-busy'), 'true');
+        assert.equal('shown' in getInfoDialog().dataset, false);
+
+        pending['/fast']();
+        await tick();
+
+        assert.equal(getTarget().hasAttribute('aria-busy'), false);
+    });
 });

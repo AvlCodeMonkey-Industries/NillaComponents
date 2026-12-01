@@ -3,7 +3,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import isRendered from '../testUtils/isRendered.js';
 import setupDom from '../testUtils/setupDom.js';
 import tick from '../testUtils/tick.js';
@@ -12,7 +12,6 @@ import tick from '../testUtils/tick.js';
 await setupDom();
 
 // Import the custom element after jsdom is set up
-await import('../../src/components/ConfirmDialog.js');
 await import('../../src/components/HtmlEditor.js');
 
 const html = `
@@ -418,6 +417,13 @@ describe('HtmlEditor delete table text', () => {
     });
 });
 
+describe('HtmlEditor confirmation', () => {
+    // this file doesn't import the confirm dialog itself, as a page might not
+    it('should register the confirm dialog when only the editor is imported', () => {
+        assert.ok(customElements.get('nilla-confirm'));
+    });
+});
+
 describe('HtmlEditor paste events', () => {
     it('should fire change as well as input when content is pasted', async () => {
         HTMLDialogElement.prototype.showModal = () => {
@@ -438,5 +444,117 @@ describe('HtmlEditor paste events', () => {
         await tick();
 
         assert.deepStrictEqual(events, ['<p>Pasted</p>']);
+    });
+});
+
+describe('HtmlEditor unsafe content', () => {
+    const originalExecCommand = document.execCommand;
+    const unsafe = '"><img src="y" onerror="alert(1)"> $&';
+    let inserted;
+
+    beforeEach(async () => {
+        inserted = undefined;
+        document.execCommand = (command, _showUi, html) => {
+            if (command === 'insertHTML') {
+                inserted = html;
+            }
+            return true;
+        };
+        document.body.innerHTML = '<nilla-html-editor><textarea data-html-input><p>text</p></textarea></nilla-html-editor>';
+        await isRendered(getEditor);
+    });
+
+    afterEach(() => {
+        document.execCommand = originalExecCommand;
+    });
+
+    /**
+     * Opens a toolbar popover and saves it.
+     * @param {string} action Toolbar button to use.
+     * @param {Record<string, string>} values Values to type, by attribute name.
+     * @returns {HTMLTemplateElement} What was inserted.
+     */
+    function save(action, values) {
+        const button = getComponent().querySelector(`.wysi-popover > button[data-action="${action}"]`);
+        // the editor closes the popover on a click that didn't start with the mouse going down in it
+        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        button.click();
+        const popover = button.nextElementSibling;
+        for (const [name, value] of Object.entries(values)) {
+            popover.querySelector(`[data-attribute="${name}"]`).value = value;
+        }
+        popover.querySelector(`button[data-action="${action}"]`).click();
+        const template = document.createElement('template');
+        template.innerHTML = inserted;
+        return template;
+    }
+
+    /**
+     * Selects something in the editor.
+     * @param {string} selector Element to select.
+     */
+    function select(selector) {
+        document.getSelection().selectAllChildren(getEditor().querySelector(selector));
+    }
+
+    it('should keep an image\'s alt text as text when it has quotes and markup', () => {
+        select('p');
+
+        const { content } = save('image', { src: 'x.png', alt: unsafe });
+
+        assert.strictEqual(content.querySelectorAll('img').length, 1);
+        assert.strictEqual(content.querySelector('img').alt, unsafe);
+        assert.strictEqual(content.querySelector('[onerror]'), null);
+    });
+
+    it('should keep a linked image\'s saved alt text as text when the image is edited', () => {
+        getEditor().innerHTML = '<p><a href="/link"><img src="x.png" class="wysi-selected"></a></p>';
+        getEditor().querySelector('img').alt = unsafe;
+        select('p');
+
+        const { content } = save('image', { src: 'x.png' });
+
+        assert.strictEqual(content.querySelectorAll('a img').length, 1);
+        assert.strictEqual(content.querySelector('a').getAttribute('href'), '/link');
+        assert.strictEqual(content.querySelector('img').alt, unsafe);
+        assert.strictEqual(content.querySelector('[onerror]'), null);
+    });
+
+    it('should keep a link\'s address as text when it has quotes and markup', () => {
+        getEditor().innerHTML = '<p><a href="/link" class="wysi-selected">text</a></p>';
+        select('p');
+
+        const { content } = save('link', { href: unsafe });
+
+        assert.strictEqual(content.querySelector('a').getAttribute('href'), unsafe);
+        assert.strictEqual(content.querySelector('[onerror]'), null);
+    });
+
+    it('should sanitize what is pasted before it reaches the editor', async () => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+        HTMLDialogElement.prototype.close = function(returnValue) {
+            this.returnValue = returnValue;
+            this.dispatchEvent(new window.Event('close'));
+        };
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {
+                read: async () => [{
+                    types: ['text/html'],
+                    getType: async () => new Blob(['<p><a href="javascript:alert(1)">Pasted</a></p>'], { type: 'text/html' }),
+                }],
+            },
+        });
+        document.body.innerHTML = htmlWithPaste;
+        await isRendered(getEditor);
+
+        getComponent().querySelector('[data-html-paste]').click();
+        await tick();
+        document.querySelector('dialog button[value="ok"]').click();
+        await tick();
+
+        assert.ok(getEditor().textContent.includes('Pasted'));
+        assert.strictEqual(getEditor().querySelector('[href^="javascript:"]'), null);
     });
 });

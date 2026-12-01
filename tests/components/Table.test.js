@@ -1417,3 +1417,53 @@ describe('nilla-table filter form with fields named action and method', () => {
         assert.strictEqual(method, undefined);
     });
 });
+
+describe('nilla-table replaced while its filter form stays', () => {
+    const tableHtml = `<nilla-table data-src-form="keptFilter">
+        <table><thead><tr><th data-property="name">Name</th></tr></thead>
+        <tbody><template><tr><td>{{name}}</td></tr></template></tbody></table>
+    </nilla-table>`;
+    const cells = element => [...element.querySelectorAll('tbody td')].map(x => x.textContent);
+
+    it('should load only the table in the page when the form is submitted', async () => {
+        sessionStorage.clear();
+        let loads = 0;
+        global.fetch = async () => {
+            loads += 1;
+            return { ok: true, json: async () => [{ name: `load ${loads}` }] };
+        };
+        document.body.innerHTML = `<form id="keptFilter"></form><div id="content">${tableHtml}</div>`;
+        const removed = document.querySelector('nilla-table');
+        await isRendered(() => removed.querySelector('tbody td'));
+        document.getElementById('content').innerHTML = tableHtml;
+        const current = document.querySelector('nilla-table');
+        await isRendered(() => current.querySelector('tbody td'));
+
+        const event = new window.Event('submit', { cancelable: true });
+        document.getElementById('keptFilter').dispatchEvent(event);
+        await tick();
+
+        assert.deepStrictEqual(cells(current), ['load 3']);
+        assert.deepStrictEqual(cells(removed), ['load 1']);
+        assert.strictEqual(event.defaultPrevented, true);
+    });
+
+    it('should load once for each submit when the table was moved', async () => {
+        sessionStorage.clear();
+        let loads = 0;
+        global.fetch = async () => {
+            loads += 1;
+            return { ok: true, json: async () => [{ name: 'Fig' }] };
+        };
+        document.body.innerHTML = `<form id="keptFilter"></form>${tableHtml}<div id="there"></div>`;
+        await tick();
+        document.getElementById('there').append(document.querySelector('nilla-table'));
+        await tick();
+        loads = 0;
+
+        document.getElementById('keptFilter').dispatchEvent(new window.Event('submit', { cancelable: true }));
+        await tick();
+
+        assert.strictEqual(loads, 1);
+    });
+});

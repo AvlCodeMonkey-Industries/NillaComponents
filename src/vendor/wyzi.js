@@ -1,11 +1,12 @@
 /* eslint-disable */
 // Modified for nilla-components: code, quote and table tools (in ./editor), H5 and H6, keeping more tags and attributes,
-// wrapping rather than re-parsing top level content, and indenting only in lists.
+// wrapping rather than re-parsing top level content, indenting only in lists, and escaping link and image attributes.
 /*!
  * Copyright (c) 2023 Momo Bassit.
  * Licensed under the MIT License (MIT)
  * https://github.com/mdbassit/Wysi
  */
+import escape from '../utils/escape.js';
 import { toggleCodeBlock, toggleInlineCode, toggleQuote } from '../utils/editor/blockTools.js';
 import { isUnboldWrapper } from '../utils/editor/elements.js';
 import { handleEditorBeforeInput, handleEditorKeydown, handleEditorPaste } from '../utils/editor/input.js';
@@ -621,7 +622,7 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                 const [linkUrl, linkTarget = '', linkText] = options;
                 if (linkText) {
                     const targetAttr = linkTarget !== '' ? ` target="${linkTarget}"` : '';
-                    const linkTag = `<a href="${linkUrl}"${targetAttr}>${linkText}</a>`;
+                    const linkTag = `<a href="${escape(linkUrl)}"${targetAttr}>${linkText}</a>`;
                     execCommand('insertHTML', linkTag);
                 }
                 break;
@@ -641,8 +642,14 @@ import { handleTableMenuClick, handleTableMenuInput, renderTableMenu } from '../
                     }
                 }
                 const styleAttr = styles.length > 0 ? ` style="${styles.join(' ')}"` : '';
-                const image = `<img src="${imageUrl}" alt="${altText}" class="wysi-selected"${styleAttr}>`;
-                const imageTag = originalHtml ? originalHtml.replace(/<img[^>]+>/i, image) : image;
+                const image = `<img src="${escape(imageUrl)}" alt="${escape(altText)}" class="wysi-selected"${styleAttr}>`;
+                let imageTag = image;
+                if (originalHtml) {
+                    // Swap the image inside its link
+                    const link = buildFragment(originalHtml).firstElementChild;
+                    link.querySelector('img').replaceWith(buildFragment(image));
+                    imageTag = link.outerHTML;
+                }
                 execCommand('insertHTML', imageTag);
                 break;
 

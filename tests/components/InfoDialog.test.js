@@ -213,3 +213,32 @@ describe('info dialog', () => {
         assert.strictEqual(HTMLDialogElement.prototype._closeCalled, 1, 'close should be called once');
     });
 });
+
+describe('info dialog default button', () => {
+    beforeEach(() => {
+        HTMLDialogElement.prototype.showModal = () => {
+        };
+    });
+
+    afterEach(() => {
+        document.querySelectorAll('dialog').forEach(x => x.remove());
+        HTMLDialogElement.prototype.showModal = originalShowModal;
+    });
+
+    it('should use the default button text when a button only has content', async () => {
+        document.body.innerHTML = `<nilla-info><button type="button" data-dialog-content="${textContent}">open</button></nilla-info>`;
+
+        document.querySelector('button').click();
+        await tick();
+
+        assert.equal(getOkayButton()?.textContent, 'OK');
+    });
+
+    it('should use the default button text when shown from script with only content', () => {
+        document.body.innerHTML = `<nilla-info data-dialog-content="${textContent}"></nilla-info>`;
+
+        getInfoDialog().show();
+
+        assert.equal(getOkayButton()?.textContent, 'OK');
+    });
+});

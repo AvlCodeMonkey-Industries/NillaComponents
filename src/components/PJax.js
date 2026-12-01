@@ -6,7 +6,7 @@ import ajaxHeaders from '../utils/ajaxHeaders.js';
 import formActionUrl from '../utils/formActionUrl.js';
 import { formDataToUrl } from '../utils/formData.js';
 import isSameOrigin from '../utils/isSameOrigin.js';
-import { getContentType, getResponseBody, isJson } from '../utils/response.js';
+import { getContentType, isJson } from '../utils/response.js';
 import BaseComponent from './BaseComponent.js';
 import NillaInfo from './InfoDialog.js';
 import defineElement from '../utils/defineElement.js';
@@ -137,6 +137,12 @@ class PJax extends BaseComponent {
     #pendingEntry;
 
     /**
+     * Aborts the latest request.
+     * @type {AbortController|undefined}
+     */
+    #request;
+
+    /**
      * Number of history keys created, to keep keys unique.
      * @type {number}
      */
@@ -247,6 +253,11 @@ class PJax extends BaseComponent {
      * @param {Event} event Click event
      */
     async #onClickListener(event) {
+        // the page, or a component such as share, has already handled it
+        if (event.defaultPrevented) {
+            return;
+        }
+
         let target = /** @type {HTMLAnchorElement} */ (event.target);
         if (target.nodeName !== 'A') {
             target = target.closest('a');
@@ -320,6 +331,11 @@ class PJax extends BaseComponent {
      * @param {Event} event Submit event.
      */
     async #onSubmitListener(event) {
+        // the page has already handled it
+        if (event.defaultPrevented) {
+            return;
+        }
+
         let target = /** @type {HTMLFormElement} */ (event.target);
         if (target.nodeName !== 'FORM') {
             target = target.closest('form');
@@ -396,7 +412,8 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Sends a request to the server, shows the loading indicator while it runs, and handles the result.
+     * Sends a request to the server, shows the loading indicator while it runs, and handles the result. Like a browser
+     * navigation, it stops the one before.
      * @param {URL} url Url to request.
      * @param {string} method Http method to use for request.
      * @param {boolean} updateHistory Update browser history if true.
@@ -404,15 +421,20 @@ class PJax extends BaseComponent {
      * @param {number} [timeout] Request timeout in milliseconds.
      */
     async #send(url, method, updateHistory, body = undefined, timeout = this.#timeout) {
+        this.#request?.abort();
+        const request = new AbortController();
+        this.#request = request;
         this.#showLoadingIndicator();
 
         try {
             const response = await fetch(url, {
                 method,
-                signal: AbortSignal.timeout(timeout),
+                signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeout)]),
                 headers: this.#buildRequestHeaders(),
                 body,
             });
+            // an app's own wrapper around fetch may not stop when told to
+            request.signal.throwIfAborted();
 
             // a redirect is followed by fetch, so show what it led to, unless that needs a full load, such as a sign-in page
             if (response.status === 302 || (response.redirected && !(await PJax.#isFragment(response)))) {
@@ -427,10 +449,15 @@ class PJax extends BaseComponent {
             const pageUrl = response.redirected ? new URL(response.url) : url;
             await this.#processResponse(pageUrl, updateHistory, response, method);
         } catch (error) {
-            await this.#handleResponseError(error);
+            if (!request.signal.aborted) {
+                await this.#handleResponseError(error);
+            }
         } finally {
-            this.#pendingEntry = undefined;
-            this.#hideLoadingIndicator();
+            // a newer request still needs these
+            if (this.#request === request) {
+                this.#pendingEntry = undefined;
+                this.#hideLoadingIndicator();
+            }
         }
     }
 
@@ -465,17 +492,27 @@ class PJax extends BaseComponent {
      * @param {string} method Http method the request used.
      */
     async #processResponse(requestUrl, updateHistory, response, method) {
-        const body = await getResponseBody(response);
-
         if (response.headers.has(HttpHeaders.PJaxRefresh)) {
             PJax.#loadAfresh(requestUrl, method);
             return;
         }
 
-        if (!response.ok || isJson(response)) {
-            this.#showErrorDialog();
+        // the server has nothing to show, so stay on the page, as the browser does
+        if (response.status === 204) {
             return;
         }
+
+        // only HTML belongs in the page. the browser can show or download other content, but only by asking again with a GET
+        if (!getContentType(response).includes('text/html')) {
+            if (method === HttpMethods.GET && !isJson(response)) {
+                PJax.#loadAfresh(requestUrl, method);
+            } else {
+                this.#showErrorDialog();
+            }
+            return;
+        }
+
+        const body = await response.text();
 
         if (!updateHistory && this.#pendingEntry) {
             this.#currentUrlForHistory = this.#pendingEntry.urlForHistory;

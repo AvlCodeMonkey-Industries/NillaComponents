@@ -125,6 +125,25 @@ class Table extends BaseComponent {
     #error = false;
 
     /**
+     * Form to include with requests.
+     * @type {HTMLFormElement|null}
+     */
+    #formElement = null;
+
+    /**
+     * Loads the data again instead of submitting the form.
+     * @param {SubmitEvent} event Submit event.
+     */
+    #submitListener = (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if (!this.#loading) {
+            this.#fetchData();
+        }
+    };
+
+    /**
      * Initialize table by loading settings from sessionStorage, processing HTML to add event handlers, and fetching data from the server.
      */
     constructor() {
@@ -155,9 +174,11 @@ class Table extends BaseComponent {
     }
 
     /**
-     * Fetches data to populate the table once the component is connected to the DOM.
+     * Fetches data to populate the table once the component is connected to the DOM, and listens to the form, which may be
+     * outside the table.
      */
     connectedCallback() {
+        this.#formElement?.addEventListener('submit', this.#submitListener);
         // fetchData is async but we can fire & forget here
         this.#fetchData();
     }
@@ -166,6 +187,7 @@ class Table extends BaseComponent {
      * Clean up when removing component.
      */
     disconnectedCallback() {
+        this.#formElement?.removeEventListener('submit', this.#submitListener);
         super.disconnectedCallback();
     }
 
@@ -285,7 +307,7 @@ class Table extends BaseComponent {
     }
 
     /**
-     * Add event handlers for form submission.
+     * Finds the form and restores its saved values.
      */
     #setupForm() {
         if (!this.#srcForm) {
@@ -296,6 +318,7 @@ class Table extends BaseComponent {
         if (!formElement) {
             return;
         }
+        this.#formElement = formElement;
 
         // read before restoring, while the fields hold what the server sent
         this.#renderedHiddenValues = new Map(Table.#hiddenValues(formElement));
@@ -311,16 +334,6 @@ class Table extends BaseComponent {
                 /* empty */
             }
         }
-
-        formElement.addEventListener('submit', (/** @type {SubmitEvent} */ e) => {
-            // make sure the form doesn't actually submit
-            e.preventDefault();
-            e.stopImmediatePropagation();
-
-            if (!this.#loading) {
-                this.#fetchData();
-            }
-        });
     }
 
     /**

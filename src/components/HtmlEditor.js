@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify';
 import DialogText from '../constants/DialogText.js';
 import renderTemplate from '../utils/renderTemplate.js';
 import BaseComponent from './BaseComponent.js';
+import './ConfirmDialog.js';
 import defineElement from '../utils/defineElement.js';
 import notifyChange from '../utils/notifyChange.js';
 import numberSetting from '../utils/numberSetting.js';
@@ -76,6 +77,15 @@ Purifier.addHook('afterSanitizeAttributes', (node) => {
         node.setAttribute('rel', 'noopener noreferrer');
     }
 });
+
+/**
+ * Remove anything unsafe from HTML.
+ * @param {string} html HTML to clean.
+ * @returns {string} Safe HTML.
+ */
+function sanitize(html) {
+    return Purifier.sanitize(html, { ADD_ATTR: ['target'] });
+}
 
 /**
  * Turn plain text into a paragraph for each line that has something on it.
@@ -214,7 +224,7 @@ class HtmlEditor extends BaseComponent {
      * Sanitize the textarea's value and update the counter.
      */
     #sanitize() {
-        this.#textarea.value = Purifier.sanitize(this.#textarea.value, { ADD_ATTR: ['target'] });
+        this.#textarea.value = sanitize(this.#textarea.value);
         this.#updateCounter();
     }
 
@@ -269,7 +279,6 @@ class HtmlEditor extends BaseComponent {
         const button = this.getElement(Elements.DeleteTable);
         if (button) {
             const { deleteTableContent, deleteTableOk, deleteTableCancel } = this.dataset;
-            // the confirm dialog needs all three, or the table would be deleted without asking
             Object.assign(button.dataset, {
                 dialogContent: deleteTableContent || DialogText.DeleteTable.content,
                 dialogOk: deleteTableOk || DialogText.DeleteTable.ok,
@@ -284,7 +293,7 @@ class HtmlEditor extends BaseComponent {
     async #paste() {
         const content = await readClipboardHtml();
         if (content && this.#textarea && this.isConnected) {
-            window.Wysi.setContent(this.#textarea, content);
+            window.Wysi.setContent(this.#textarea, sanitize(content));
             this.#sanitize();
             // tell the form, after sanitizing, so listeners see the final content
             notifyChange(this.#textarea);
