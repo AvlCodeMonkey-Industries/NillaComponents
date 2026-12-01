@@ -131,10 +131,16 @@ for (const [name, screen] of [['small phone', Screens.Small], ['phone', Screens.
             assert.ok(await docs.run(() => document.activeElement.matches('#list [data-list-remove-button]')));
         });
 
+        it('should copy the prompt for AI tools', async () => {
+            await docs.page.bringToFront();
+            await docs.press('#ai [data-copy-button]');
+            assert.ok(await docs.run(async () => (await navigator.clipboard.readText()).startsWith('Use @avlcodemonkey/nilla-components')));
+        });
+
         it('should copy, and say so', async () => {
             await docs.page.bringToFront();
-            await docs.press('[data-copy-button]');
-            assert.equal(await docs.run(() => document.querySelector('[data-copy-status]').hidden), false);
+            await docs.press('#copy-to-clipboard [data-copy-button]');
+            assert.equal(await docs.run(() => document.querySelector('#copy-to-clipboard [data-copy-status]').hidden), false);
             assert.ok(await docs.run(async () => (await navigator.clipboard.readText()).startsWith('https://example.com/')));
         });
 

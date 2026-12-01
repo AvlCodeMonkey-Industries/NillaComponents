@@ -55,6 +55,7 @@
                         <li><a href="#theming">Theming</a></li>
                         <li><a href="#languages">Languages</a></li>
                         <li><a href="#server">Server contract</a></li>
+                        <li><a href="#ai">Use with AI</a></li>
                     </ul>
                 </details>
                 <details>
@@ -310,6 +311,33 @@ setLocale('fr', { ok: 'OK', cancel: 'Annuler', 'editor.bold': 'Gras' });</code><
                     <li>Check addresses before putting them in <code>href="{{url}}"</code>. Escaping leaves <code>javascript:</code> links as they are.</li>
                     <li>HTML-encode the JSON inside <code>nilla-json</code>, as you would any text.</li>
                 </ul>
+            </section>
+
+            <section id="ai">
+                <hgroup>
+                    <h2>Use with AI</h2>
+                    <p>Give your AI tool this prompt, and it has what it needs to use the components correctly.</p>
+                </hgroup>
+                <nilla-copy-to-clipboard>
+                    <pre><code data-copy-content>Use @avlcodemonkey/nilla-components in this project.
+
+First read docs/llms.txt in the package, or
+https://avlcodemonkey-industries.github.io/NillaComponents/llms.txt,
+and follow its rules.
+
+- Install it from npm, and import only the components the page uses.
+- Import css/tokens.css, then the CSS file of each component that has one.
+- Wrap the existing server-rendered HTML. Keep it working without JavaScript.
+- Use only the attributes the instructions show. Don't invent any.
+- Return what the server contract says.
+- Sanitize HTML editor content on the server.
+
+When you're done, list the components you used, the routes the server needs
+for them, and anything you weren't sure about.</code></pre>
+                    <button type="button" data-copy-button>Copy prompt</button>
+                    <small data-copy-status hidden>Copied</small>
+                </nilla-copy-to-clipboard>
+                <p><a href="./llms.txt">llms.txt</a> is short enough to read in one go: rules, installation, what the server returns, and an example of every component. It's also in the package, at <code>node_modules/@avlcodemonkey/nilla-components/docs/llms.txt</code>. Review what the AI writes as you would anyone's.</p>
             </section>
 
             <!-- ============================== feedback ============================== -->

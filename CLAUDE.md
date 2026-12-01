@@ -56,7 +56,7 @@ dependencies; DOMPurify is the only one, and SortableJS is an optional peer pass
 ## Adding or changing a component
 
 Update together: `package.json` `exports`, `src/index.js`, `css/<name>.css` + `css/nilla.css`, the component's section
-in `docs/index.html` (live demo in a `<template>`, attribute table), and the README table. Don't edit `CHANGELOG.md`
+in `docs/index.html` (live demo in a `<template>`, attribute table), its example in `docs/llms.txt`, and the README table. Don't edit `CHANGELOG.md`
 until the first release is published.
 
 This repository is public and the owner's apps are private. Never name those apps, or describe them, in tracked files,

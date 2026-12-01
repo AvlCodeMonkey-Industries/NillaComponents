@@ -75,6 +75,7 @@
     "files": [
         "src",
         "css",
+        "docs/llms.txt",
         "THIRD_PARTY_NOTICES.md",
         "CHANGELOG.md"
     ],

@@ -1,0 +1,319 @@
+# Nilla Components
+
+> Vanilla JavaScript web components that enhance plain, server-rendered HTML. No framework, and no build step required. npm package: `@avlcodemonkey/nilla-components`.
+
+Instructions for AI tools that write code with this package. The full documentation, with every attribute and live demos, is at https://avlcodemonkey-industries.github.io/NillaComponents/. When something isn't here, look there or in the package's `src` folder rather than guessing.
+
+## Rules
+
+- Wrap working HTML. Forms, links, buttons and tables must make sense before the JavaScript loads.
+- Don't build component markup in JavaScript. Render it on the server, or insert it whole with `innerHTML`. `document.createElement` followed by adding children doesn't work.
+- Components find their parts by `data-*` attributes. Use only the ones documented, and don't invent attributes or use classes instead.
+- Import only the components the page uses, once. Importing registers the element.
+- Data comes from the same site only. Other origins aren't requested.
+- Escape values on the server as usual. Sanitize the HTML editor's content on the server, every time.
+- In table row templates, quote attributes that have placeholders, and check addresses before putting them in `href`.
+- State changes go in forms, never in links.
+- Don't add ARIA that the component sets itself, such as `aria-expanded`, `aria-sort` or `aria-busy`.
+- Don't add other libraries for what a component does.
+
+## Install
+
+```sh
+npm install @avlcodemonkey/nilla-components
+```
+
+```js
+import '@avlcodemonkey/nilla-components/table';
+import '@avlcodemonkey/nilla-components/confirm-dialog';
+```
+
+`import '@avlcodemonkey/nilla-components';` registers everything. CSS, either all of it or `tokens.css` first and then one file for each component that has one:
+
+```css
+@import url("@avlcodemonkey/nilla-components/css");
+```
+
+```css
+@import url("@avlcodemonkey/nilla-components/css/tokens.css");
+@import url("@avlcodemonkey/nilla-components/css/table.css");
+@import url("@avlcodemonkey/nilla-components/css/dialog.css");
+```
+
+CSS files: `alert.css`, `autocomplete.css`, `dialog.css` (info, confirm and unsaved changes), `file-to-textarea.css`, `html-editor.css`, `json.css`, `list.css`, `nav-toggle.css`, `pjax.css`, `slider-input.css`, `table.css`, `unsaved-changes.css`. The other components have none.
+
+Theme with `--nilla-*` custom properties on `:root`, such as `--nilla-primary`, `--nilla-background`, `--nilla-surface`, `--nilla-color`, `--nilla-border`, `--nilla-error` and `--nilla-radius`. Dark colors apply only when the page sets `color-scheme`.
+
+Without a bundler, the page needs an import map for the package, and for `dompurify` if it uses the HTML editor.
+
+Spanish text: `import '@avlcodemonkey/nilla-components/locales/es';` and set `lang="es"` on `<html>`. Other languages: `setLocale(lang, texts)` from `@avlcodemonkey/nilla-components/utils`.
+
+## Server contract
+
+- Every request has the header `X-Requested-With: XMLHttpRequest`.
+- Table: returns a JSON array of objects.
+- Autocomplete: gets `query` in the query string, returns a JSON array of `{ "label": "…", "value": "…" }`.
+- PJax: requests also have `x-pjax: true` and `x-pjax-version`. Return the `text/html` for the target element only, not a whole page. Optional response headers: `x-pjax-title`, `x-pjax-description`, `x-pjax-canonical`, `x-pjax-og-type`, `x-pjax-push-url`, `x-pjax-refresh`. Send `Vary: X-PJax` if a shared cache is in front.
+
+## Components
+
+### Alert (`alert`)
+
+A message the user can dismiss. `data-variant`: `success`, `error` or `warning`.
+
+```html
+<nilla-alert data-variant="success">
+    <div role="status">
+        <p>Saved.</p>
+        <button type="button" data-alert-dismiss aria-label="Dismiss">×</button>
+    </div>
+</nilla-alert>
+```
+
+### Autocomplete (`autocomplete`)
+
+Suggestions from the server. The hidden input is submitted. Give it `value`, and the display input `value` and `data-label`, when a value is already chosen.
+
+```html
+<nilla-autocomplete data-src-url="/users/search" data-empty-message="No matches.">
+    <label>User <input type="text" autocomplete="off" data-autocomplete-display></label>
+    <input type="hidden" name="userId" data-autocomplete-value>
+</nilla-autocomplete>
+```
+
+### Confirm dialog (`confirm-dialog`)
+
+Asks before a link or button does its normal thing. Only `data-dialog-content` is required.
+
+```html
+<form action="/files/3/delete" method="post">
+    <nilla-confirm>
+        <button type="submit" data-dialog-content="Delete this file?" data-dialog-ok="Delete" data-dialog-cancel="Keep it">Delete</button>
+    </nilla-confirm>
+</form>
+```
+
+### Copy to clipboard (`copy-to-clipboard`)
+
+Needs HTTPS or localhost.
+
+```html
+<nilla-copy-to-clipboard>
+    <input type="text" value="https://example.com/invite" readonly data-copy-content aria-label="Invite link">
+    <button type="button" data-copy-button>Copy</button>
+    <small data-copy-status hidden>Copied</small>
+</nilla-copy-to-clipboard>
+```
+
+### Date formatter (`date-formatter`)
+
+Shows a UTC date in the reader's time and the page's language. Without a format it's written the way the language does. A date without a time is that day everywhere.
+
+```html
+<nilla-date data-date-format="MMM D, YYYY [at] h:mm A">2026-11-29T15:30:00Z</nilla-date>
+```
+
+### Date time input (`datetime-input`)
+
+The user edits local time, and the hidden input submits UTC.
+
+```html
+<nilla-datetime-input>
+    <label>Starts <input type="datetime-local" data-datetime-local></label>
+    <input type="hidden" name="startsUtc" value="2026-12-01T14:00:00Z" data-datetime-hidden>
+</nilla-datetime-input>
+```
+
+### Display toggle (`display-toggle`)
+
+Shows the fields that go with the selected option. Hidden fields still submit and validate, so don't make them `required`. One select for each component.
+
+```html
+<nilla-display-toggle>
+    <label>Type
+        <select name="type" data-display-toggle-trigger>
+            <option value="percent" data-display-toggle-target="percent">Percent</option>
+            <option value="users" data-display-toggle-target="users">Users</option>
+        </select>
+    </label>
+    <label data-display-toggle="percent">Percent <input type="number" name="percent"></label>
+    <label data-display-toggle="users">Users <input type="text" name="users"></label>
+</nilla-display-toggle>
+```
+
+### File to textarea (`file-to-textarea`)
+
+Reads a text file into a textarea. `data-max-bytes` is a plain number.
+
+```html
+<nilla-file-to-textarea data-max-bytes="20000">
+    <label>Import <input type="file" accept=".json" data-file-input></label>
+    <small data-file-error hidden></small>
+    <textarea name="content" aria-label="Content"></textarea>
+</nilla-file-to-textarea>
+```
+
+### HTML editor (`html-editor`)
+
+A rich text editor. The textarea is submitted, with HTML in it, so encode its content. The counter is optional, and needs `maxlength`.
+
+```html
+<nilla-html-editor>
+    <textarea name="body" maxlength="2000" aria-label="Body" data-html-input>&lt;p&gt;Text&lt;/p&gt;</textarea>
+    <small data-html-counter data-over-text="{{count}} over"><span data-html-count></span> / <span data-html-max></span> <span data-html-over></span></small>
+</nilla-html-editor>
+```
+
+### Info dialog (`info-dialog`)
+
+Shows a message. With the attributes on the component itself, open it with `element.show()`.
+
+```html
+<nilla-info>
+    <button type="button" data-dialog-content="Reports update every hour." data-dialog-ok="Got it">What's this?</button>
+</nilla-info>
+```
+
+### JSON formatter (`json-formatter`)
+
+HTML-encode the JSON.
+
+```html
+<nilla-json>{"name":"report","enabled":true}</nilla-json>
+```
+
+### List (`list`, or `list-sortable` for dragging)
+
+Adds, removes and reorders items. Arrow keys on the drag handle reorder. Dragging needs `npm install sortablejs` and the `list-sortable` import instead of `list`.
+
+```html
+<nilla-list data-index-placeholder="{{index}}">
+    <template data-list-template>
+        <div data-list-item>
+            <button type="button" data-list-drag-handle aria-label="Move">⠿</button>
+            <input type="email" name="emails[{{index}}]" aria-label="Email">
+            <button type="button" data-list-remove-button aria-label="Remove">×</button>
+        </div>
+    </template>
+    <div data-list-container></div>
+    <p data-list-empty-message>No email addresses yet.</p>
+    <button type="button" data-list-add-button>Add email</button>
+</nilla-list>
+```
+
+### Nav toggle (`nav-toggle`)
+
+A side nav: a drawer at 1024px and below, and collapsible to icons above that. The nav must be inside. Labels are plain spans; icons have `aria-hidden="true"`.
+
+```html
+<nilla-nav-toggle>
+    <button type="button" popovertarget="side-nav" data-nav-toggle-drawer>Menu</button>
+    <button type="button" data-nav-toggle-target="side-nav" aria-controls="side-nav">Menu</button>
+    <nav id="side-nav" aria-label="Main" popover>
+        <button type="button" popovertarget="side-nav" popovertargetaction="hide" data-nav-toggle-drawer>Close</button>
+        <ul>
+            <li><a href="/"><span aria-hidden="true">⌂</span> <span>Home</span></a></li>
+        </ul>
+    </nav>
+</nilla-nav-toggle>
+```
+
+### PJax (`pjax`)
+
+Loads same-origin links and forms into the target without a full page load. Usually wraps the page body. `data-scroll`: `top` (default), `target` or `none`. `data-pjax-no-follow` on a link or form leaves it to the browser. `data-pjax-method` on a form sends `PUT`, `DELETE` and so on. Scripts in responses don't run.
+
+```html
+<nilla-pjax data-version="1.0.0">
+    <nav aria-label="Pages"><a href="/reports">Reports</a></nav>
+    <div data-pjax-loading-indicator></div>
+    <main data-pjax-target>Content</main>
+    <nilla-info data-pjax-info-dialog data-dialog-content="That page couldn't be loaded."></nilla-info>
+</nilla-pjax>
+```
+
+### Share (`share`)
+
+Opens the share sheet where there is one. Otherwise it's an ordinary link.
+
+```html
+<nilla-share><a href="https://example.com/post" title="Post title">Share</a></nilla-share>
+```
+
+### Slider input (`slider-input`)
+
+Keeps a range and a number input in sync. Give only one a name.
+
+```html
+<nilla-slider-input>
+    <input type="range" min="0" max="100" value="25" data-slider-range aria-label="Volume slider">
+    <input type="number" name="volume" min="0" max="100" value="25" data-slider-text aria-label="Volume">
+</nilla-slider-input>
+```
+
+### Table (`table`)
+
+Loads all rows once, then searches, sorts and pages in the browser. `{{property}}` is escaped. `{{#if property}}…{{/if}}` and `{{#if !property}}…{{/if}}` can't be nested, and go inside a cell or around a whole row. `data-key` saves the user's settings. For a filter form, use `data-src-form` with the form's ID instead of `data-src-url`; the form must come before the table.
+
+```html
+<nilla-table data-key="people" data-src-url="/people/list" data-sort-property="name">
+    <input type="search" data-table-search aria-label="Search">
+    <table>
+        <thead><tr><th data-property="name">Name</th><th data-property="team">Team</th></tr></thead>
+        <tbody>
+            <template><tr><td>{{name}}</td><td>{{team}}</td></tr></template>
+            <tr data-table-status>
+                <td colspan="2">
+                    <span data-table-loading>Loading…</span>
+                    <span data-table-empty hidden>No people.</span>
+                    <span data-table-error hidden>Couldn't load people. <button type="button" data-table-retry>Retry</button></span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <div data-table-pager>
+        <small><span data-table-start-row></span>–<span data-table-end-row></span> of <span data-table-filtered-rows></span></small>
+        <button type="button" data-table-previous-page>Previous</button>
+        <button type="button" data-table-next-page>Next</button>
+    </div>
+</nilla-table>
+```
+
+### Time offset select (`time-offset-select`)
+
+Selects the browser's UTC offset. Values are minutes east of UTC.
+
+```html
+<nilla-time-offset data-browser-default="true">
+    <label>Time zone
+        <select name="offset">
+            <option value="-300">UTC−05:00</option>
+            <option value="0" selected>UTC</option>
+        </select>
+    </label>
+</nilla-time-offset>
+```
+
+### Unsaved changes (`unsaved-changes`)
+
+Warns before leaving a changed form. `data-unsaved="true"` treats it as changed from the start, such as after a failed save.
+
+```html
+<nilla-unsaved-changes>
+    <form action="/posts/3" method="post">
+        <label>Title <input type="text" name="title" value="Report"></label>
+        <button type="submit">Save</button>
+        <span data-unsaved-indicator hidden>Unsaved changes</span>
+    </form>
+</nilla-unsaved-changes>
+```
+
+## Events
+
+- `nilla:pjax-navigating` on `document`, before PJax navigates. Cancelable: after `preventDefault()`, call the event's `proceed()` or `cancel()`.
+- `nilla:pjax-error` on the form that was sent, or else on `nilla-pjax`, when a request fails. Bubbles.
+- `nilla:list-reorder` on `nilla-list`, after an item moves. Bubbles.
+- `input` and `change`, whenever a component changes form content.
+
+## Your own components
+
+Extend `BaseComponent` from `@avlcodemonkey/nilla-components/base-component`, or `BaseDialog` from `@avlcodemonkey/nilla-components/base-dialog`, and register with `defineElement` from `@avlcodemonkey/nilla-components/utils`. Find parts with `this.getElement('name')`, which looks for `data-{prefix}-name`.

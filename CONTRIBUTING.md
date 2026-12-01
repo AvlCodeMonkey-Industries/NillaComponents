@@ -38,7 +38,7 @@ npm run docs   # http://localhost:8080/
 2. Add `css/my-thing.css` if it needs styles, and import it in `css/nilla.css`.
 3. Add an `exports` entry in `package.json`, and export it from `src/index.js`.
 4. Add `tests/components/MyThing.test.js`.
-5. Add a section with a live demo to `docs/index.html`, and a row to the README table.
+5. Add a section with a live demo to `docs/index.html`, an example to `docs/llms.txt`, and a row to the README table.
 
 ## AI-assisted contributions
 

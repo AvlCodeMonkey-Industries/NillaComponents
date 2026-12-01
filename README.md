@@ -61,6 +61,11 @@ button, and the share sheet.
 Without a bundler, the page needs an import map for DOMPurify and SortableJS.
 [The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#installation) have an example.
 
+## Use with AI
+
+Point your AI tool at [llms.txt](https://avlcodemonkey-industries.github.io/NillaComponents/llms.txt), which is also in the package
+as `docs/llms.txt`. [The docs](https://avlcodemonkey-industries.github.io/NillaComponents/#ai) have a prompt to copy.
+
 ## Languages
 
 The components' own text is in English. For Spanish, import `@avlcodemonkey/nilla-components/locales/es`, and it's used wherever

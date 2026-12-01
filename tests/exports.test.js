@@ -45,7 +45,7 @@ describe('package exports', () => {
         }
     });
 
-    for (const file of ['README.md', 'docs/index.html']) {
+    for (const file of ['README.md', 'docs/index.html', 'docs/llms.txt']) {
         it(`should resolve every import shown in ${file}`, async () => {
             const text = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
             const specifiers = new Set(text.match(/(?<=['"])@avlcodemonkey\/nilla-components[\w./-]*(?=['"])/g));
