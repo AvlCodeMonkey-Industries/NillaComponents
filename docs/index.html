@@ -207,6 +207,18 @@ nilla-alert {
     --nilla-error: var(--color-error);
     --nilla-success: var(--color-success);
 }</code></pre>
+                <p>
+                    Sizes are in <code>rem</code> and assume a 16px root font size. Some frameworks, chota included, set
+                    <code>html { font-size: 62.5% }</code>, which shrinks them all. Scale the size tokens back up:
+                </p>
+                <pre><code>:root {
+    --nilla-spacing: 1.6rem;
+    --nilla-radius: .6rem;
+    --nilla-dialog-width: 51.2rem;
+    --nilla-nav-width: 25.6rem;
+    --nilla-nav-minimized-width: 6.4rem;
+}</code></pre>
+                <p>The editor's buttons, the table's search box and the progress bar have fixed sizes, so check those in your page.</p>
                 <figure>
                     <table>
                         <thead><tr><th>Token</th><th>Used for</th></tr></thead>
@@ -219,6 +231,7 @@ nilla-alert {
                             <tr><td><code>--nilla-border</code></td><td>Borders</td></tr>
                             <tr><td><code>--nilla-error</code>, <code>--nilla-success</code>, <code>--nilla-warning</code></td><td>States</td></tr>
                             <tr><td><code>--nilla-radius</code>, <code>--nilla-spacing</code>, <code>--nilla-shadow</code>, <code>--nilla-transition</code></td><td>Shape, rhythm, and motion</td></tr>
+                            <tr><td><code>--nilla-dialog-width</code></td><td>Widest a dialog gets, <code>32rem</code> by default. Set it on <code>:root</code>: dialogs are added to the end of the body, so setting it on a component does nothing</td></tr>
                             <tr><td><code>--nilla-font-mono</code></td><td>JSON and code</td></tr>
                         </tbody>
                     </table>
@@ -491,7 +504,7 @@ for them, and anything you weren't sure about.</code></pre>
                         <tr><td><code>th[data-property]</code></td><td>Makes a column sortable by that row property. Search only looks at these properties. The heading's content is put in a <code>button[data-table-sort-button]</code> for keyboard users, unless it already has a button, which is used instead. A heading with another control, such as a link, is left as it is and only sorts on click. A sorted heading gets <code>aria-sort</code>, and the CSS draws an arrow from it; restyle it with <code>th[aria-sort] &gt; button::after</code>.</td></tr>
                         <tr><td><code>data-table-search</code>, <code>-per-page</code>, <code>-first-page</code>, <code>-previous-page</code>, <code>-next-page</code>, <code>-last-page</code>, <code>-retry</code></td><td>Controls.</td></tr>
                         <tr><td><code>data-table-start-row</code>, <code>-end-row</code>, <code>-filtered-rows</code></td><td>Filled with counts. Put them in an element of their own: its text is read out to screen reader users after they search, change pages, or reload.</td></tr>
-                        <tr><td><code>data-table-loading</code>, <code>-empty</code>, <code>-error</code>, <code>-status</code></td><td>Shown and hidden with the <code>hidden</code> attribute as the state changes.</td></tr>
+                        <tr><td><code>data-table-loading</code>, <code>-empty</code>, <code>-error</code>, <code>-status</code></td><td>Shown and hidden with the <code>hidden</code> attribute as the state changes. Put the parts inside one <code>data-table-status</code> row, or give each its own row, marked with both <code>data-table-status</code> and the part.</td></tr>
                     </tbody>
                 </table>
                 <h3>Row templates</h3>
@@ -805,6 +818,18 @@ List.useSortable(window.Sortable);</code></pre>
                     </tbody>
                 </table>
                 <p>The toolbar's tools are fixed: formats, bold, italic, strikethrough, code, code blocks, quotes, rules, tables, lists, indenting, links, and images. There is no text alignment, which would need inline styles.</p>
+                <p>
+                    If your server sanitizes with a list of what's allowed, include what the editor keeps. Tags: <code>p</code>,
+                    <code>br</code>, <code>h1</code>–<code>h6</code>, <code>strong</code>, <code>em</code>, <code>s</code>, <code>code</code>,
+                    <code>pre</code>, <code>blockquote</code>, <code>hr</code>, <code>ul</code>, <code>ol</code>, <code>li</code>,
+                    <code>a</code>, <code>img</code>, <code>table</code>, <code>thead</code>, <code>tbody</code>, <code>tfoot</code>,
+                    <code>tr</code>, <code>th</code>, <code>td</code> and <code>input</code> (task list checkboxes). Attributes:
+                    <code>href</code>, <code>target</code>, <code>rel</code> and <code>title</code> on links; <code>src</code>,
+                    <code>alt</code>, <code>title</code> and <code>style</code> on images; <code>start</code> on <code>ol</code>;
+                    <code>align</code>, <code>colspan</code> and <code>rowspan</code> on cells; <code>type</code>, <code>checked</code> and
+                    <code>disabled</code> on <code>input</code>, allowing only checkboxes; and <code>style</code> for <code>text-align</code>
+                    on paragraphs, headings and lists.
+                </p>
                 <p>An image's size and position are inline styles too. A Content Security Policy without <code>'unsafe-inline'</code> for styles blocks them, both in the editor and wherever the HTML is shown, and the image appears at its own size.</p>
                 <h3>Changing labels</h3>
                 <p>Labels follow the page's <a href="#languages">language</a>. To change some in one editor, use the same keys.</p>

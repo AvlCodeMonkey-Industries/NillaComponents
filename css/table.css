@@ -60,7 +60,9 @@ nilla-table {
         text-align: center;
     }
 
-    & [data-table-error] {
+    /* the cell too, for a row that is the error part, whose cells have their own color above */
+    & [data-table-error],
+    & [data-table-error] td {
         color: var(--nilla-error);
     }
 

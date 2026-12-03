@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-03
+
+### Added
+
+- `--nilla-dialog-width` token for the widest a dialog gets.
+- Docs for pages with a smaller root font size, and the tags a server sanitizer needs for the HTML editor.
+
+### Fixed
+
+- Table: with a status row each for loading, error and empty, the loading row no longer shows beside the others, and the error
+  text uses the error color.
+- Table: a row around some of the parts is hidden even when another status row comes before it.
+
 ## [0.1.0] - 2026-12-01
 
 First release.

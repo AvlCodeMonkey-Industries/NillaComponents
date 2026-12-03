@@ -20,6 +20,7 @@
     --nilla-warning: light-dark(#8d5300, #e0a84a);
     --nilla-radius: .375rem;
     --nilla-spacing: 1rem;
+    --nilla-dialog-width: 32rem;
     --nilla-font-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
     --nilla-shadow: 0 .25rem 1rem light-dark(rgb(15 23 32 / 12%), rgb(0 0 0 / 45%));
     --nilla-transition: .2s ease-in-out;

@@ -164,6 +164,19 @@ point them at your framework's variables:
 The light values are used unless your page opts into dark mode with `color-scheme: light dark` (follow the reader's setting) or
 `color-scheme: dark` on `:root`. The package CSS never sets `color-scheme`, so it won't change the rest of your page.
 
+Sizes are in `rem` and assume a 16px root font size. chota and some other frameworks set `html { font-size: 62.5% }`, so
+scale the size tokens back up:
+
+```css
+:root {
+    --nilla-spacing: 1.6rem;
+    --nilla-radius: .6rem;
+    --nilla-dialog-width: 51.2rem;
+    --nilla-nav-width: 25.6rem;
+    --nilla-nav-minimized-width: 6.4rem;
+}
+```
+
 ## Development
 
 Requires Node 22 or newer.

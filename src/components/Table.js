@@ -518,10 +518,12 @@ class Table extends BaseComponent {
             }
         }
 
-        // hide the status row when it has nothing to show, so it doesn't leave an empty row above the data
-        const statusRow = this.getElement(TableElements.Status);
-        if (statusRow) {
-            statusRow.hidden = status.every(([, hidden]) => hidden);
+        // hide a row around the parts when it has nothing to show, so it doesn't leave an empty row above the data. a row
+        // that is itself one of the parts was already shown or hidden above
+        for (const row of this.getElements(TableElements.Status)) {
+            if (!status.some(([key]) => row.matches(`[data-table-${key}]`))) {
+                row.hidden = status.every(([, hidden]) => hidden);
+            }
         }
     }
 

@@ -5,7 +5,7 @@ nilla-confirm {
 }
 
 dialog[data-nilla-dialog] {
-    max-width: min(32rem, calc(100vw - 2rem));
+    max-width: min(var(--nilla-dialog-width, 32rem), calc(100vw - 2rem));
     padding: 0;
     border: none;
     border-radius: var(--nilla-radius);

@@ -1614,3 +1614,81 @@ describe('nilla-table announcements', () => {
         console.error = originalError;
     });
 });
+
+describe('nilla-table with a status row for each part', () => {
+    const rowsHtml = `
+        <nilla-table data-key="parts" data-src-url="/api/parts">
+            <table>
+                <thead><tr><th data-property="name">Name</th></tr></thead>
+                <tbody>
+                    <template><tr><td>{{name}}</td></tr></template>
+                    <tr data-table-status data-table-loading><td>Loading</td></tr>
+                    <tr data-table-status data-table-error hidden><td>Error</td></tr>
+                    <tr data-table-status data-table-empty hidden><td>No rows</td></tr>
+                </tbody>
+            </table>
+        </nilla-table>`;
+    const originalFetch = globalThis.fetch;
+    const originalError = console.error;
+    const shown = () => ['loading', 'error', 'empty'].filter(part => !document.querySelector(`[data-table-${part}]`).hidden);
+
+    /**
+     * Renders the table and waits until it has loaded.
+     * @param {Response} response What the list request returns.
+     * @param {string} [html] Markup to render.
+     */
+    async function render(response, html = rowsHtml) {
+        sessionStorage.clear();
+        globalThis.fetch = window.fetch = async () => response;
+        document.body.innerHTML = html;
+        await isRendered(() => document.querySelector('[data-table-loading]').hidden);
+        await tick();
+    }
+
+    beforeEach(() => {
+        console.error = () => {
+        };
+    });
+
+    afterEach(() => {
+        document.body.innerHTML = '';
+        globalThis.fetch = window.fetch = originalFetch;
+        console.error = originalError;
+    });
+
+    /**
+     * A successful JSON response holding rows.
+     * @param {object[]} rows Rows to send.
+     * @returns {Response} The response.
+     */
+    const json = rows => new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json' } });
+
+    it('should show only the empty row when there are no rows', async () => {
+        await render(json([]));
+
+        assert.deepStrictEqual(shown(), ['empty']);
+    });
+
+    it('should show only the error row when loading fails', async () => {
+        await render(new Response('', { status: 500 }));
+
+        assert.deepStrictEqual(shown(), ['error']);
+    });
+
+    it('should show no status row when there are rows', async () => {
+        await render(json([{ name: 'a' }]));
+
+        assert.deepStrictEqual(shown(), []);
+    });
+
+    it('should hide a row around other parts when it follows a row that is a part', async () => {
+        const mixedHtml = rowsHtml.replace(
+            /<tr data-table-status data-table-error[^]*No rows<\/td><\/tr>/,
+            '<tr data-table-status data-wrapper><td><span data-table-error hidden>Error</span><span data-table-empty hidden>No rows</span></td></tr>',
+        );
+
+        await render(json([{ name: 'a' }]), mixedHtml);
+
+        assert.strictEqual(document.querySelector('[data-wrapper]').hidden, true);
+    });
+});

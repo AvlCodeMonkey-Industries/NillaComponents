@@ -42,7 +42,7 @@ import '@avlcodemonkey/nilla-components/confirm-dialog';
 
 CSS files: `alert.css`, `autocomplete.css`, `dialog.css` (info, confirm and unsaved changes), `file-to-textarea.css`, `html-editor.css`, `json.css`, `list.css`, `nav-toggle.css`, `pjax.css`, `slider-input.css`, `table.css`, `unsaved-changes.css`. The other components have none.
 
-Theme with `--nilla-*` custom properties on `:root`, such as `--nilla-primary`, `--nilla-background`, `--nilla-surface`, `--nilla-color`, `--nilla-border`, `--nilla-error` and `--nilla-radius`. Dark colors apply only when the page sets `color-scheme`.
+Theme with `--nilla-*` custom properties on `:root`, such as `--nilla-primary`, `--nilla-background`, `--nilla-surface`, `--nilla-color`, `--nilla-border`, `--nilla-error`, `--nilla-radius`, `--nilla-spacing` and `--nilla-dialog-width`. Sizes are in `rem` for a 16px root: with `html { font-size: 62.5% }` (chota), set `--nilla-spacing: 1.6rem`, `--nilla-radius: .6rem`, `--nilla-dialog-width: 51.2rem`, `--nilla-nav-width: 25.6rem` and `--nilla-nav-minimized-width: 6.4rem`. Set `--nilla-dialog-width` on `:root`, since dialogs are added to the end of the body. Dark colors apply only when the page sets `color-scheme`.
 
 Without a bundler, the page needs an import map for the package, and for `dompurify` if it uses the HTML editor.
 
@@ -155,7 +155,7 @@ Reads a text file into a textarea. `data-max-bytes` is a plain number.
 
 ### HTML editor (`html-editor`)
 
-A rich text editor. The textarea is submitted, with HTML in it, so encode its content. The counter is optional, and needs `maxlength`.
+A rich text editor. The textarea is submitted, with HTML in it, so encode its content. The counter is optional, and needs `maxlength`. A server sanitizer with an allow list needs the tags `p`, `br`, `h1`–`h6`, `strong`, `em`, `s`, `code`, `pre`, `blockquote`, `hr`, `ul`, `ol`, `li`, `a`, `img`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` and `input` (checkboxes only), and the attributes `href`, `target`, `rel` and `title` on links, `src`, `alt`, `title` and `style` on images, `start` on `ol`, `align`, `colspan` and `rowspan` on cells, `type`, `checked` and `disabled` on `input`, and `style` for `text-align` on paragraphs, headings and lists.
 
 ```html
 <nilla-html-editor>
@@ -252,7 +252,7 @@ Keeps a range and a number input in sync. Give only one a name.
 
 ### Table (`table`)
 
-Loads all rows once, then searches, sorts and pages in the browser. `{{property}}` is escaped. `{{#if property}}…{{/if}}` and `{{#if !property}}…{{/if}}` can't be nested, and go inside a cell or around a whole row. `data-key` saves the user's settings. For a filter form, use `data-src-form` with the form's ID instead of `data-src-url`; the form must come before the table.
+Loads all rows once, then searches, sorts and pages in the browser. `{{property}}` is escaped. `{{#if property}}…{{/if}}` and `{{#if !property}}…{{/if}}` can't be nested, and go inside a cell or around a whole row. The loading, empty and error parts go inside one `data-table-status` row, or each gets its own row marked with `data-table-status` and the part; rows without `data-table-status` are removed. `data-key` saves the user's settings. For a filter form, use `data-src-form` with the form's ID instead of `data-src-url`; the form must come before the table.
 
 ```html
 <nilla-table data-key="people" data-src-url="/people/list" data-sort-property="name">
