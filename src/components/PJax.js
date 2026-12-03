@@ -719,10 +719,15 @@ class PJax extends BaseComponent {
         const targetElement = /** @type {HTMLElement|undefined} */ (this.getElement(Elements.Target));
         if (targetElement) {
             if (document.startViewTransition) {
-                // wait for the swap, so scrolling and focus happen with the new content in place
-                await document.startViewTransition(() => {
+                const transition = document.startViewTransition(() => {
                     targetElement.innerHTML = body;
-                }).updateCallbackDone;
+                });
+                // the browser skips the animation when the page is hidden or another transition starts. the content is
+                // still swapped, so that rejection isn't an error
+                transition.ready.catch(() => {
+                });
+                // wait for the swap, so scrolling and focus happen with the new content in place
+                await transition.updateCallbackDone;
             } else {
                 targetElement.innerHTML = body;
             }

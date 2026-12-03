@@ -2003,3 +2003,36 @@ describe('nilla-pjax errors', () => {
         assert.equal(warns(), true);
     });
 });
+
+describe('nilla-pjax with a skipped view transition', () => {
+    const originalFetch = global.fetch;
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        global.fetch = async () => new Response('Swapped', { headers: { 'Content-Type': 'text/html' } });
+        // as the browser does when the page is hidden or another transition starts: the swap happens, but `ready` rejects
+        document.startViewTransition = (update) => {
+            update();
+            return {
+                updateCallbackDone: Promise.resolve(),
+                ready: Promise.reject(new DOMException('Transition was skipped', 'AbortError')),
+            };
+        };
+        document.body.innerHTML = pjaxHtml;
+        await isRendered(getPjax);
+    });
+
+    afterEach(() => {
+        delete document.startViewTransition;
+        global.fetch = originalFetch;
+    });
+
+    it('should swap the content without an unhandled error when the animation is skipped', async () => {
+        document.getElementById('test-link').click();
+        // an unhandled rejection fails this test
+        await isRendered(() => getTarget().textContent === 'Swapped');
+        await tick();
+
+        assert.equal(getTarget().textContent, 'Swapped');
+    });
+});
