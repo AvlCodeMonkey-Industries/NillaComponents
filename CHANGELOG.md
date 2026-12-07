@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-07
+
+### Added
+
+- PJax: `x-pjax-title` and `x-pjax-description` can carry any text, percent-encoded as UTF-8 after `UTF-8''`.
+
+### Changed
+
+- PJax: an empty `x-pjax-description` removes the description tags, instead of leaving the previous page's.
+
 ## [0.1.2] - 2026-12-03
 
 ### Fixed

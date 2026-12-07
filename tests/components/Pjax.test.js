@@ -2036,3 +2036,79 @@ describe('nilla-pjax with a skipped view transition', () => {
         assert.equal(getTarget().textContent, 'Swapped');
     });
 });
+
+describe('nilla-pjax title and description headers', () => {
+    const originalFetch = global.fetch;
+    const originalHead = document.head.innerHTML;
+    const encode = text => `UTF-8''${encodeURIComponent(text)}`;
+    const description = () => document.querySelector('meta[name="description"]')?.content;
+    const ogDescription = () => document.querySelector('meta[property="og:description"]')?.content;
+
+    /**
+     * Follows a link to a page sent with these headers, and waits for its content.
+     * @param {object} headers Response headers besides the content type.
+     */
+    async function load(headers) {
+        global.fetch = async () => new Response('Loaded', { headers: { 'Content-Type': 'text/html', ...headers } });
+        document.getElementById('test-link').click();
+        await isRendered(() => getTarget().textContent === 'Loaded');
+        await tick();
+    }
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        document.head.innerHTML = `<title>${defaultTitle}</title>
+            <meta name="description" content="About A"><meta property="og:description" content="About A">`;
+        document.body.innerHTML = pjaxHtml;
+        await isRendered(getPjax);
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        document.head.innerHTML = originalHead;
+    });
+
+    it('should decode the title and description when they are marked as UTF-8', async () => {
+        const text = 'Editar publicación — “x” 日本 100%';
+
+        await load({ 'x-pjax-title': encode(text), 'x-pjax-description': encode(text) });
+
+        assert.equal(document.title, text);
+        assert.equal(description(), text);
+        assert.equal(ogDescription(), text);
+    });
+
+    it('should keep a plain value as it is when it holds percent signs', async () => {
+        await load({ 'x-pjax-title': '100% done %20' });
+
+        assert.equal(document.title, '100% done %20');
+    });
+
+    it('should use the value as sent when its encoding is malformed', async () => {
+        await load({ 'x-pjax-title': `${encode('')}50%` });
+
+        assert.equal(document.title, `${encode('')}50%`);
+    });
+
+    for (const [name, value] of [['empty', ''], ['empty once decoded', encode('')]]) {
+        it(`should remove the description when its header is ${name}`, async () => {
+            await load({ 'x-pjax-description': value });
+
+            assert.equal(description(), undefined);
+            assert.equal(ogDescription(), undefined);
+        });
+    }
+
+    it('should keep the description when there is no header for it', async () => {
+        await load({});
+
+        assert.equal(description(), 'About A');
+        assert.equal(ogDescription(), 'About A');
+    });
+
+    it('should keep the title when its header is empty once decoded', async () => {
+        await load({ 'x-pjax-title': encode('') });
+
+        assert.equal(document.title, defaultTitle);
+    });
+});

@@ -305,7 +305,7 @@ setLocale('fr', { ok: 'OK', cancel: 'Annuler', 'editor.bold': 'Gras' });</code><
                         <thead><tr><th>Header</th><th>Effect</th></tr></thead>
                         <tbody>
                             <tr><td><code>x-pjax-title</code></td><td>Sets <code>document.title</code> and <code>og:title</code></td></tr>
-                            <tr><td><code>x-pjax-description</code></td><td>Sets the description and <code>og:description</code> meta tags</td></tr>
+                            <tr><td><code>x-pjax-description</code></td><td>Sets the description and <code>og:description</code> meta tags. An empty value removes them. Without the header, they're left alone</td></tr>
                             <tr><td><code>x-pjax-canonical</code></td><td>Sets the canonical link and <code>og:url</code>. Without it, those already on the page are updated to the new page's address, including the query string</td></tr>
                             <tr><td><code>x-pjax-og-type</code></td><td>Sets <code>og:type</code>. Without it, <code>og:type</code> is left alone</td></tr>
                             <tr><td><code>x-pjax-push-url</code></td><td>URL to put in history instead of the address that was loaded</td></tr>
@@ -313,7 +313,14 @@ setLocale('fr', { ok: 'OK', cancel: 'Annuler', 'editor.bold': 'Gras' });</code><
                         </tbody>
                     </table>
                 </figure>
-                <p>Headers can only be relied on to carry ASCII, so a title or description with other characters may arrive garbled.</p>
+                <p>
+                    Headers can only be relied on to carry ASCII. For other characters in a title or description, percent-encode the
+                    text as UTF-8 and put <code>UTF-8''</code> in front, as in
+                    <code>x-pjax-title: UTF-8''Editar%20publicaci%C3%B3n</code>. In C#, that's
+                    <code>"UTF-8''" + Uri.EscapeDataString(title)</code>, and in JavaScript
+                    <code>`UTF-8''${encodeURIComponent(title)}`</code>. Values without the prefix are used as they are.
+                    <code>UTF-8''</code> alone is an empty value, for servers that drop empty headers.
+                </p>
                 <h3>Caching PJax responses</h3>
                 <p>A PJax response is part of a page, at the same address as the whole page. PJax asks the browser not to use or fill its cache (<code>cache: 'no-store'</code>). A CDN or proxy that caches by address alone could still mix the two up, so have the server send <code>Vary: X-PJax</code>.</p>
                 <h3>Security</h3>

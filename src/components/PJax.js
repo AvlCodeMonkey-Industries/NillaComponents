@@ -740,11 +740,7 @@ class PJax extends BaseComponent {
      * @param {Response} response Fetch response.
      */
     #updateTitle(response) {
-        if (!response.headers.has(HttpHeaders.PJaxTitle)) {
-            return;
-        }
-
-        const title = response.headers.get(HttpHeaders.PJaxTitle);
+        const title = PJax.#headerText(response, HttpHeaders.PJaxTitle);
         if (title) {
             document.title = title;
 
@@ -753,14 +749,39 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Updates the description and `og:description` from the response header.
+     * Updates the description and `og:description` from the response header. An empty header removes them, for a page
+     * that has no description. Without the header they're left alone.
      * @param {Response} response Fetch response.
      */
     #updateDescription(response) {
-        const description = response.headers.get(HttpHeaders.PJaxDescription);
+        const description = PJax.#headerText(response, HttpHeaders.PJaxDescription);
         if (description) {
             PJax.#setMeta('name', 'description', description);
             PJax.#setMeta('property', 'og:description', description);
+        } else if (description === '') {
+            for (const meta of document.querySelectorAll('meta[name="description"], meta[property="og:description"]')) {
+                meta.remove();
+            }
+        }
+    }
+
+    /**
+     * Gets text from a response header. Headers only carry Latin-1, so other text is sent percent-encoded as UTF-8,
+     * marked with `UTF-8''` (RFC 8187). Unmarked values are used as they are.
+     * @param {Response} response Fetch response.
+     * @param {string} name Header name.
+     * @returns {string|null} Text, or null without the header.
+     */
+    static #headerText(response, name) {
+        const value = response.headers.get(name);
+        const encoded = value?.match(/^utf-8''(.*)$/i);
+        if (!encoded) {
+            return value;
+        }
+        try {
+            return decodeURIComponent(encoded[1]);
+        } catch {
+            return value;
         }
     }
 

@@ -53,7 +53,7 @@ Spanish text: `import '@avlcodemonkey/nilla-components/locales/es';` and set `la
 - Every request has the header `X-Requested-With: XMLHttpRequest`.
 - Table: returns a JSON array of objects.
 - Autocomplete: gets `query` in the query string, returns a JSON array of `{ "label": "…", "value": "…" }`.
-- PJax: requests also have `x-pjax: true` and `x-pjax-version`. Return the `text/html` for the target element only, not a whole page. Optional response headers: `x-pjax-title`, `x-pjax-description`, `x-pjax-canonical`, `x-pjax-og-type`, `x-pjax-push-url`, `x-pjax-refresh`. Send `Vary: X-PJax` if a shared cache is in front.
+- PJax: requests also have `x-pjax: true` and `x-pjax-version`. Return the `text/html` for the target element only, not a whole page. Optional response headers: `x-pjax-title`, `x-pjax-description`, `x-pjax-canonical`, `x-pjax-og-type`, `x-pjax-push-url`, `x-pjax-refresh`. For non-ASCII text in the title or description, send `UTF-8''` followed by the percent-encoded UTF-8 (C#: `"UTF-8''" + Uri.EscapeDataString(text)`). An empty description (or `UTF-8''` alone) removes the description tags; no header leaves them alone. Send `Vary: X-PJax` if a shared cache is in front.
 
 ## Components
 
