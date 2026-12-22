@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-22
+
+### Added
+
+- PJax: the `x-pjax-meta` response header sets or removes any meta tag, such as `og:image` or `twitter:card`, from a
+  JSON object. Its values win over the other headers, so share text can differ from the page's title and description.
+
+### Deprecated
+
+- PJax: `x-pjax-og-type`. It still works, but send `og:type` in `x-pjax-meta` instead.
+
 ## [0.1.3] - 2026-12-07
 
 ### Added
