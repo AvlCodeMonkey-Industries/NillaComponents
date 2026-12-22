@@ -572,6 +572,7 @@ class PJax extends BaseComponent {
         this.#updateDescription(response);
         this.#updateCanonical(response);
         this.#updateOgType(response);
+        this.#updateMeta(response);
 
         // new pages follow the scroll mode, and back or forward returns to where the reader was
         const savedPosition = entry ? this.#scrollPositions.get(this.#currentKey) : undefined;
@@ -820,7 +821,7 @@ class PJax extends BaseComponent {
     }
 
     /**
-     * Updates the Open Graph type from the response header.
+     * Updates the Open Graph type from the response header, which is deprecated. `x-pjax-meta` can set it instead.
      * @param {Response} response Fetch response.
      */
     #updateOgType(response) {
@@ -828,6 +829,71 @@ class PJax extends BaseComponent {
         if (ogType) {
             PJax.#setMeta('property', 'og:type', ogType);
         }
+    }
+
+    /**
+     * Updates any other meta tags from the response header, a JSON object of tag names and their content. Text and numbers
+     * set a tag, and null or an empty string removes it. Tags that aren't listed are left alone. Numbers too big to be
+     * exact are skipped, since parsing has already changed them.
+     * @param {Response} response Fetch response.
+     */
+    #updateMeta(response) {
+        let tags;
+        try {
+            tags = JSON.parse(PJax.#headerText(response, HttpHeaders.PJaxMeta) ?? '');
+        } catch {
+            // no header, or not valid JSON
+            return;
+        }
+        if (!tags || typeof tags !== 'object' || Array.isArray(tags)) {
+            return;
+        }
+
+        for (const [key, content] of Object.entries(tags)) {
+            const usable = content === null || typeof content === 'string'
+              || (typeof content === 'number' && Math.abs(content) <= Number.MAX_SAFE_INTEGER);
+            if (key && usable) {
+                PJax.#replaceMeta(key, String(content ?? ''));
+            }
+        }
+    }
+
+    /**
+     * Sets the content of the one meta tag with this `name` or `property`, or removes it when there's no content. Any
+     * duplicates are removed, so they don't keep the previous page's content. A tag that's also something else, such as
+     * `<meta name="description" property="og:description">`, stays as the other one.
+     * @param {string} key Name of the tag. Compared in code, since it may not be safe in a selector.
+     * @param {string} content New content, or an empty string to remove the tag.
+     */
+    static #replaceMeta(key, content) {
+        const matches = /** @type {HTMLMetaElement[]} */ ([...document.querySelectorAll('meta:not([http-equiv], [charset])')])
+            .filter(x => x.getAttribute('property') === key || x.getAttribute('name') === key)
+            .filter((x) => {
+                const other = ['name', 'property'].find(attribute => x.hasAttribute(attribute) && x.getAttribute(attribute) !== key);
+                if (other) {
+                    x.removeAttribute(other === 'name' ? 'property' : 'name');
+                }
+                return !other;
+            });
+        const [first, ...duplicates] = matches;
+        for (const meta of content ? duplicates : matches) {
+            meta.remove();
+        }
+        if (!content) {
+            return;
+        }
+
+        if (first) {
+            first.content = content;
+            // the one tag left applies everywhere, such as a theme-color that was only for light mode
+            first.removeAttribute('media');
+            return;
+        }
+        const meta = document.createElement('meta');
+        // Open Graph tags use property, while Twitter's and standard ones use name
+        meta.setAttribute(key.includes(':') && !key.startsWith('twitter:') ? 'property' : 'name', key);
+        meta.content = content;
+        document.head.appendChild(meta);
     }
 
     /**
