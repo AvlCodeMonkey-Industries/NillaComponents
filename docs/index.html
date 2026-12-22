@@ -307,7 +307,8 @@ setLocale('fr', { ok: 'OK', cancel: 'Annuler', 'editor.bold': 'Gras' });</code><
                             <tr><td><code>x-pjax-title</code></td><td>Sets <code>document.title</code> and <code>og:title</code></td></tr>
                             <tr><td><code>x-pjax-description</code></td><td>Sets the description and <code>og:description</code> meta tags. An empty value removes them. Without the header, they're left alone</td></tr>
                             <tr><td><code>x-pjax-canonical</code></td><td>Sets the canonical link and <code>og:url</code>. Without it, those already on the page are updated to the new page's address, including the query string</td></tr>
-                            <tr><td><code>x-pjax-og-type</code></td><td>Sets <code>og:type</code>. Without it, <code>og:type</code> is left alone</td></tr>
+                            <tr><td><code>x-pjax-og-type</code></td><td>Deprecated: send <code>og:type</code> in <code>x-pjax-meta</code> instead. Sets <code>og:type</code>. Without it, <code>og:type</code> is left alone</td></tr>
+                            <tr><td><code>x-pjax-meta</code></td><td>Sets or removes any other meta tags, such as <code>og:image</code>, from a JSON object. Applied after the headers above, so its values win. See below</td></tr>
                             <tr><td><code>x-pjax-push-url</code></td><td>URL to put in history instead of the address that was loaded</td></tr>
                             <tr><td><code>x-pjax-refresh</code></td><td>Does a full page load, such as when <code>x-pjax-version</code> is out of date: of the requested address after a GET, and of the page that's showing after another method</td></tr>
                         </tbody>
@@ -321,6 +322,26 @@ setLocale('fr', { ok: 'OK', cancel: 'Annuler', 'editor.bold': 'Gras' });</code><
                     <code>`UTF-8''${encodeURIComponent(title)}`</code>. Values without the prefix are used as they are.
                     <code>UTF-8''</code> alone is an empty value, for servers that drop empty headers.
                 </p>
+                <p>
+                    <code>x-pjax-meta</code> is a JSON object of meta tag names and their content, encoded the same way.
+                    Before encoding, it looks like this:
+                </p>
+                <pre><code>{
+  "og:title": "Share headline",
+  "og:image": "https://example.com/b.jpg",
+  "og:image:width": 640,
+  "twitter:card": "summary_large_image",
+  "og:image:alt": null
+}</code></pre>
+                <p>In C#, encode it with:</p>
+                <pre><code>"UTF-8''" + Uri.EscapeDataString(JsonSerializer.Serialize(tags))</code></pre>
+                <ul>
+                    <li>Text or a number sets the tag, adding it if needed. <code>null</code> or an empty string removes it. Send long ids as text, since numbers over 2<sup>53</sup> aren't exact in JavaScript and are ignored.</li>
+                    <li>Tags that aren't listed are left alone, so list every tag that varies between pages, with <code>null</code> for those the new page doesn't have.</li>
+                    <li>Tags are found by <code>name</code> or <code>property</code>. A listed tag ends up on the page once, so any duplicates are removed, and it applies to every color scheme (no <code>media</code>). <code>http-equiv</code> and <code>charset</code> tags are never changed.</li>
+                    <li>Invalid JSON and other kinds of values are ignored.</li>
+                    <li>Keep it short. Servers and proxies limit the size of headers, often to 4&ndash;8 KB for all of them together.</li>
+                </ul>
                 <h3>Caching PJax responses</h3>
                 <p>A PJax response is part of a page, at the same address as the whole page. PJax asks the browser not to use or fill its cache (<code>cache: 'no-store'</code>). A CDN or proxy that caches by address alone could still mix the two up, so have the server send <code>Vary: X-PJax</code>.</p>
                 <h3>Security</h3>

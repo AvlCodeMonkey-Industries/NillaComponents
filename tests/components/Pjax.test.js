@@ -2112,3 +2112,223 @@ describe('nilla-pjax title and description headers', () => {
         assert.equal(document.title, defaultTitle);
     });
 });
+
+describe('nilla-pjax meta header', () => {
+    const originalFetch = global.fetch;
+    const originalHead = document.head.innerHTML;
+    const encode = text => `UTF-8''${encodeURIComponent(text)}`;
+    const contents = key => [...document.querySelectorAll('meta')]
+        .filter(x => x.getAttribute('property') === key || x.getAttribute('name') === key)
+        .map(x => x.content);
+
+    /**
+     * Fakes a page sent with these headers.
+     * @param {object|string|undefined} meta Tags to encode, or the header's value as is. No header if undefined.
+     * @param {object} [headers] Other response headers.
+     */
+    function respond(meta, headers = {}) {
+        const value = typeof meta === 'object' ? encode(JSON.stringify(meta)) : meta;
+        global.fetch = async () => new Response('Loaded', {
+            headers: { 'Content-Type': 'text/html', ...(value === undefined ? {} : { 'x-pjax-meta': value }), ...headers },
+        });
+    }
+
+    /**
+     * Follows a link to a page sent with these headers, and waits for its content.
+     * @param {object|string|undefined} meta Tags to encode, or the header's value as is. No header if undefined.
+     * @param {object} [headers] Other response headers.
+     */
+    async function load(meta, headers) {
+        respond(meta, headers);
+        document.getElementById('test-link').click();
+        await isRendered(() => getTarget().textContent === 'Loaded');
+        await tick();
+    }
+
+    beforeEach(async () => {
+        window.history.replaceState(null, '', '/');
+        document.head.innerHTML = `<title>${defaultTitle}</title>
+            <meta http-equiv="refresh" content="9999"><meta name="description" content="About A">
+            <meta property="og:image" content="a.jpg"><meta property="og:image:alt" content="Alt A">`;
+        document.body.innerHTML = pjaxHtml;
+        await isRendered(getPjax);
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        document.head.innerHTML = originalHead;
+    });
+
+    it('should update tags the page has when they are listed', async () => {
+        await load({ 'og:image': 'b.jpg' });
+
+        assert.deepEqual(contents('og:image'), ['b.jpg']);
+        assert.deepEqual(contents('og:image:alt'), ['Alt A'], 'unlisted tags are left alone');
+    });
+
+    for (const [key, attribute] of [
+        ['og:image:width', 'property'],
+        ['article:author', 'property'],
+        ['twitter:card', 'name'],
+        ['robots', 'name'],
+    ]) {
+        it(`should add ${key} by ${attribute} when the page does not have it`, async () => {
+            await load({ [key]: 640 });
+
+            const added = document.head.querySelector(`meta[${attribute}="${key}"]`);
+            assert.equal(added?.content, '640');
+            assert.equal(added.attributes.length, 2);
+        });
+    }
+
+    for (const [name, value] of [['null', null], ['an empty string', '']]) {
+        it(`should remove a tag when its value is ${name}`, async () => {
+            await load({ 'og:image:alt': value, 'og:missing': value });
+
+            assert.deepEqual(contents('og:image:alt'), []);
+            assert.deepEqual(contents('og:missing'), []);
+            assert.deepEqual(contents('og:image'), ['a.jpg']);
+        });
+    }
+
+    it('should leave one tag when the page has duplicates', async () => {
+        document.head.insertAdjacentHTML('beforeend', '<meta property="og:image" content="a2.jpg"><meta name="og:image" content="a3.jpg">');
+
+        await load({ 'og:image': 'b.jpg' });
+
+        assert.deepEqual(contents('og:image'), ['b.jpg']);
+    });
+
+    for (const [action, value, expected] of [['set', 'Share', ['Share']], ['removed', null, []]]) {
+        it(`should leave the description alone when og:description is ${action} and one tag is both`, async () => {
+            document.querySelector('meta[name="description"]').setAttribute('property', 'og:description');
+
+            await load({ 'og:description': value });
+
+            assert.deepEqual(contents('description'), ['About A']);
+            assert.deepEqual(contents('og:description'), expected);
+        });
+    }
+
+    it('should give each its own value when one tag is both og:title and twitter:title', async () => {
+        document.head.insertAdjacentHTML('beforeend', '<meta name="twitter:title" property="og:title" content="Old">');
+
+        await load({ 'og:title': 'Long title', 'twitter:title': 'Short' });
+
+        assert.deepEqual(contents('og:title'), ['Long title']);
+        assert.deepEqual(contents('twitter:title'), ['Short']);
+    });
+
+    it('should skip a number when it is too big to be exact', async () => {
+        await load('{"twitter:account_id":1234567890123456789,"og:image:alt":1e400,"og:image:width":640}');
+
+        assert.deepEqual(contents('twitter:account_id'), []);
+        assert.deepEqual(contents('og:image:alt'), ['Alt A']);
+        assert.deepEqual(contents('og:image:width'), ['640']);
+    });
+
+    it('should apply to every color scheme when the page had a tag for each', async () => {
+        document.head.insertAdjacentHTML('beforeend', `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff">
+            <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000">`);
+
+        await load({ 'theme-color': '#123456' });
+
+        assert.deepEqual(contents('theme-color'), ['#123456']);
+        assert.equal(document.querySelector('meta[name="theme-color"]').hasAttribute('media'), false);
+    });
+
+    it('should win over the other headers when they set the same tags', async () => {
+        document.head.insertAdjacentHTML('beforeend', '<meta name="og:title" content="Old">');
+
+        await load({
+            'og:title': 'Share title',
+            'og:description': 'Share description',
+            'og:type': 'video',
+            'og:url': 'https://share.example/',
+        }, {
+            'x-pjax-title': 'Page title',
+            'x-pjax-description': 'Page description',
+            'x-pjax-og-type': 'article',
+            'x-pjax-canonical': '/canonical',
+        });
+
+        assert.equal(document.title, 'Page title');
+        assert.deepEqual(contents('description'), ['Page description']);
+        assert.deepEqual(contents('og:title'), ['Share title']);
+        assert.deepEqual(contents('og:description'), ['Share description']);
+        assert.deepEqual(contents('og:type'), ['video']);
+        assert.deepEqual(contents('og:url'), ['https://share.example/']);
+    });
+
+    it('should decode text when it is not ASCII', async () => {
+        const text = 'Publicación — “x” 日本 100%';
+
+        await load({ 'og:image:alt': text });
+
+        assert.deepEqual(contents('og:image:alt'), [text]);
+    });
+
+    it('should read JSON when it is sent without encoding', async () => {
+        await load('{"og:image":"b.jpg"}');
+
+        assert.deepEqual(contents('og:image'), ['b.jpg']);
+    });
+
+    for (const [name, value] of [
+        ['missing', undefined],
+        ['empty', ''],
+        ['invalid JSON', '{"og:image":'],
+        ['badly encoded', `${encode('')}{"og:image":"50%"}`],
+        ['an array', '["og:image"]'],
+        ['null', 'null'],
+        ['text', '"og:image"'],
+    ]) {
+        it(`should show the page and keep its tags when the header is ${name}`, async () => {
+            const before = document.head.innerHTML;
+
+            await load(value);
+
+            assert.equal(getTarget().textContent, 'Loaded');
+            assert.equal(document.head.innerHTML, before);
+        });
+    }
+
+    it('should skip values when they are not text, numbers, or null', async () => {
+        await load({ 'og:image': { url: 'b.jpg' }, 'og:image:alt': ['x'], 'og:flag': true, '': 'x', 'og:type': 'article' });
+
+        assert.deepEqual(contents('og:image'), ['a.jpg']);
+        assert.deepEqual(contents('og:image:alt'), ['Alt A']);
+        assert.deepEqual(contents('og:flag'), []);
+        assert.deepEqual(contents(''), []);
+        assert.deepEqual(contents('og:type'), ['article']);
+    });
+
+    it('should apply every tag when a name is not safe in a selector', async () => {
+        const key = 'a"]\\:b';
+
+        await load({ [key]: 'odd', 'og:image': 'b.jpg' });
+
+        assert.deepEqual(contents(key), ['odd']);
+        assert.deepEqual(contents('og:image'), ['b.jpg']);
+    });
+
+    it('should leave http-equiv and charset tags alone when a name matches them', async () => {
+        document.head.insertAdjacentHTML('beforeend', '<meta charset="utf-8" name="x"><meta http-equiv="default-style" name="x" content="kept">');
+
+        await load({ refresh: null, x: null });
+
+        assert.equal(document.querySelector('meta[http-equiv="refresh"]').content, '9999');
+        assert.equal(document.querySelector('meta[http-equiv="default-style"]').content, 'kept');
+        assert.ok(document.querySelector('meta[charset]'));
+    });
+
+    it('should update tags when going back or forward', async () => {
+        respond({ 'og:image': 'b.jpg' });
+
+        traverse({ url: '/earlier' });
+        await isRendered(() => getTarget().textContent === 'Loaded');
+        await tick();
+
+        assert.deepEqual(contents('og:image'), ['b.jpg']);
+    });
+});
